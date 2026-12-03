@@ -1,4 +1,5 @@
 import type {
+  AudioClip,
   CharacterLayer,
   ImageLayer,
   LayerTransform,
@@ -8,8 +9,10 @@ import type {
   StickerLayer,
   StudioLayer,
   TextLayer,
+  WeatherEffectId,
 } from '../types/studio';
 import { interpolateLayerTransform } from './animation';
+import { sampleMouthOpenness } from './lipsync';
 
 const imageCache = new Map<string, HTMLImageElement>();
 
@@ -33,9 +36,13 @@ export function getLayerLocalBounds(
 ): { width: number; height: number } {
   switch (layer.kind) {
     case 'character':
-      return { width: 170, height: 240 };
+      return layer.presetId === 'dog'
+        ? { width: 170, height: 150 }
+        : { width: 175, height: 245 };
     case 'prop':
-      return { width: 170, height: 170 };
+      return layer.presetId === 'bicycle' || layer.presetId === 'auto' || layer.presetId === 'car'
+        ? { width: 200, height: 140 }
+        : { width: 170, height: 175 };
     case 'sticker':
       return { width: 180, height: 130 };
     case 'image': {
@@ -120,11 +127,43 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
+function drawVillageHut(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  ctx.save();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#451a03';
+  // Mud wall
+  ctx.fillStyle = '#fde68a';
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeRect(x, y, w, h);
+  // Terracotta sloped roof
+  ctx.fillStyle = '#ea580c';
+  ctx.beginPath();
+  ctx.moveTo(x - 16, y);
+  ctx.lineTo(x + w * 0.5, y - h * 0.58);
+  ctx.lineTo(x + w + 16, y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Door
+  ctx.fillStyle = '#78350f';
+  ctx.fillRect(x + w * 0.36, y + h * 0.35, w * 0.28, h * 0.65);
+  ctx.strokeRect(x + w * 0.36, y + h * 0.35, w * 0.28, h * 0.65);
+  ctx.restore();
+}
+
 export function drawBackground(
   ctx: CanvasRenderingContext2D,
   bg: SceneBackground,
   width: number,
   height: number,
+  time: number,
+  isPlaying: boolean,
   onImageLoad?: () => void,
 ) {
   if (bg.customImageSrc) {
@@ -139,6 +178,190 @@ export function drawBackground(
   }
 
   switch (bg.presetId) {
+    case 'village-chaupal': {
+      const sky = ctx.createLinearGradient(0, 0, 0, height * 0.6);
+      sky.addColorStop(0, '#38bdf8');
+      sky.addColorStop(1, '#e0f2fe');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height * 0.6);
+
+      // Distant soft clouds
+      const drift = isPlaying ? (time * 12) % (width + 180) : 0;
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      [0.2, 0.72].forEach((cx, i) => {
+        const px = ((cx * width + drift * (i + 1) * 0.4) % (width + 140)) - 70;
+        const py = height * (0.14 + i * 0.08);
+        ctx.beginPath();
+        ctx.arc(px, py, 26, 0, Math.PI * 2);
+        ctx.arc(px + 24, py - 8, 32, 0, Math.PI * 2);
+        ctx.arc(px + 52, py, 24, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Distant greenery & hills
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(0, height * 0.46, width, height * 0.16);
+      ctx.fillStyle = '#16a34a';
+      for (let x = 0; x < width + 80; x += 72) {
+        ctx.beginPath();
+        ctx.arc(x, height * 0.47, 46, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Dusty village ground & road
+      const ground = ctx.createLinearGradient(0, height * 0.56, 0, height);
+      ground.addColorStop(0, '#fcd34d');
+      ground.addColorStop(1, '#d97706');
+      ctx.fillStyle = ground;
+      ctx.fillRect(0, height * 0.56, width, height * 0.44);
+
+      // Grass patches
+      ctx.fillStyle = '#65a30d';
+      ctx.fillRect(0, height * 0.56, width * 0.34, height * 0.07);
+      ctx.fillRect(width * 0.68, height * 0.56, width * 0.32, height * 0.07);
+
+      // Two village huts
+      drawVillageHut(ctx, width * 0.05, height * 0.42, width * 0.16, height * 0.16);
+      drawVillageHut(ctx, width * 0.81, height * 0.43, width * 0.15, height * 0.15);
+
+      // Big Banyan Tree + circular stone chabutra in center-right
+      const treeX = width * 0.56;
+      const treeBaseY = height * 0.62;
+      ctx.fillStyle = '#78350f';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(treeX - 38, treeBaseY);
+      ctx.quadraticCurveTo(treeX - 24, treeBaseY - 90, treeX - 55, treeBaseY - 170);
+      ctx.lineTo(treeX + 55, treeBaseY - 170);
+      ctx.quadraticCurveTo(treeX + 24, treeBaseY - 90, treeX + 38, treeBaseY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Banyan canopy
+      ctx.fillStyle = '#15803d';
+      [
+        [0, -210, 115],
+        [-95, -180, 82],
+        [95, -180, 82],
+        [-50, -245, 78],
+        [55, -245, 78],
+      ].forEach(([dx, dy, r]) => {
+        ctx.beginPath();
+        ctx.arc(treeX + dx, treeBaseY + dy, r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Circular brick chabutra platform
+      ctx.fillStyle = '#94a3b8';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(treeX, treeBaseY + 12, 130, 34, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.ellipse(treeX, treeBaseY + 2, 126, 26, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Foreground palm trunk & swaying fronds on left
+      const sway = isPlaying ? Math.sin(time * 2.2) * 8 : 0;
+      ctx.fillStyle = '#92400e';
+      ctx.beginPath();
+      ctx.moveTo(width * 0.08, height * 0.86);
+      ctx.quadraticCurveTo(width * 0.11, height * 0.52, width * 0.14, height * 0.25);
+      ctx.lineTo(width * 0.165, height * 0.25);
+      ctx.quadraticCurveTo(width * 0.14, height * 0.52, width * 0.115, height * 0.86);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#14532d';
+      ctx.fillStyle = '#22c55e';
+      [-2.4, -1.6, -0.7, 0.2, 0.9].forEach((ang) => {
+        ctx.save();
+        ctx.translate(width * 0.15, height * 0.25);
+        ctx.rotate(ang + sway * 0.01);
+        ctx.beginPath();
+        ctx.ellipse(65, 0, 72, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+      break;
+    }
+    case 'city-street': {
+      const sky = ctx.createLinearGradient(0, 0, 0, height * 0.62);
+      sky.addColorStop(0, '#0284c7');
+      sky.addColorStop(1, '#bae6fd');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height * 0.62);
+
+      // City buildings
+      const colors = ['#64748b', '#475569', '#94a3b8', '#334155', '#64748b'];
+      const bw = width / 5;
+      for (let i = 0; i < 5; i++) {
+        const bh = height * (0.28 + ((i * 19) % 18) / 100);
+        const bx = i * bw;
+        const by = height * 0.62 - bh;
+        ctx.fillStyle = colors[i];
+        ctx.fillRect(bx + 2, by, bw - 4, bh);
+        ctx.fillStyle = '#e0f2fe';
+        for (let wy = by + 16; wy < height * 0.55; wy += 32) {
+          for (let wx = bx + 16; wx < bx + bw - 26; wx += 30) {
+            ctx.fillRect(wx, wy, 14, 18);
+          }
+        }
+      }
+      // Sidewalk
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(0, height * 0.62, width, height * 0.1);
+      // Road
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, height * 0.72, width, height * 0.28);
+      ctx.fillStyle = '#facc15';
+      for (let x = 20; x < width; x += 90) {
+        ctx.fillRect(x, height * 0.85, 48, 8);
+      }
+      break;
+    }
+    case 'jungle-river': {
+      const sky = ctx.createLinearGradient(0, 0, 0, height * 0.45);
+      sky.addColorStop(0, '#4ade80');
+      sky.addColorStop(1, '#fef08a');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height * 0.45);
+
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(0, height * 0.36, width, height * 0.3);
+      ctx.fillStyle = '#166534';
+      for (let x = 0; x < width + 60; x += 64) {
+        ctx.beginPath();
+        ctx.arc(x, height * 0.36, 48, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // River
+      const river = ctx.createLinearGradient(0, height * 0.62, 0, height);
+      river.addColorStop(0, '#0ea5e9');
+      river.addColorStop(1, '#0369a1');
+      ctx.fillStyle = river;
+      ctx.fillRect(0, height * 0.62, width, height * 0.38);
+
+      // Ripples
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+      ctx.lineWidth = 3;
+      const offset = isPlaying ? (time * 40) % 120 : 0;
+      for (let i = 0; i < 6; i++) {
+        const rx = ((i * 220 + offset) % (width + 100)) - 50;
+        const ry = height * (0.7 + (i % 3) * 0.08);
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx + 60, ry);
+        ctx.stroke();
+      }
+      break;
+    }
     case 'solid': {
       ctx.fillStyle = bg.solidColor || '#22c55e';
       ctx.fillRect(0, 0, width, height);
@@ -152,7 +375,6 @@ export function drawBackground(
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, width, height);
 
-      // Stars
       ctx.fillStyle = 'rgba(255,255,255,0.75)';
       for (let i = 0; i < 36; i++) {
         const sx = ((i * 197) % 100) * (width / 100);
@@ -161,13 +383,11 @@ export function drawBackground(
         ctx.arc(sx, sy, (i % 3) + 1, 0, Math.PI * 2);
         ctx.fill();
       }
-      // Crescent moon
       ctx.fillStyle = '#fef08a';
       ctx.beginPath();
       ctx.arc(width * 0.82, height * 0.18, Math.min(width, height) * 0.06, 0, Math.PI * 2);
       ctx.fill();
 
-      // City silhouette
       const groundY = height * 0.72;
       const bCount = 9;
       const bw = width / bCount;
@@ -193,7 +413,6 @@ export function drawBackground(
       ctx.fillRect(0, 0, width, height * 0.72);
       ctx.fillStyle = '#b45309';
       ctx.fillRect(0, height * 0.72, width, height * 0.28);
-      // Chalkboard
       const bx = width * 0.14;
       const by = height * 0.12;
       const bW = width * 0.72;
@@ -258,7 +477,6 @@ export function drawBackground(
       bgGrad.addColorStop(1, '#0f172a');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, width, height);
-
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(0, height * 0.74, width, height * 0.26);
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
@@ -277,7 +495,6 @@ export function drawBackground(
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, width, height);
 
-      // Rolling hills
       ctx.fillStyle = '#4ade80';
       ctx.beginPath();
       ctx.moveTo(0, height * 0.7);
@@ -295,12 +512,188 @@ export function drawBackground(
   }
 }
 
+function drawWeatherEffect(
+  ctx: CanvasRenderingContext2D,
+  weather: WeatherEffectId | undefined,
+  width: number,
+  height: number,
+  time: number,
+) {
+  if (!weather || weather === 'none') return;
+  ctx.save();
+  if (weather === 'rain') {
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.65)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 65; i++) {
+      const x = ((i * 97 + time * 180) % (width + 60)) - 30;
+      const y = ((i * 131 + time * 640) % (height + 40)) - 20;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 8, y + 22);
+      ctx.stroke();
+    }
+  } else if (weather === 'snow') {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    for (let i = 0; i < 48; i++) {
+      const x = ((i * 113 + Math.sin(time * 2 + i) * 28) % width + width) % width;
+      const y = (i * 89 + time * 95) % height;
+      ctx.beginPath();
+      ctx.arc(x, y, (i % 3) + 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (weather === 'petals') {
+    for (let i = 0; i < 28; i++) {
+      const x = ((i * 149 + time * 70 + Math.sin(time * 3 + i) * 25) % width + width) % width;
+      const y = (i * 107 + time * 85) % height;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(time * 2 + i);
+      ctx.fillStyle = i % 2 === 0 ? '#f472b6' : '#fbbf24';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 8, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  } else if (weather === 'fireflies') {
+    for (let i = 0; i < 26; i++) {
+      const x = ((i * 167 + Math.sin(time * 1.4 + i) * 45) % width + width) % width;
+      const y = ((i * 93 + Math.cos(time * 1.2 + i) * 35) % height + height) % height;
+      const glow = 0.35 + 0.65 * Math.abs(Math.sin(time * 3 + i));
+      ctx.fillStyle = `rgba(253, 224, 71, ${glow.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawDogCharacter(
+  ctx: CanvasRenderingContext2D,
+  layer: CharacterLayer,
+  time: number,
+  isPlaying: boolean,
+  lipSyncOpen: number | null,
+) {
+  const walkStep = layer.pose === 'walk' && isPlaying ? Math.sin(time * 10) * 12 : 0;
+  const tailWag = isPlaying ? Math.sin(time * 14) * 0.45 : 0.2;
+  const bob = layer.pose === 'jump' && isPlaying ? -Math.abs(Math.sin(time * 6)) * 16 : 0;
+
+  ctx.save();
+  ctx.translate(0, bob);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 3.5;
+
+  // Shadow
+  ctx.fillStyle = 'rgba(15,23,42,0.18)';
+  ctx.beginPath();
+  ctx.ellipse(0, 56 - bob * 0.5, 48, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Tail
+  ctx.save();
+  ctx.translate(-44, 0);
+  ctx.rotate(-0.6 + tailWag);
+  ctx.fillStyle = layer.primaryColor;
+  drawRoundedRect(ctx, -26, -6, 28, 11, 5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Legs
+  [
+    [-30 + walkStep, 20],
+    [-14 - walkStep, 20],
+    [22 - walkStep, 20],
+    [36 + walkStep, 20],
+  ].forEach(([lx, ly]) => {
+    ctx.fillStyle = layer.primaryColor;
+    drawRoundedRect(ctx, lx - 5, ly, 10, 32, 5);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // Body
+  ctx.fillStyle = layer.primaryColor;
+  ctx.beginPath();
+  ctx.ellipse(-2, 6, 44, 24, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Collar
+  ctx.fillStyle = '#ef4444';
+  drawRoundedRect(ctx, 20, -16, 16, 28, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  // Head
+  ctx.fillStyle = layer.primaryColor;
+  ctx.beginPath();
+  ctx.arc(38, -16, 24, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Snout
+  ctx.fillStyle = layer.secondaryColor;
+  ctx.beginPath();
+  ctx.ellipse(58, -10, 14, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Nose
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(69, -14, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Floppy ear
+  ctx.fillStyle = layer.secondaryColor;
+  ctx.beginPath();
+  ctx.ellipse(24, -10, 8, 17, 0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Eye
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(44, -22, 3.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Barking/Lip-sync mouth
+  const openAmt =
+    lipSyncOpen !== null
+      ? lipSyncOpen
+      : layer.expression === 'talking' || (isPlaying && layer.animateTalk)
+        ? Math.abs(Math.sin(time * 10)) * 0.6
+        : 0;
+  if (openAmt > 0.15) {
+    ctx.fillStyle = '#991b1b';
+    ctx.beginPath();
+    ctx.ellipse(56, -2, 7, 3 + openAmt * 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
 function drawCharacter(
   ctx: CanvasRenderingContext2D,
   layer: CharacterLayer,
   time: number,
   isPlaying: boolean,
+  lipSyncOpen: number | null,
 ) {
+  if (layer.presetId === 'dog') {
+    drawDogCharacter(ctx, layer, time, isPlaying, lipSyncOpen);
+    return;
+  }
+
+  const isSit = layer.pose === 'sit';
+  const isBack = layer.angle === 'back';
+  const isSide = layer.angle === 'side';
   const bob = isPlaying
     ? layer.pose === 'jump'
       ? -Math.abs(Math.sin(time * 5.5)) * 18
@@ -317,81 +710,128 @@ function drawCharacter(
   const legSwing = layer.pose === 'walk' && isPlaying ? Math.sin(time * 8) * 14 : 0;
 
   ctx.save();
-  ctx.translate(0, bob);
+  ctx.translate(0, bob + (isSit ? 18 : 0));
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.strokeStyle = '#0f172a';
-  ctx.lineWidth = 4.5;
+  ctx.lineWidth = 4.2;
 
   // Ground shadow
   ctx.fillStyle = 'rgba(15, 23, 42, 0.2)';
   ctx.beginPath();
-  ctx.ellipse(0, 108 - bob * 0.5, 42, 10, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, (isSit ? 86 : 108) - bob * 0.5, 42, 10, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Legs
-  ctx.strokeStyle = '#0f172a';
-  ctx.lineWidth = 10;
-  ctx.beginPath();
-  ctx.moveTo(-16, 56);
-  ctx.lineTo(-20 - legSwing, 98);
-  ctx.moveTo(16, 56);
-  ctx.lineTo(20 + legSwing, 98);
-  ctx.stroke();
+  // Legs / Dhoti / Skirt
+  if (layer.presetId === 'kisan') {
+    // Traditional Dhoti
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.moveTo(-30, 50);
+    ctx.lineTo(-26 - legSwing * 0.5, 96);
+    ctx.lineTo(0, 86);
+    ctx.lineTo(26 + legSwing * 0.5, 96);
+    ctx.lineTo(30, 50);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (isSit) {
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(-16, 56);
+    ctx.lineTo(-34, 72);
+    ctx.lineTo(-32, 86);
+    ctx.moveTo(16, 56);
+    ctx.lineTo(34, 72);
+    ctx.lineTo(32, 86);
+    ctx.stroke();
+  } else {
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(-16, 56);
+    ctx.lineTo(-20 - legSwing, 98);
+    ctx.moveTo(16, 56);
+    ctx.lineTo(20 + legSwing, 98);
+    ctx.stroke();
+  }
 
-  // Shoes
-  ctx.fillStyle = layer.secondaryColor;
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.ellipse(-20 - legSwing, 102, 14, 8, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.ellipse(20 + legSwing, 102, 14, 8, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+  // Shoes/feet
+  if (!isSit) {
+    ctx.fillStyle = layer.secondaryColor;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(-20 - legSwing * 0.7, 102, 13, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(20 + legSwing * 0.7, 102, 13, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  const skinTone =
+    layer.presetId === 'kisan'
+      ? '#c27c4e'
+      : layer.presetId === 'meera'
+        ? '#f5cba7'
+        : layer.presetId === 'cat'
+          ? layer.secondaryColor
+          : '#fde68a';
 
   // Left arm
   ctx.save();
-  ctx.translate(-34, 4);
+  ctx.translate(-32, 4);
   ctx.rotate(-0.35 - (layer.pose === 'walk' && isPlaying ? Math.sin(time * 8) * 0.45 : 0));
   ctx.fillStyle = layer.primaryColor;
   drawRoundedRect(ctx, -9, 0, 18, 46, 9);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = skinTone;
+  ctx.beginPath();
+  ctx.arc(0, 48, 8, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.restore();
 
   // Torso
   ctx.fillStyle = layer.primaryColor;
-  drawRoundedRect(ctx, -34, -8, 68, 68, 22);
+  drawRoundedRect(ctx, isSide ? -26 : -34, -8, isSide ? 52 : 68, 68, 22);
   ctx.fill();
   ctx.stroke();
 
-  // Chest badge
-  ctx.fillStyle = layer.secondaryColor;
-  ctx.beginPath();
-  ctx.arc(0, 22, 12, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+  if (layer.presetId === 'kisan') {
+    // Waist sash (gamcha/patka)
+    ctx.fillStyle = layer.secondaryColor;
+    drawRoundedRect(ctx, -35, 42, 70, 14, 5);
+    ctx.fill();
+    ctx.stroke();
+  } else if (!isBack) {
+    ctx.fillStyle = layer.secondaryColor;
+    ctx.beginPath();
+    ctx.arc(0, 22, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
 
-  // Right arm (waving / animated)
+  // Right arm
   ctx.save();
-  ctx.translate(34, 4);
+  ctx.translate(32, 4);
   ctx.rotate(waveAngle);
   ctx.fillStyle = layer.primaryColor;
   drawRoundedRect(ctx, -9, 0, 18, 46, 9);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#fde68a';
+  ctx.fillStyle = skinTone;
   ctx.beginPath();
-  ctx.arc(0, 48, 9, 0, Math.PI * 2);
+  ctx.arc(0, 48, 8, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.restore();
 
-  // Head by preset
+  // Head
   if (layer.presetId === 'robo') {
-    // Antenna
     ctx.beginPath();
     ctx.moveTo(0, -82);
     ctx.lineTo(0, -104);
@@ -406,13 +846,13 @@ function drawCharacter(
     drawRoundedRect(ctx, -44, -84, 88, 72, 18);
     ctx.fill();
     ctx.stroke();
-    // Visor
-    ctx.fillStyle = '#0f172a';
-    drawRoundedRect(ctx, -32, -68, 64, 34, 10);
-    ctx.fill();
+    if (!isBack) {
+      ctx.fillStyle = '#0f172a';
+      drawRoundedRect(ctx, -32, -68, 64, 34, 10);
+      ctx.fill();
+    }
   } else {
     if (layer.presetId === 'cat') {
-      // Cat ears
       ctx.fillStyle = layer.primaryColor;
       ctx.beginPath();
       ctx.moveTo(-36, -66);
@@ -430,14 +870,57 @@ function drawCharacter(
       ctx.stroke();
     }
 
-    ctx.fillStyle = layer.presetId === 'cat' ? layer.secondaryColor : '#fde68a';
+    ctx.fillStyle = skinTone;
     ctx.beginPath();
-    ctx.arc(0, -48, 44, 0, Math.PI * 2);
+    ctx.arc(0, -48, 43, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    if (layer.presetId === 'hero') {
-      // Stylish hair tuft
+    if (isBack) {
+      // Hair / Head back view
+      ctx.fillStyle = layer.presetId === 'sage' ? '#e2e8f0' : '#1e293b';
+      ctx.beginPath();
+      ctx.arc(0, -50, 42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      if (layer.presetId === 'kisan') {
+        // White gamcha headband
+        ctx.fillStyle = '#f8fafc';
+        drawRoundedRect(ctx, -42, -78, 84, 16, 8);
+        ctx.fill();
+        ctx.stroke();
+      } else if (layer.presetId === 'meera') {
+        // Long braid on back
+        ctx.fillStyle = '#1e293b';
+        drawRoundedRect(ctx, -10, -14, 20, 48, 10);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (layer.presetId === 'kisan') {
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(0, -58, 40, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      drawRoundedRect(ctx, -43, -78, 86, 16, 8);
+      ctx.fill();
+      ctx.stroke();
+    } else if (layer.presetId === 'meera') {
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(0, -56, 43, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Bindi
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(0, -64, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (layer.presetId === 'hero') {
       ctx.fillStyle = '#1e293b';
       ctx.beginPath();
       ctx.moveTo(-42, -56);
@@ -447,7 +930,6 @@ function drawCharacter(
       ctx.fill();
       ctx.stroke();
     } else if (layer.presetId === 'sage') {
-      // Turban / crown + beard
       ctx.fillStyle = layer.primaryColor;
       ctx.beginPath();
       ctx.ellipse(0, -82, 42, 18, 0, 0, Math.PI * 2);
@@ -463,71 +945,260 @@ function drawCharacter(
     }
   }
 
-  // Eyes
+  // Eyes (with periodic natural blinking)
   const eyeY = layer.presetId === 'robo' ? -52 : -54;
+  const eyeShiftX = isSide ? 8 : 0;
+  const blink = isPlaying && Math.sin(time * 1.9) > 0.96;
+
   if (layer.expression === 'cool') {
     ctx.fillStyle = '#0f172a';
-    drawRoundedRect(ctx, -28, eyeY - 7, 24, 14, 4);
+    drawRoundedRect(ctx, -28 + eyeShiftX, eyeY - 7, 24, 14, 4);
     ctx.fill();
-    drawRoundedRect(ctx, 4, eyeY - 7, 24, 14, 4);
+    drawRoundedRect(ctx, 4 + eyeShiftX, eyeY - 7, 24, 14, 4);
     ctx.fill();
+  } else if (blink) {
+    ctx.strokeStyle = layer.presetId === 'robo' ? '#38bdf8' : '#0f172a';
+    ctx.lineWidth = 3.5;
     ctx.beginPath();
-    ctx.moveTo(-4, eyeY);
-    ctx.lineTo(4, eyeY);
+    ctx.moveTo(-21 + eyeShiftX, eyeY);
+    ctx.lineTo(-9 + eyeShiftX, eyeY);
+    ctx.moveTo(9 + eyeShiftX, eyeY);
+    ctx.lineTo(21 + eyeShiftX, eyeY);
     ctx.stroke();
   } else {
     const eyeFill = layer.presetId === 'robo' ? '#38bdf8' : '#0f172a';
     ctx.fillStyle = eyeFill;
     const eyeR = layer.expression === 'surprised' ? 7 : 5.5;
     ctx.beginPath();
-    ctx.arc(-15, eyeY, eyeR, 0, Math.PI * 2);
-    ctx.arc(15, eyeY, eyeR, 0, Math.PI * 2);
+    ctx.arc(-15 + eyeShiftX, eyeY, eyeR, 0, Math.PI * 2);
+    ctx.arc(15 + eyeShiftX, eyeY, eyeR, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(-13, eyeY - 2, 2, 0, Math.PI * 2);
-    ctx.arc(17, eyeY - 2, 2, 0, Math.PI * 2);
+    ctx.arc(-13 + eyeShiftX, eyeY - 2, 2, 0, Math.PI * 2);
+    ctx.arc(17 + eyeShiftX, eyeY - 2, 2, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Mouth (animated when talking)
+  // Mouth (Audio-amplitude Lip-Sync when available, else timer loop if talking)
   const mouthY = layer.presetId === 'robo' ? -24 : -30;
-  const talkOpen =
-    (layer.expression === 'talking' || (isPlaying && layer.animateTalk))
-      ? 4 + Math.abs(Math.sin(time * 12)) * 8
-      : 0;
+  const mouthX = isSide ? 8 : 0;
+  const openness =
+    lipSyncOpen !== null
+      ? lipSyncOpen
+      : layer.expression === 'talking' || (isPlaying && layer.animateTalk)
+        ? 0.25 + 0.55 * Math.abs(Math.sin(time * 11))
+        : 0;
+
   ctx.strokeStyle = layer.presetId === 'robo' ? '#38bdf8' : '#0f172a';
   ctx.lineWidth = 3.5;
   if (layer.expression === 'surprised') {
     ctx.fillStyle = '#991b1b';
     ctx.beginPath();
-    ctx.ellipse(0, mouthY + 2, 8, 10, 0, 0, Math.PI * 2);
+    ctx.ellipse(mouthX, mouthY + 2, 8, 10, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-  } else if (talkOpen > 5 && (layer.expression === 'talking' || isPlaying)) {
-    ctx.fillStyle = '#991b1b';
+  } else if (openness >= 0.12) {
+    const mh = 3 + openness * 11;
+    const mw = openness > 0.55 ? 13 : 10;
+    ctx.fillStyle = '#7f1d1d';
     ctx.beginPath();
-    ctx.ellipse(0, mouthY, 12, talkOpen * 0.7, 0, 0, Math.PI * 2);
+    ctx.ellipse(mouthX, mouthY, mw, mh, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    if (openness > 0.45) {
+      // Tongue hint
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath();
+      ctx.ellipse(mouthX, mouthY + mh * 0.45, mw * 0.55, mh * 0.35, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   } else {
     ctx.beginPath();
-    ctx.moveTo(-14, mouthY);
-    ctx.quadraticCurveTo(0, mouthY + 11, 14, mouthY);
+    ctx.moveTo(mouthX - 13, mouthY);
+    ctx.quadraticCurveTo(mouthX, mouthY + 10, mouthX + 13, mouthY);
     ctx.stroke();
   }
 
   ctx.restore();
 }
 
-function drawProp(ctx: CanvasRenderingContext2D, layer: PropLayer) {
+function drawSpokedWheel(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  angle: number,
+) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle);
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 4;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * radius, Math.sin(a) * radius);
+    ctx.lineTo(-Math.cos(a) * radius, -Math.sin(a) * radius);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawProp(
+  ctx: CanvasRenderingContext2D,
+  layer: PropLayer,
+  time: number,
+  isPlaying: boolean,
+) {
   ctx.save();
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.strokeStyle = '#0f172a';
   ctx.lineWidth = 4;
+  const wheelAngle = isPlaying ? time * 7 : 0;
 
   switch (layer.presetId) {
+    case 'bicycle': {
+      drawSpokedWheel(ctx, -48, 34, 26, wheelAngle);
+      drawSpokedWheel(ctx, 48, 34, 26, wheelAngle);
+      ctx.strokeStyle = layer.tintColor;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-48, 34);
+      ctx.lineTo(-8, 34);
+      ctx.lineTo(24, -8);
+      ctx.lineTo(-24, -8);
+      ctx.closePath();
+      ctx.moveTo(-24, -8);
+      ctx.lineTo(-30, -24);
+      ctx.moveTo(24, -8);
+      ctx.lineTo(48, 34);
+      ctx.moveTo(24, -8);
+      ctx.lineTo(20, -28);
+      ctx.lineTo(34, -28);
+      ctx.stroke();
+      // Seat
+      ctx.fillStyle = '#0f172a';
+      drawRoundedRect(ctx, -42, -30, 22, 8, 4);
+      ctx.fill();
+      break;
+    }
+    case 'auto': {
+      // Auto-rickshaw body
+      ctx.fillStyle = layer.tintColor;
+      drawRoundedRect(ctx, -74, -4, 148, 44, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#16a34a';
+      drawRoundedRect(ctx, -74, 16, 148, 24, 8);
+      ctx.fill();
+      ctx.stroke();
+      // Canopy
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.moveTo(-70, -4);
+      ctx.quadraticCurveTo(-60, -56, 36, -54);
+      ctx.lineTo(64, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Windshield
+      ctx.fillStyle = '#bae6fd';
+      drawRoundedRect(ctx, 18, -42, 34, 34, 6);
+      ctx.fill();
+      ctx.stroke();
+      // Spinning wheels
+      ctx.fillStyle = '#1e293b';
+      [-46, 48].forEach((wx) => {
+        ctx.beginPath();
+        ctx.arc(wx, 42, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        drawSpokedWheel(ctx, wx, 42, 11, wheelAngle);
+      });
+      break;
+    }
+    case 'bird': {
+      const flap = isPlaying ? Math.sin(time * 12) * 24 : -10;
+      const hover = isPlaying ? Math.sin(time * 5) * 6 : 0;
+      ctx.translate(0, hover);
+      // Wing back
+      ctx.fillStyle = layer.tintColor;
+      ctx.beginPath();
+      ctx.moveTo(-6, -4);
+      ctx.quadraticCurveTo(-24, -38 + flap, 12, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Body
+      ctx.beginPath();
+      ctx.ellipse(0, 6, 32, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Beak
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(28, 2);
+      ctx.lineTo(48, 8);
+      ctx.lineTo(28, 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Eye
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(18, 2, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case 'campfire': {
+      // Logs
+      ctx.fillStyle = '#78350f';
+      drawRoundedRect(ctx, -46, 28, 92, 16, 6);
+      ctx.fill();
+      ctx.stroke();
+      const flicker = isPlaying ? Math.sin(time * 14) * 8 : 0;
+      ctx.fillStyle = layer.tintColor;
+      ctx.beginPath();
+      ctx.moveTo(-34, 28);
+      ctx.quadraticCurveTo(-24, -46 + flicker, 0, -68 - flicker);
+      ctx.quadraticCurveTo(28, -42 - flicker, 34, 28);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.moveTo(-18, 28);
+      ctx.quadraticCurveTo(-10, -18 - flicker * 0.5, 0, -36 + flicker * 0.5);
+      ctx.quadraticCurveTo(14, -16, 18, 28);
+      ctx.closePath();
+      ctx.fill();
+      break;
+    }
+    case 'palm-tree': {
+      ctx.fillStyle = '#92400e';
+      drawRoundedRect(ctx, -12, -16, 24, 92, 8);
+      ctx.fill();
+      ctx.stroke();
+      const sway = isPlaying ? Math.sin(time * 2.5) * 0.08 : 0;
+      ctx.fillStyle = layer.tintColor;
+      [-2.3, -1.3, -0.4, 0.5].forEach((a) => {
+        ctx.save();
+        ctx.translate(0, -22);
+        ctx.rotate(a + sway);
+        ctx.beginPath();
+        ctx.ellipse(42, 0, 48, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+      break;
+    }
     case 'tree': {
       ctx.fillStyle = '#92400e';
       drawRoundedRect(ctx, -16, 10, 32, 68, 6);
@@ -562,8 +1233,9 @@ function drawProp(ctx: CanvasRenderingContext2D, layer: PropLayer) {
     }
     case 'sun': {
       ctx.fillStyle = layer.tintColor;
+      const spin = isPlaying ? time * 0.5 : 0;
       for (let i = 0; i < 8; i++) {
-        const a = (i * Math.PI) / 4;
+        const a = spin + (i * Math.PI) / 4;
         ctx.beginPath();
         ctx.moveTo(Math.cos(a) * 44, Math.sin(a) * 44);
         ctx.lineTo(Math.cos(a) * 64, Math.sin(a) * 64);
@@ -595,11 +1267,13 @@ function drawProp(ctx: CanvasRenderingContext2D, layer: PropLayer) {
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#1e293b';
-      ctx.beginPath();
-      ctx.arc(-38, 38, 18, 0, Math.PI * 2);
-      ctx.arc(38, 38, 18, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      [-38, 38].forEach((wx) => {
+        ctx.beginPath();
+        ctx.arc(wx, 38, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        drawSpokedWheel(ctx, wx, 38, 11, wheelAngle);
+      });
       break;
     }
     case 'mic': {
@@ -654,7 +1328,6 @@ function drawSticker(ctx: CanvasRenderingContext2D, layer: StickerLayer) {
   ctx.strokeStyle = '#0f172a';
   ctx.lineWidth = 4.5;
 
-  // Starburst badge
   ctx.fillStyle = layer.accentColor;
   ctx.beginPath();
   const points = 16;
@@ -784,6 +1457,8 @@ export interface RenderOptions {
   isPlaying: boolean;
   selectedLayerId?: string | null;
   showSelection?: boolean;
+  audioClips?: AudioClip[];
+  sceneGlobalOffset?: number;
   onAssetLoad?: () => void;
 }
 
@@ -795,7 +1470,27 @@ export function renderSceneToCanvas(
   options: RenderOptions,
 ) {
   ctx.clearRect(0, 0, width, height);
-  drawBackground(ctx, scene.background, width, height, options.onAssetLoad);
+
+  const camZoom = scene.camera?.zoom ?? 1;
+  const camPanX = scene.camera?.panX ?? 0;
+  const camPanY = scene.camera?.panY ?? 0;
+
+  ctx.save();
+  if (camZoom !== 1 || camPanX !== 0 || camPanY !== 0) {
+    ctx.translate(width / 2 - camPanX * width, height / 2 - camPanY * height);
+    ctx.scale(camZoom, camZoom);
+    ctx.translate(-width / 2, -height / 2);
+  }
+
+  drawBackground(
+    ctx,
+    scene.background,
+    width,
+    height,
+    options.time,
+    options.isPlaying,
+    options.onAssetLoad,
+  );
 
   let selectedOverlay: {
     transform: LayerTransform;
@@ -814,11 +1509,22 @@ export function renderSceneToCanvas(
     ctx.globalAlpha = transform.opacity;
 
     switch (layer.kind) {
-      case 'character':
-        drawCharacter(ctx, layer, options.time, options.isPlaying);
+      case 'character': {
+        const lipOpen =
+          layer.animateTalk && options.audioClips
+            ? sampleMouthOpenness(
+                options.audioClips,
+                scene.id,
+                options.time,
+                options.sceneGlobalOffset ?? 0,
+                layer.linkedAudioClipId,
+              )
+            : null;
+        drawCharacter(ctx, layer, options.time, options.isPlaying, lipOpen);
         break;
+      }
       case 'prop':
-        drawProp(ctx, layer);
+        drawProp(ctx, layer, options.time, options.isPlaying);
         break;
       case 'sticker':
         drawSticker(ctx, layer);
@@ -839,6 +1545,8 @@ export function renderSceneToCanvas(
     }
   }
 
+  drawWeatherEffect(ctx, scene.weather, width, height, options.time);
+
   if (selectedOverlay) {
     const { transform, width: bw, height: bh } = selectedOverlay;
     ctx.save();
@@ -853,7 +1561,6 @@ export function renderSceneToCanvas(
     ctx.setLineDash([]);
 
     const invS = 1 / Math.max(0.3, transform.scale);
-    // Rotation stem + handle at top
     ctx.beginPath();
     ctx.moveTo(0, -bh / 2 - 8);
     ctx.lineTo(0, -bh / 2 - 36 * invS);
@@ -867,7 +1574,6 @@ export function renderSceneToCanvas(
     ctx.fill();
     ctx.stroke();
 
-    // Scale handle at bottom-right
     ctx.fillStyle = '#38bdf8';
     ctx.beginPath();
     ctx.arc(bw / 2 + 8, bh / 2 + 8, 10 * invS, 0, Math.PI * 2);
@@ -876,6 +1582,8 @@ export function renderSceneToCanvas(
 
     ctx.restore();
   }
+
+  ctx.restore();
 }
 
 export type CanvasHitResult =
@@ -891,15 +1599,23 @@ export function hitTestScene(
   pointY: number,
   time: number,
   selectedLayerId: string | null,
+  width = 1280,
+  height = 720,
 ): CanvasHitResult {
+  const camZoom = scene.camera?.zoom ?? 1;
+  const camPanX = scene.camera?.panX ?? 0;
+  const camPanY = scene.camera?.panY ?? 0;
+  const worldX = (pointX - width / 2 + camPanX * width) / camZoom + width / 2;
+  const worldY = (pointY - height / 2 + camPanY * height) / camZoom + height / 2;
+
   if (selectedLayerId) {
     const sel = scene.layers.find((l) => l.id === selectedLayerId && l.visible);
     if (sel && !sel.locked) {
       const tr = interpolateLayerTransform(sel, time);
       const { width: bw, height: bh } = getLayerLocalBounds(ctx, sel);
       const rad = (-tr.rotation * Math.PI) / 180;
-      const dx = pointX - tr.x;
-      const dy = pointY - tr.y;
+      const dx = worldX - tr.x;
+      const dy = worldY - tr.y;
       const lx = (dx * Math.cos(rad) - dy * Math.sin(rad)) / tr.scale;
       const ly = (dx * Math.sin(rad) + dy * Math.cos(rad)) / tr.scale;
 
@@ -919,8 +1635,8 @@ export function hitTestScene(
     const tr = interpolateLayerTransform(layer, time);
     const { width: bw, height: bh } = getLayerLocalBounds(ctx, layer);
     const rad = (-tr.rotation * Math.PI) / 180;
-    const dx = pointX - tr.x;
-    const dy = pointY - tr.y;
+    const dx = worldX - tr.x;
+    const dy = worldY - tr.y;
     const lx = (dx * Math.cos(rad) - dy * Math.sin(rad)) / tr.scale;
     const ly = (dx * Math.sin(rad) + dy * Math.cos(rad)) / tr.scale;
 

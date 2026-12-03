@@ -6,6 +6,7 @@ import {
   getAudioDurationFromDataUrl,
   previewAudioClip,
 } from '../engine/audio';
+import { extractLipSyncEnvelope } from '../engine/lipsync';
 import { makeId, SFX_CATALOG } from '../engine/library';
 
 interface AudioPanelProps {
@@ -74,6 +75,7 @@ export const AudioPanel: React.FC<AudioPanelProps> = ({
     try {
       const dataUrl = await blobToDataUrl(file);
       const duration = await getAudioDurationFromDataUrl(dataUrl);
+      const mouthEnvelope = await extractLipSyncEnvelope(dataUrl);
       onAddClip({
         id: makeId('aud'),
         name: file.name.replace(/\.[^.]+$/, ''),
@@ -84,8 +86,13 @@ export const AudioPanel: React.FC<AudioPanelProps> = ({
         volume: 0.85,
         muted: false,
         dataUrl,
+        mouthEnvelope,
       });
-      onNotify(`Imported audio "${file.name}"`);
+      onNotify(
+        mouthEnvelope.length > 0
+          ? `Imported "${file.name}" with auto lip-sync`
+          : `Imported audio "${file.name}"`,
+      );
     } catch {
       onNotify('Could not read audio file.');
     }
@@ -114,6 +121,7 @@ export const AudioPanel: React.FC<AudioPanelProps> = ({
         const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
         const dataUrl = await blobToDataUrl(blob);
         const duration = await getAudioDurationFromDataUrl(dataUrl);
+        const mouthEnvelope = await extractLipSyncEnvelope(dataUrl);
         onAddClip({
           id: makeId('vo'),
           name: `Voiceover ${audioClips.length + 1}`,
@@ -124,8 +132,13 @@ export const AudioPanel: React.FC<AudioPanelProps> = ({
           volume: 1,
           muted: false,
           dataUrl,
+          mouthEnvelope,
         });
-        onNotify(`Saved voiceover (${duration.toFixed(1)}s)`);
+        onNotify(
+          mouthEnvelope.length > 0
+            ? `Saved voiceover (${duration.toFixed(1)}s) + auto lip-sync`
+            : `Saved voiceover (${duration.toFixed(1)}s)`,
+        );
       };
 
       recorderRef.current = recorder;
@@ -209,6 +222,7 @@ export const AudioPanel: React.FC<AudioPanelProps> = ({
                     <strong>{clip.name}</strong>
                     <span className="audio-meta">
                       {clip.sourceKind.toUpperCase()} • starts {clip.startTime.toFixed(1)}s • {clip.duration.toFixed(1)}s
+                      {clip.mouthEnvelope && clip.mouthEnvelope.length > 0 ? ' • Lip-Sync Ready' : ''}
                     </span>
                   </div>
                   <div className="icon-actions">

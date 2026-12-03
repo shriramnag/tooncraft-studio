@@ -17,10 +17,24 @@ export interface Keyframe extends LayerTransform {
 }
 
 export type CharacterExpression = 'happy' | 'talking' | 'surprised' | 'cool';
-export type CharacterPose = 'idle' | 'wave' | 'walk' | 'jump';
+export type CharacterPose = 'idle' | 'wave' | 'walk' | 'jump' | 'sit';
+export type CharacterAngle = 'front' | 'side' | 'back';
 
-export type CharacterPresetId = 'robo' | 'hero' | 'cat' | 'sage';
-export type PropPresetId = 'tree' | 'house' | 'sun' | 'cloud' | 'car' | 'mic' | 'book' | 'star';
+export type CharacterPresetId = 'robo' | 'hero' | 'cat' | 'sage' | 'kisan' | 'meera' | 'dog';
+export type PropPresetId =
+  | 'tree'
+  | 'palm-tree'
+  | 'house'
+  | 'sun'
+  | 'cloud'
+  | 'car'
+  | 'bicycle'
+  | 'auto'
+  | 'bird'
+  | 'campfire'
+  | 'mic'
+  | 'book'
+  | 'star';
 export type StickerPresetId = 'wow' | 'boom' | 'heart' | 'sparkle' | 'music' | 'bolt';
 export type BubbleStyle = 'none' | 'speech' | 'thought' | 'shout';
 export type TailDirection = 'bottom-left' | 'bottom-right' | 'top-left' | 'none';
@@ -45,7 +59,9 @@ export interface CharacterLayer extends BaseLayer {
   secondaryColor: string;
   expression: CharacterExpression;
   pose: CharacterPose;
+  angle?: CharacterAngle;
   animateTalk: boolean;
+  linkedAudioClipId?: string | null;
 }
 
 export interface PropLayer extends BaseLayer {
@@ -88,12 +104,23 @@ export type StudioLayer =
   | ImageLayer;
 
 export type BackgroundPresetId =
+  | 'village-chaupal'
+  | 'city-street'
+  | 'jungle-river'
   | 'sunny-park'
   | 'night-city'
   | 'classroom'
   | 'sunset-desert'
   | 'studio-stage'
   | 'solid';
+
+export type WeatherEffectId = 'none' | 'rain' | 'snow' | 'petals' | 'fireflies';
+
+export interface SceneCamera {
+  zoom: number; // 1 = fit, up to 2.5
+  panX: number; // -0.5 .. 0.5 normalized
+  panY: number; // -0.5 .. 0.5 normalized
+}
 
 export interface SceneBackground {
   presetId: BackgroundPresetId;
@@ -106,6 +133,8 @@ export interface Scene {
   name: string;
   duration: number; // seconds
   background: SceneBackground;
+  weather?: WeatherEffectId;
+  camera?: SceneCamera;
   layers: StudioLayer[];
 }
 
@@ -123,6 +152,7 @@ export interface AudioClip {
   muted: boolean;
   dataUrl?: string;
   sfxPreset?: SfxPresetId;
+  mouthEnvelope?: number[]; // 30fps normalized 0..1 amplitude envelope for auto lip-sync
 }
 
 export interface StudioProject {

@@ -7,7 +7,14 @@ import {
   resolveSceneAtGlobalTime,
   upsertKeyframe,
 } from './animation';
-import { createEmptyScene, createStarterProject } from './library';
+import { computeEnvelopeFromSamples, LIPSYNC_FPS, sampleMouthOpenness } from './lipsync';
+import {
+  BACKGROUND_CATALOG,
+  CHARACTER_CATALOG,
+  createEmptyScene,
+  createStarterProject,
+  PROP_CATALOG,
+} from './library';
 import { parseProjectJson } from './storage';
 
 describe('animation engine', () => {
@@ -96,5 +103,47 @@ describe('animation engine', () => {
     expect(roundtripped.scenes.length).toBeGreaterThan(0);
 
     expect(() => parseProjectJson('{"title":"bad"}')).toThrow();
+  });
+
+  it('extracts audio lip-sync amplitude envelope and samples openness at scene timestamps', () => {
+    const sampleRate = 3000;
+    const totalSamples = sampleRate * 1; // 1 second -> 30 frames at 30fps
+    const pcm = new Float32Array(totalSamples);
+    // Silence in first 0.5s, loud speech sine wave in second 0.5s
+    for (let i = totalSamples / 2; i < totalSamples; i++) {
+      pcm[i] = Math.sin((i / sampleRate) * 2 * Math.PI * 220) * 0.8;
+    }
+
+    const envelope = computeEnvelopeFromSamples(pcm, sampleRate, LIPSYNC_FPS);
+    expect(envelope).toHaveLength(LIPSYNC_FPS);
+    expect(envelope[2]).toBe(0);
+    expect(envelope[20]).toBeGreaterThan(0.5);
+
+    const clips = [
+      {
+        id: 'vo-1',
+        name: 'Voiceover 1',
+        sourceKind: 'recording' as const,
+        sceneId: 'scene-1',
+        startTime: 0,
+        duration: 1,
+        volume: 1,
+        muted: false,
+        mouthEnvelope: envelope,
+      },
+    ];
+
+    expect(sampleMouthOpenness(clips, 'scene-1', 0.1, 0, 'auto')).toBe(0);
+    expect(sampleMouthOpenness(clips, 'scene-1', 0.7, 0, 'auto')).toBeGreaterThan(0.5);
+    expect(sampleMouthOpenness(clips, 'scene-1', 0.7, 0, 'none')).toBeNull();
+  });
+
+  it('includes village, city, and animated character/prop catalogs', () => {
+    expect(CHARACTER_CATALOG.some((c) => c.id === 'kisan')).toBe(true);
+    expect(CHARACTER_CATALOG.some((c) => c.id === 'dog')).toBe(true);
+    expect(PROP_CATALOG.some((p) => p.id === 'bicycle')).toBe(true);
+    expect(PROP_CATALOG.some((p) => p.id === 'auto')).toBe(true);
+    expect(BACKGROUND_CATALOG.some((b) => b.id === 'village-chaupal')).toBe(true);
+    expect(BACKGROUND_CATALOG.some((b) => b.id === 'city-street')).toBe(true);
   });
 });

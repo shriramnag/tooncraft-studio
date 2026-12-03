@@ -8,9 +8,12 @@ import {
   Pause,
   Play,
   PlusSquare,
+  Redo2,
   Repeat,
   Sliders,
   Undo2,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import type {
   AspectRatio,
@@ -19,8 +22,10 @@ import type {
   LayerTransform,
   Scene,
   SceneBackground,
+  SceneCamera,
   StudioLayer,
   StudioProject,
+  WeatherEffectId,
 } from './types/studio';
 import {
   clamp,
@@ -45,6 +50,7 @@ type ToolTab = 'add' | 'edit' | 'timeline' | 'audio';
 export function App() {
   const [project, setProject] = useState<StudioProject>(() => loadStoredProject());
   const [undoStack, setUndoStack] = useState<StudioProject[]>([]);
+  const [redoStack, setRedoStack] = useState<StudioProject[]>([]);
   const [activeSceneId, setActiveSceneId] = useState<string>(
     () => project.scenes[0]?.id ?? '',
   );
@@ -64,8 +70,14 @@ export function App() {
   const triggeredClipsRef = useRef<Set<string>>(new Set());
   const activeHtmlAudioRef = useRef<HTMLAudioElement[]>([]);
 
-  const activeScene =
-    project.scenes.find((s) => s.id === activeSceneId) ?? project.scenes[0];
+  const activeSceneIndex = Math.max(
+    0,
+    project.scenes.findIndex((s) => s.id === activeSceneId),
+  );
+  const activeScene = project.scenes[activeSceneIndex] ?? project.scenes[0];
+  const sceneGlobalOffset = project.scenes
+    .slice(0, activeSceneIndex)
+    .reduce((sum, s) => sum + Math.max(0.5, s.duration), 0);
   const selectedLayer =
     activeScene?.layers.find((l) => l.id === selectedLayerId) ?? null;
 
@@ -88,6 +100,7 @@ export function App() {
       setProject((prev) => {
         if (pushUndo) {
           setUndoStack((stack) => [...stack.slice(-19), prev]);
+          setRedoStack([]);
         }
         return {
           ...updater(prev),
@@ -102,11 +115,26 @@ export function App() {
     setUndoStack((stack) => {
       if (stack.length === 0) return stack;
       const previous = stack[stack.length - 1];
+      setRedoStack((r) => [...r.slice(-19), project]);
       setProject(previous);
       if (!previous.scenes.some((s) => s.id === activeSceneId)) {
         setActiveSceneId(previous.scenes[0]?.id ?? '');
       }
       notify('Undid last change');
+      return stack.slice(0, -1);
+    });
+  };
+
+  const handleRedo = () => {
+    setRedoStack((stack) => {
+      if (stack.length === 0) return stack;
+      const nextProj = stack[stack.length - 1];
+      setUndoStack((u) => [...u.slice(-19), project]);
+      setProject(nextProj);
+      if (!nextProj.scenes.some((s) => s.id === activeSceneId)) {
+        setActiveSceneId(nextProj.scenes[0]?.id ?? '');
+      }
+      notify('Redid change');
       return stack.slice(0, -1);
     });
   };
@@ -248,6 +276,14 @@ export function App() {
 
   const handleChangeBackground = (background: SceneBackground) => {
     updateActiveScene((scene) => ({ ...scene, background }));
+  };
+
+  const handleChangeWeather = (weather: WeatherEffectId) => {
+    updateActiveScene((scene) => ({ ...scene, weather }));
+  };
+
+  const handleChangeCamera = (camera: SceneCamera) => {
+    updateActiveScene((scene) => ({ ...scene, camera }), false);
   };
 
   const handleLayerTransformChange = (layerId: string, next: LayerTransform) => {
@@ -482,6 +518,15 @@ export function App() {
           </button>
           <button
             type="button"
+            className="icon-btn"
+            title="Redo"
+            disabled={redoStack.length === 0}
+            onClick={handleRedo}
+          >
+            <Redo2 size={16} />
+          </button>
+          <button
+            type="button"
             className="btn btn-primary small"
             onClick={() => {
               setIsPlaying(false);
@@ -502,6 +547,8 @@ export function App() {
             isPlaying={isPlaying}
             selectedLayerId={selectedLayerId}
             showGrid={showGrid}
+            audioClips={project.audioClips}
+            sceneGlobalOffset={sceneGlobalOffset}
             onSelectLayer={(id) => {
               setSelectedLayerId(id);
               if (id) setActiveTab('edit');
@@ -544,6 +591,35 @@ export function App() {
               onClick={() => setLoopPlayback((l) => !l)}
             >
               <Repeat size={15} />
+            </button>
+
+            <button
+              type="button"
+              className="icon-btn"
+              title="Zoom out camera"
+              onClick={() => {
+                const cur = activeScene.camera ?? { zoom: 1, panX: 0, panY: 0 };
+                handleChangeCamera({
+                  ...cur,
+                  zoom: Math.max(1, Math.round((cur.zoom - 0.2) * 100) / 100),
+                });
+              }}
+            >
+              <ZoomOut size={15} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              title="Zoom in camera"
+              onClick={() => {
+                const cur = activeScene.camera ?? { zoom: 1, panX: 0, panY: 0 };
+                handleChangeCamera({
+                  ...cur,
+                  zoom: Math.min(2.5, Math.round((cur.zoom + 0.2) * 100) / 100),
+                });
+              }}
+            >
+              <ZoomIn size={15} />
             </button>
 
             <select
@@ -597,8 +673,10 @@ export function App() {
               <AssetDrawer
                 aspectRatio={project.aspectRatio}
                 background={activeScene.background}
+                weather={activeScene.weather ?? 'none'}
                 onAddLayer={handleAddLayer}
                 onChangeBackground={handleChangeBackground}
+                onChangeWeather={handleChangeWeather}
                 onNotify={notify}
               />
             )}
@@ -608,6 +686,9 @@ export function App() {
                 layer={selectedLayer}
                 currentTime={currentTime}
                 sceneDuration={activeScene.duration}
+                camera={activeScene.camera ?? { zoom: 1, panX: 0, panY: 0 }}
+                audioClips={project.audioClips}
+                onChangeCamera={handleChangeCamera}
                 onUpdateLayer={(updater) => {
                   if (!selectedLayer) return;
                   updateActiveScene((scene) => ({

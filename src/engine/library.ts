@@ -11,6 +11,7 @@ import type {
   StickerPresetId,
   StudioProject,
   TextLayer,
+  WeatherEffectId,
 } from '../types/studio';
 
 let uidCounter = 1;
@@ -28,6 +29,27 @@ export interface CharacterCatalogItem {
 }
 
 export const CHARACTER_CATALOG: CharacterCatalogItem[] = [
+  {
+    id: 'kisan',
+    name: 'Ramu Kaka',
+    primaryColor: '#7c2d12',
+    secondaryColor: '#dc2626',
+    tagline: 'Village elder',
+  },
+  {
+    id: 'meera',
+    name: 'Meera',
+    primaryColor: '#ec4899',
+    secondaryColor: '#facc15',
+    tagline: 'Village storyteller',
+  },
+  {
+    id: 'dog',
+    name: 'Sheru Dog',
+    primaryColor: '#f8fafc',
+    secondaryColor: '#cbd5e1',
+    tagline: 'Animated puppy',
+  },
   {
     id: 'hero',
     name: 'Aarav',
@@ -63,11 +85,16 @@ export const PROP_CATALOG: Array<{
   name: string;
   defaultTint: string;
 }> = [
-  { id: 'tree', name: 'Tree', defaultTint: '#22c55e' },
-  { id: 'house', name: 'Cottage', defaultTint: '#ef4444' },
+  { id: 'bicycle', name: 'Bicycle', defaultTint: '#0284c7' },
+  { id: 'auto', name: 'Auto Rickshaw', defaultTint: '#facc15' },
+  { id: 'car', name: 'Cartoon Car', defaultTint: '#ec4899' },
+  { id: 'bird', name: 'Flying Bird', defaultTint: '#38bdf8' },
+  { id: 'campfire', name: 'Campfire', defaultTint: '#f97316' },
+  { id: 'palm-tree', name: 'Palm Tree', defaultTint: '#16a34a' },
+  { id: 'tree', name: 'Banyan Tree', defaultTint: '#22c55e' },
+  { id: 'house', name: 'Village Hut', defaultTint: '#ea580c' },
   { id: 'sun', name: 'Sun', defaultTint: '#facc15' },
   { id: 'cloud', name: 'Cloud', defaultTint: '#f8fafc' },
-  { id: 'car', name: 'Cartoon Car', defaultTint: '#ec4899' },
   { id: 'mic', name: 'Studio Mic', defaultTint: '#a855f7' },
   { id: 'book', name: 'Story Book', defaultTint: '#38bdf8' },
   { id: 'star', name: 'Gold Star', defaultTint: '#fbbf24' },
@@ -91,6 +118,21 @@ export const BACKGROUND_CATALOG: Array<{
   name: string;
   previewGradient: string;
 }> = [
+  {
+    id: 'village-chaupal',
+    name: 'Gaon Chaupal',
+    previewGradient: 'linear-gradient(180deg, #60a5fa 0%, #bbf7d0 55%, #f59e0b 80%, #d97706 100%)',
+  },
+  {
+    id: 'city-street',
+    name: 'City Street',
+    previewGradient: 'linear-gradient(180deg, #38bdf8 0%, #94a3b8 65%, #334155 65%, #1e293b 100%)',
+  },
+  {
+    id: 'jungle-river',
+    name: 'Jungle River',
+    previewGradient: 'linear-gradient(180deg, #16a34a 0%, #22c55e 55%, #0ea5e9 75%, #0369a1 100%)',
+  },
   {
     id: 'sunny-park',
     name: 'Sunny Park',
@@ -123,6 +165,14 @@ export const BACKGROUND_CATALOG: Array<{
   },
 ];
 
+export const WEATHER_CATALOG: Array<{ id: WeatherEffectId; name: string }> = [
+  { id: 'none', name: 'None' },
+  { id: 'rain', name: 'Rain' },
+  { id: 'snow', name: 'Snow' },
+  { id: 'petals', name: 'Flower Petals' },
+  { id: 'fireflies', name: 'Fireflies' },
+];
+
 export const SFX_CATALOG: Array<{
   id: SfxPresetId;
   name: string;
@@ -151,7 +201,9 @@ export function createCharacterLayer(
     secondaryColor: preset.secondaryColor,
     expression: 'happy',
     pose: 'idle',
+    angle: 'front',
     animateTalk: true,
+    linkedAudioClipId: 'auto',
     baseTransform: {
       x,
       y,
@@ -258,52 +310,67 @@ export function createEmptyScene(index: number): Scene {
   return {
     id: makeId('scene'),
     name: `Scene ${index}`,
-    duration: 4,
+    duration: 5,
     background: {
-      presetId: 'sunny-park',
+      presetId: 'village-chaupal',
       solidColor: '#1e293b',
     },
+    weather: 'none',
+    camera: { zoom: 1, panX: 0, panY: 0 },
     layers: [],
   };
 }
 
 export function createStarterProject(): StudioProject {
-  const hero = createCharacterLayer(CHARACTER_CATALOG[0], 420, 460);
-  hero.pose = 'wave';
-  hero.keyframes = [
-    { id: makeId('kf'), time: 0, x: 260, y: 465, scale: 1, rotation: 0, opacity: 1, easing: 'easeInOut' },
-    { id: makeId('kf'), time: 2.2, x: 460, y: 460, scale: 1.05, rotation: 0, opacity: 1, easing: 'easeInOut' },
+  const kisan = createCharacterLayer(CHARACTER_CATALOG[0], 980, 500);
+  kisan.angle = 'back';
+  kisan.pose = 'idle';
+
+  const dog = createCharacterLayer(CHARACTER_CATALOG[2], 770, 505);
+  dog.pose = 'walk';
+  dog.baseTransform.scale = 0.82;
+  dog.keyframes = [
+    { id: makeId('kf'), time: 0, x: 700, y: 505, scale: 0.82, rotation: 0, opacity: 1, easing: 'easeInOut' },
+    { id: makeId('kf'), time: 3, x: 820, y: 505, scale: 0.82, rotation: 0, opacity: 1, easing: 'easeInOut' },
   ];
 
-  const bot = createCharacterLayer(CHARACTER_CATALOG[1], 880, 470);
-  bot.flipX = true;
-  bot.expression = 'talking';
+  const meera = createCharacterLayer(CHARACTER_CATALOG[1], 440, 480);
+  meera.pose = 'wave';
+  meera.expression = 'talking';
 
-  const bubble = createTextLayer('Chalo ek nayi kahani banayein!', 560, 195);
+  const bike = createPropLayer('bicycle', 'Bicycle', '#0284c7', 310, 465);
+  bike.baseTransform.scale = 0.85;
+
+  const bird = createPropLayer('bird', 'Flying Bird', '#38bdf8', 220, 140);
+  bird.keyframes = [
+    { id: makeId('kf'), time: 0, x: 140, y: 150, scale: 0.8, rotation: 0, opacity: 1, easing: 'linear' },
+    { id: makeId('kf'), time: 5, x: 1120, y: 110, scale: 0.85, rotation: 0, opacity: 1, easing: 'linear' },
+  ];
+
+  const bubble = createTextLayer('Gaon ki nayi kahani shuru karein!', 490, 210);
   bubble.keyframes = [
-    { id: makeId('kf'), time: 0, x: 560, y: 215, scale: 0.7, rotation: 0, opacity: 0, easing: 'easeInOut' },
-    { id: makeId('kf'), time: 0.6, x: 560, y: 195, scale: 1, rotation: 0, opacity: 1, easing: 'easeInOut' },
+    { id: makeId('kf'), time: 0, x: 490, y: 230, scale: 0.75, rotation: 0, opacity: 0, easing: 'easeInOut' },
+    { id: makeId('kf'), time: 0.7, x: 490, y: 210, scale: 1, rotation: 0, opacity: 1, easing: 'easeInOut' },
   ];
-
-  const sun = createPropLayer('sun', 'Sun', '#facc15', 1080, 120);
-  const tree = createPropLayer('tree', 'Tree', '#22c55e', 160, 420);
 
   return {
     id: makeId('proj'),
-    title: 'My First Cartoon',
+    title: 'Gaon Story',
     aspectRatio: '16:9',
     fps: 30,
     updatedAt: new Date().toISOString(),
     scenes: [
       {
         id: makeId('scene'),
-        name: 'Scene 1: Intro',
+        name: 'Scene 1: Gaon Chaupal',
         duration: 5,
         background: {
-          presetId: 'sunny-park',
+          presetId: 'village-chaupal',
           solidColor: '#22c55e',
         },
-        layers: [sun, tree, hero, bot, bubble],
+        weather: 'none',
+        camera: { zoom: 1, panX: 0, panY: 0 },
+        layers: [bike, dog, meera, kisan, bird, bubble],
       },
     ],
     audioClips: [

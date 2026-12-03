@@ -12,11 +12,14 @@ import {
   Unlock,
 } from 'lucide-react';
 import type {
+  AudioClip,
   BubbleStyle,
+  CharacterAngle,
   CharacterExpression,
   CharacterPose,
   EasingMode,
   LayerTransform,
+  SceneCamera,
   StudioLayer,
   TailDirection,
 } from '../types/studio';
@@ -26,6 +29,9 @@ interface InspectorPanelProps {
   layer: StudioLayer | null;
   currentTime: number;
   sceneDuration: number;
+  camera: SceneCamera;
+  audioClips: AudioClip[];
+  onChangeCamera: (camera: SceneCamera) => void;
   onUpdateLayer: (updater: (layer: StudioLayer) => StudioLayer) => void;
   onTransformChange: (layerId: string, next: LayerTransform) => void;
   onAddOrUpdateKeyframe: (layerId: string, easing: EasingMode) => void;
@@ -39,6 +45,9 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   layer,
   currentTime,
   sceneDuration,
+  camera,
+  audioClips,
+  onChangeCamera,
   onUpdateLayer,
   onTransformChange,
   onAddOrUpdateKeyframe,
@@ -47,10 +56,61 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onDuplicateLayer,
   onDeleteLayer,
 }) => {
+  const voiceClips = audioClips.filter((c) => c.mouthEnvelope && c.mouthEnvelope.length > 0);
+
   if (!layer) {
     return (
-      <div className="empty-state">
-        <p>Tap any character, prop, bubble, or sticker on the canvas to edit its properties and keyframes.</p>
+      <div className="panel-scroll">
+        <div className="empty-state">
+          <p>Tap any character, prop, bubble, or sticker on the canvas to edit it — or adjust Scene Camera below.</p>
+        </div>
+        <section className="tool-section">
+          <div className="section-between">
+            <span className="section-title">Scene Camera ({camera.zoom.toFixed(2)}x)</span>
+            <button
+              type="button"
+              className="btn btn-secondary small"
+              onClick={() => onChangeCamera({ zoom: 1, panX: 0, panY: 0 })}
+            >
+              Fit Reset
+            </button>
+          </div>
+          <div className="slider-grid">
+            <label className="slider-field">
+              <span>Zoom ({camera.zoom.toFixed(2)}x)</span>
+              <input
+                type="range"
+                min="1"
+                max="2.5"
+                step="0.05"
+                value={camera.zoom}
+                onChange={(e) => onChangeCamera({ ...camera, zoom: parseFloat(e.target.value) })}
+              />
+            </label>
+            <label className="slider-field">
+              <span>Pan X ({Math.round(camera.panX * 100)}%)</span>
+              <input
+                type="range"
+                min="-0.4"
+                max="0.4"
+                step="0.02"
+                value={camera.panX}
+                onChange={(e) => onChangeCamera({ ...camera, panX: parseFloat(e.target.value) })}
+              />
+            </label>
+            <label className="slider-field">
+              <span>Pan Y ({Math.round(camera.panY * 100)}%)</span>
+              <input
+                type="range"
+                min="-0.4"
+                max="0.4"
+                step="0.02"
+                value={camera.panY}
+                onChange={(e) => onChangeCamera({ ...camera, panY: parseFloat(e.target.value) })}
+              />
+            </label>
+          </div>
+        </section>
       </div>
     );
   }
@@ -255,6 +315,45 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <option value="wave">Wave Hand</option>
                 <option value="walk">Walk Cycle</option>
                 <option value="jump">Jump Bounce</option>
+                <option value="sit">Sit Pose</option>
+              </select>
+            </label>
+            <label className="select-field">
+              <span>Camera Angle</span>
+              <select
+                value={layer.angle ?? 'front'}
+                onChange={(e) =>
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character'
+                      ? { ...prev, angle: e.target.value as CharacterAngle }
+                      : prev,
+                  )
+                }
+              >
+                <option value="front">Front View</option>
+                <option value="side">Side View</option>
+                <option value="back">Back View</option>
+              </select>
+            </label>
+            <label className="select-field">
+              <span>Lip-Sync Audio</span>
+              <select
+                value={layer.linkedAudioClipId ?? 'auto'}
+                onChange={(e) =>
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character'
+                      ? { ...prev, linkedAudioClipId: e.target.value }
+                      : prev,
+                  )
+                }
+              >
+                <option value="auto">Auto (Active Voiceover)</option>
+                <option value="none">Timer Loop Only</option>
+                {voiceClips.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.duration.toFixed(1)}s)
+                  </option>
+                ))}
               </select>
             </label>
             <label className="inline-control">

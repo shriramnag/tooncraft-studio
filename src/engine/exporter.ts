@@ -221,11 +221,19 @@ export async function exportProjectWebmVideo(
         time: firstFrame.localTime,
         isPlaying: true,
         showSelection: false,
+        audioClips: project.audioClips,
+        sceneGlobalOffset: 0,
       });
     }
 
     recorder.start(200);
     const startPerf = performance.now();
+
+    const getSceneOffset = (idx: number) => {
+      let off = 0;
+      for (let i = 0; i < idx; i++) off += Math.max(0.5, project.scenes[i].duration);
+      return off;
+    };
 
     const step = (now: number) => {
       if (settled) return;
@@ -237,6 +245,8 @@ export async function exportProjectWebmVideo(
             time: lastFrame.localTime,
             isPlaying: true,
             showSelection: false,
+            audioClips: project.audioClips,
+            sceneGlobalOffset: getSceneOffset(lastFrame.sceneIndex),
           });
         }
         onProgress(99);
@@ -252,6 +262,8 @@ export async function exportProjectWebmVideo(
           time: resolved.localTime,
           isPlaying: true,
           showSelection: false,
+          audioClips: project.audioClips,
+          sceneGlobalOffset: getSceneOffset(resolved.sceneIndex),
         });
       }
       onProgress(Math.min(98, Math.round((elapsedSec / totalDuration) * 100)));

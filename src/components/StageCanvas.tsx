@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { AspectRatio, LayerTransform, Scene } from '../types/studio';
+import type { AspectRatio, AudioClip, LayerTransform, Scene } from '../types/studio';
 import { getCanvasDimensions, interpolateLayerTransform } from '../engine/animation';
 import { hitTestScene, renderSceneToCanvas } from '../engine/renderer';
 
@@ -10,6 +10,8 @@ interface StageCanvasProps {
   isPlaying: boolean;
   selectedLayerId: string | null;
   showGrid: boolean;
+  audioClips: AudioClip[];
+  sceneGlobalOffset: number;
   onSelectLayer: (layerId: string | null) => void;
   onChangeLayerTransform: (layerId: string, next: LayerTransform) => void;
 }
@@ -47,6 +49,8 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
   isPlaying,
   selectedLayerId,
   showGrid,
+  audioClips,
+  sceneGlobalOffset,
   onSelectLayer,
   onChangeLayerTransform,
 }) => {
@@ -66,6 +70,8 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
       isPlaying,
       selectedLayerId,
       showSelection: !isPlaying,
+      audioClips,
+      sceneGlobalOffset,
       onAssetLoad: () => setRedrawTick((t) => t + 1),
     });
 
@@ -86,7 +92,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
       }
       ctx.restore();
     }
-  }, [scene, width, height, currentTime, isPlaying, selectedLayerId, showGrid, redrawTick]);
+  }, [scene, width, height, currentTime, isPlaying, selectedLayerId, showGrid, audioClips, sceneGlobalOffset, redrawTick]);
 
   const clientToCanvas = (clientX: number, clientY: number) => {
     const canvas = canvasRef.current;
@@ -98,13 +104,23 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
     };
   };
 
+  const canvasToWorld = (cx: number, cy: number) => {
+    const camZoom = scene.camera?.zoom ?? 1;
+    const camPanX = scene.camera?.panX ?? 0;
+    const camPanY = scene.camera?.panY ?? 0;
+    return {
+      x: (cx - width / 2 + camPanX * width) / camZoom + width / 2,
+      y: (cy - height / 2 + camPanY * height) / camZoom + height / 2,
+    };
+  };
+
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (isPlaying) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const pt = clientToCanvas(e.clientX, e.clientY);
-    const hit = hitTestScene(ctx, scene, pt.x, pt.y, currentTime, selectedLayerId);
+    const hit = hitTestScene(ctx, scene, pt.x, pt.y, currentTime, selectedLayerId, width, height);
 
     if (hit.type === 'none') {
       onSelectLayer(null);
@@ -116,14 +132,15 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
 
     onSelectLayer(layer.id);
     const tr = interpolateLayerTransform(layer, currentTime);
+    const wpt = canvasToWorld(pt.x, pt.y);
     canvas.setPointerCapture(e.pointerId);
 
     if (hit.type === 'move') {
       dragRef.current = {
         mode: 'move',
         layerId: layer.id,
-        startClientX: pt.x,
-        startClientY: pt.y,
+        startClientX: wpt.x,
+        startClientY: wpt.y,
         originTransform: tr,
       };
     } else if (hit.type === 'scale') {
@@ -132,7 +149,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
         layerId: layer.id,
         centerX: tr.x,
         centerY: tr.y,
-        startDist: Math.max(15, Math.hypot(pt.x - tr.x, pt.y - tr.y)),
+        startDist: Math.max(15, Math.hypot(wpt.x - tr.x, wpt.y - tr.y)),
         originTransform: tr,
       };
     } else if (hit.type === 'rotate') {
@@ -141,7 +158,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
         layerId: layer.id,
         centerX: tr.x,
         centerY: tr.y,
-        startAngle: (Math.atan2(pt.y - tr.y, pt.x - tr.x) * 180) / Math.PI,
+        startAngle: (Math.atan2(wpt.y - tr.y, wpt.x - tr.x) * 180) / Math.PI,
         originTransform: tr,
       };
     }
@@ -151,17 +168,18 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
     const drag = dragRef.current;
     if (drag.mode === 'none') return;
     const pt = clientToCanvas(e.clientX, e.clientY);
+    const wpt = canvasToWorld(pt.x, pt.y);
 
     if (drag.mode === 'move') {
-      const dx = pt.x - drag.startClientX;
-      const dy = pt.y - drag.startClientY;
+      const dx = wpt.x - drag.startClientX;
+      const dy = wpt.y - drag.startClientY;
       onChangeLayerTransform(drag.layerId, {
         ...drag.originTransform,
         x: Math.round(drag.originTransform.x + dx),
         y: Math.round(drag.originTransform.y + dy),
       });
     } else if (drag.mode === 'scale') {
-      const dist = Math.max(15, Math.hypot(pt.x - drag.centerX, pt.y - drag.centerY));
+      const dist = Math.max(15, Math.hypot(wpt.x - drag.centerX, wpt.y - drag.centerY));
       const ratio = dist / drag.startDist;
       const nextScale = Math.max(0.25, Math.min(3.5, Math.round(drag.originTransform.scale * ratio * 100) / 100));
       onChangeLayerTransform(drag.layerId, {
@@ -169,7 +187,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
         scale: nextScale,
       });
     } else if (drag.mode === 'rotate') {
-      const angle = (Math.atan2(pt.y - drag.centerY, pt.x - drag.centerX) * 180) / Math.PI;
+      const angle = (Math.atan2(wpt.y - drag.centerY, wpt.x - drag.centerX) * 180) / Math.PI;
       const delta = angle - drag.startAngle;
       onChangeLayerTransform(drag.layerId, {
         ...drag.originTransform,

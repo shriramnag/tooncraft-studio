@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { ImagePlus, MessageSquare, Sparkles, Trees, UserPlus, Palette } from 'lucide-react';
+import { CloudRain, ImagePlus, MessageSquare, Sparkles, Trees, UserPlus, Palette } from 'lucide-react';
 import type {
   AspectRatio,
   BackgroundPresetId,
@@ -7,6 +7,7 @@ import type {
   SceneBackground,
   StickerPresetId,
   StudioLayer,
+  WeatherEffectId,
 } from '../types/studio';
 import { getCanvasDimensions } from '../engine/animation';
 import {
@@ -20,21 +21,26 @@ import {
   createTextLayer,
   PROP_CATALOG,
   STICKER_CATALOG,
+  WEATHER_CATALOG,
 } from '../engine/library';
 
 interface AssetDrawerProps {
   aspectRatio: AspectRatio;
   background: SceneBackground;
+  weather: WeatherEffectId;
   onAddLayer: (layer: StudioLayer) => void;
   onChangeBackground: (bg: SceneBackground) => void;
+  onChangeWeather: (weather: WeatherEffectId) => void;
   onNotify: (msg: string) => void;
 }
 
 export const AssetDrawer: React.FC<AssetDrawerProps> = ({
   aspectRatio,
   background,
+  weather,
   onAddLayer,
   onChangeBackground,
+  onChangeWeather,
   onNotify,
 }) => {
   const imageInputRef = useRef<HTMLInputElement | null>(null);
@@ -243,6 +249,27 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
               Clear Custom BG
             </button>
           )}
+        </div>
+      </section>
+
+      <section className="tool-section">
+        <div className="section-title">
+          <CloudRain size={16} /> <span>Weather &amp; Atmosphere FX</span>
+        </div>
+        <div className="chip-row">
+          {WEATHER_CATALOG.map((fx) => (
+            <button
+              key={fx.id}
+              type="button"
+              className={`btn small ${weather === fx.id ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => {
+                onChangeWeather(fx.id);
+                onNotify(`Scene weather: ${fx.name}`);
+              }}
+            >
+              {fx.name}
+            </button>
+          ))}
         </div>
       </section>
     </div>
