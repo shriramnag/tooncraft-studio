@@ -435,7 +435,7 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
 
           <section className="tool-section">
             <div className="section-title">
-              <Trees size={16} /> <span>Vehicles &amp; Story Props</span>
+              <Trees size={16} /> <span>Village Vehicles, Farm Tools &amp; Story Props</span>
             </div>
             <div className="asset-grid compact">
               {generalProps.map((prop) => (
@@ -462,7 +462,7 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
                 <Palette size={16} />
                 <span>
                   {bgCat === 'village'
-                    ? 'Village / Gaon Backgrounds'
+                    ? 'Village, Farming & Gaon Backgrounds'
                     : bgCat === 'mythology'
                       ? 'Mythology & Divine Backgrounds'
                       : bgCat === 'horror'

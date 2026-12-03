@@ -20,6 +20,8 @@ import {
   BACKGROUND_CATALOG,
   CC0_SPRITE_CATALOG,
   CHARACTER_CATALOG,
+  CHARACTER_HEADWEAR_OPTIONS,
+  CHARACTER_OUTFIT_OPTIONS,
   createCharacterLayer,
   createEmptyScene,
   createStarterProject,
@@ -221,6 +223,29 @@ describe('animation engine', () => {
     expect(BACKGROUND_CATALOG.some((b) => b.category === 'mythology' && b.id === 'ram-ayodhya')).toBe(true);
     expect(SFX_CATALOG.some((s) => s.id === 'temple-bell')).toBe(true);
     expect(SFX_CATALOG.some((s) => s.id === 'shankh')).toBe(true);
+  });
+
+  it('includes village farming vehicles/tools, character customization (pagdi/hair/bald/clothing), and farming scenes', () => {
+    ['tractor', 'plough', 'shovel', 'pickaxe', 'car'].forEach((propId) => {
+      expect(PROP_CATALOG.some((p) => p.category === 'props' && p.id === propId)).toBe(true);
+    });
+
+    ['village-farming', 'village-harvest', 'village-market'].forEach((bgId) => {
+      expect(BACKGROUND_CATALOG.some((b) => b.category === 'village' && b.id === bgId)).toBe(true);
+    });
+
+    const hwIds = CHARACTER_HEADWEAR_OPTIONS.map((o) => o.id);
+    expect(hwIds).toEqual(expect.arrayContaining(['pagdi-rajasthani', 'pagdi-white', 'gamcha', 'bald', 'spiky']));
+    const outfitIds = CHARACTER_OUTFIT_OPTIONS.map((o) => o.id);
+    expect(outfitIds).toEqual(expect.arrayContaining(['kurta-dhoti', 'kurta-pajama', 'shirt-pant', 'saree', 'salwar-suit']));
+
+    const layer = createCharacterLayer(CHARACTER_CATALOG[0]);
+    expect(layer.headwear).toBe('default');
+    expect(layer.outfit).toBe('default');
+    layer.headwear = 'pagdi-rajasthani';
+    layer.outfit = 'kurta-dhoti';
+    expect(layer.headwear).toBe('pagdi-rajasthani');
+    expect(layer.outfit).toBe('kurta-dhoti');
   });
 
   it('detects newer GitHub APK releases for 1-click auto-update', () => {

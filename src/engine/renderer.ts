@@ -199,6 +199,131 @@ export function drawBackground(
       ctx.fillRect(0, 0, width, height);
       return;
     }
+    case 'village-farming': {
+      const sky = ctx.createLinearGradient(0, 0, 0, height * 0.56);
+      sky.addColorStop(0, '#38bdf8');
+      sky.addColorStop(1, '#fef9c3');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height * 0.56);
+
+      // Morning sun
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(width * 0.16, height * 0.2, Math.min(width, height) * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Distant village hut + fields
+      drawVillageHut(ctx, width * 0.72, height * 0.36, width * 0.18, height * 0.16);
+      ctx.fillStyle = '#65a30d';
+      ctx.fillRect(0, height * 0.5, width * 0.54, height * 0.5);
+
+      // Ploughed brown soil furrows (farmland)
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(width * 0.5, height * 0.5, width * 0.5, height * 0.5);
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 8; i++) {
+        const y0 = height * (0.55 + i * 0.055);
+        ctx.beginPath();
+        ctx.moveTo(width * 0.52, y0);
+        ctx.lineTo(width, y0 + 26);
+        ctx.stroke();
+      }
+
+      // Irrigation water channel between crops and ploughed field
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath();
+      ctx.moveTo(width * 0.46, height * 0.5);
+      ctx.lineTo(width * 0.52, height * 0.5);
+      ctx.lineTo(width * 0.56, height);
+      ctx.lineTo(width * 0.4, height);
+      ctx.closePath();
+      ctx.fill();
+
+      // Swaying green & golden crops on left
+      const sway = isPlaying ? Math.sin(time * 2.2) * 5 : 0;
+      for (let r = 0; r < 14; r++) {
+        const cx = width * (0.04 + r * 0.028);
+        const cy = height * (0.62 + (r % 3) * 0.11);
+        ctx.strokeStyle = r % 2 === 0 ? '#15803d' : '#eab308';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + 28);
+        ctx.quadraticCurveTo(cx + sway, cy + 8, cx + sway * 1.4, cy - 16);
+        ctx.stroke();
+      }
+      break;
+    }
+    case 'village-harvest': {
+      const sky = ctx.createLinearGradient(0, 0, 0, height * 0.55);
+      sky.addColorStop(0, '#7dd3fc');
+      sky.addColorStop(1, '#fef08a');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height * 0.55);
+
+      ctx.fillStyle = '#ca8a04';
+      ctx.fillRect(0, height * 0.5, width, height * 0.5);
+
+      // Golden harvest grass field lines
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(0, height * 0.5, width, height * 0.18);
+
+      // Two golden haystacks (puaal / khaliyan)
+      [0.2, 0.78].forEach((hx) => {
+        const cx = width * hx;
+        const cy = height * 0.72;
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#854d0e';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cx - 72, cy);
+        ctx.quadraticCurveTo(cx, cy - 120, cx + 72, cy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // Packed earth khaliyan courtyard center
+      ctx.fillStyle = '#b45309';
+      ctx.beginPath();
+      ctx.ellipse(width * 0.5, height * 0.8, width * 0.28, height * 0.14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case 'village-market': {
+      const sky = ctx.createLinearGradient(0, 0, 0, height * 0.55);
+      sky.addColorStop(0, '#60a5fa');
+      sky.addColorStop(1, '#fed7aa');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height * 0.55);
+
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(0, height * 0.5, width, height * 0.16);
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(0, height * 0.62, width, height * 0.38);
+
+      // Haat bazaar striped stalls
+      [
+        { rx: 0.18, col: '#dc2626' },
+        { rx: 0.78, col: '#16a34a' },
+      ].forEach(({ rx, col }) => {
+        const sx = width * rx;
+        const sy = height * 0.44;
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(sx - 68, sy, 10, height * 0.24);
+        ctx.fillRect(sx + 58, sy, 10, height * 0.24);
+        ctx.fillStyle = col;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3;
+        drawRoundedRect(ctx, sx - 82, sy - 26, 164, 34, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(sx - 64, sy + 64, 128, 36);
+        ctx.strokeRect(sx - 64, sy + 64, 128, 36);
+      });
+      break;
+    }
     case 'village-well': {
       const sky = ctx.createLinearGradient(0, 0, 0, height * 0.55);
       sky.addColorStop(0, '#34d399');
@@ -1374,6 +1499,228 @@ function drawMythologyHeadDetails(
   }
 }
 
+function drawCustomHeadwear(
+  ctx: CanvasRenderingContext2D,
+  headwear: NonNullable<CharacterLayer['headwear']>,
+  primaryColor: string,
+  secondaryColor: string,
+  isBack: boolean,
+): boolean {
+  if (headwear === 'default') return false;
+  if (headwear === 'bald') {
+    // Clean bald scalp shine
+    if (!isBack) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(-14, -72, 10, 5, -0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return true;
+  }
+
+  if (headwear === 'pagdi-rajasthani' || headwear === 'pagdi-white') {
+    const base = headwear === 'pagdi-white' ? '#f8fafc' : '#f59e0b';
+    const band = headwear === 'pagdi-white' ? '#e2e8f0' : secondaryColor || '#dc2626';
+    ctx.fillStyle = base;
+    ctx.beginPath();
+    ctx.ellipse(0, -76, 48, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = band;
+    ctx.beginPath();
+    ctx.ellipse(0, -86, 36, 15, -0.12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    if (!isBack && headwear === 'pagdi-rajasthani') {
+      // Kalgi plume ornament
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.moveTo(14, -96);
+      ctx.lineTo(24, -120);
+      ctx.lineTo(28, -94);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    return true;
+  }
+
+  if (headwear === 'gamcha') {
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(0, -54, 42, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    drawRoundedRect(ctx, -44, -78, 88, 16, 8);
+    ctx.fill();
+    ctx.stroke();
+    return true;
+  }
+
+  if (headwear === 'spiky') {
+    ctx.fillStyle = '#0f172a';
+    if (isBack) {
+      ctx.beginPath();
+      ctx.arc(0, -52, 43, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(-42, -56);
+      ctx.lineTo(-32, -104);
+      ctx.lineTo(-10, -86);
+      ctx.lineTo(4, -110);
+      ctx.lineTo(20, -86);
+      ctx.lineTo(36, -100);
+      ctx.lineTo(42, -56);
+      ctx.quadraticCurveTo(0, -70, -42, -56);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    return true;
+  }
+
+  if (headwear === 'parted') {
+    ctx.fillStyle = '#1e293b';
+    if (isBack) {
+      ctx.beginPath();
+      ctx.arc(0, -52, 42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(-42, -56);
+      ctx.quadraticCurveTo(-18, -98, 16, -94);
+      ctx.quadraticCurveTo(40, -86, 42, -56);
+      ctx.quadraticCurveTo(8, -72, -42, -56);
+      ctx.fill();
+      ctx.stroke();
+    }
+    return true;
+  }
+
+  if (headwear === 'long-braid' || headwear === 'bun') {
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(0, -54, 43, isBack ? 0 : Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    if (headwear === 'long-braid') {
+      drawRoundedRect(ctx, isBack ? -10 : -44, -22, 18, 56, 9);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(isBack ? 0 : -36, isBack ? -68 : -68, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    void primaryColor;
+    return true;
+  }
+
+  return false;
+}
+
+function drawCustomOutfitLegs(
+  ctx: CanvasRenderingContext2D,
+  layer: CharacterLayer,
+  legSwing: number,
+  isSit: boolean,
+  isGhost: boolean,
+): boolean {
+  const outfit = layer.outfit ?? 'default';
+  if (outfit === 'default' || isGhost || isSit) return false;
+  if (outfit === 'kurta-dhoti') {
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.moveTo(-30, 50);
+    ctx.lineTo(-26 - legSwing * 0.5, 96);
+    ctx.lineTo(0, 86);
+    ctx.lineTo(26 + legSwing * 0.5, 96);
+    ctx.lineTo(30, 50);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    return true;
+  }
+  if (outfit === 'saree') {
+    ctx.fillStyle = layer.primaryColor;
+    ctx.beginPath();
+    ctx.moveTo(-32, 42);
+    ctx.lineTo(-34 - legSwing * 0.35, 98);
+    ctx.lineTo(34 + legSwing * 0.35, 98);
+    ctx.lineTo(32, 42);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = layer.secondaryColor;
+    ctx.fillRect(-33, 86, 66, 11);
+    return true;
+  }
+  // kurta-pajama | shirt-pant | salwar-suit
+  ctx.strokeStyle =
+    outfit === 'kurta-pajama' ? '#f8fafc' : layer.secondaryColor || '#1e293b';
+  ctx.lineWidth = outfit === 'salwar-suit' ? 16 : 13;
+  ctx.beginPath();
+  ctx.moveTo(-15, 56);
+  ctx.lineTo(-19 - legSwing, 98);
+  ctx.moveTo(15, 56);
+  ctx.lineTo(19 + legSwing, 98);
+  ctx.stroke();
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 4.2;
+  return true;
+}
+
+function drawCustomOutfitTorso(
+  ctx: CanvasRenderingContext2D,
+  layer: CharacterLayer,
+  isSide: boolean,
+  isBack: boolean,
+): boolean {
+  const outfit = layer.outfit ?? 'default';
+  if (outfit === 'default') return false;
+  if (outfit === 'saree' && !isBack) {
+    ctx.fillStyle = layer.secondaryColor;
+    ctx.beginPath();
+    ctx.moveTo(-30, -6);
+    ctx.lineTo(28, 56);
+    ctx.lineTo(8, 58);
+    ctx.lineTo(-32, 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    return true;
+  }
+  if ((outfit === 'kurta-dhoti' || outfit === 'kurta-pajama' || outfit === 'salwar-suit') && !isBack) {
+    // Traditional kurta collar & placket
+    ctx.fillStyle = layer.secondaryColor;
+    drawRoundedRect(ctx, -4, -6, 8, 28, 4);
+    ctx.fill();
+    ctx.stroke();
+    if (outfit === 'salwar-suit') {
+      drawRoundedRect(ctx, isSide ? -27 : -35, 44, isSide ? 54 : 70, 14, 5);
+      ctx.fill();
+      ctx.stroke();
+    }
+    return true;
+  }
+  if (outfit === 'shirt-pant' && !isBack) {
+    ctx.fillStyle = layer.secondaryColor;
+    ctx.beginPath();
+    ctx.moveTo(-14, -8);
+    ctx.lineTo(0, 8);
+    ctx.lineTo(14, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    return true;
+  }
+  return true;
+}
+
 function drawCharacter(
   ctx: CanvasRenderingContext2D,
   layer: CharacterLayer,
@@ -1469,7 +1816,9 @@ function drawCharacter(
   }
 
   // Legs / Dhoti / Saree / Ghost Shroud
-  if (isGhost) {
+  if (drawCustomOutfitLegs(ctx, layer, legSwing, isSit, isGhost)) {
+    // Handled by custom selected outfit
+  } else if (isGhost) {
     // Floating ghost tail instead of legs
     ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
     ctx.beginPath();
@@ -1581,7 +1930,9 @@ function drawCharacter(
   ctx.fill();
   ctx.stroke();
 
-  if (layer.presetId === 'skeleton' && !isBack) {
+  if (drawCustomOutfitTorso(ctx, layer, isSide, isBack)) {
+    // Handled by custom selected outfit
+  } else if (layer.presetId === 'skeleton' && !isBack) {
     // Ribcage stripes
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 3;
@@ -1711,6 +2062,19 @@ function drawCharacter(
     ctx.stroke();
 
     if (isBack) {
+      if (
+        drawCustomHeadwear(
+          ctx,
+          layer.headwear ?? 'default',
+          layer.primaryColor,
+          layer.secondaryColor,
+          true,
+        )
+      ) {
+        ctx.restore();
+        ctx.restore();
+        return;
+      }
       // Hair / Head back view
       ctx.fillStyle = layer.presetId === 'sage' ? '#e2e8f0' : '#1e293b';
       ctx.beginPath();
@@ -1735,7 +2099,17 @@ function drawCharacter(
       return;
     }
 
-    if (layer.presetId === 'kisan') {
+    if (
+      drawCustomHeadwear(
+        ctx,
+        layer.headwear ?? 'default',
+        layer.primaryColor,
+        layer.secondaryColor,
+        false,
+      )
+    ) {
+      // Custom headwear / hair / bald applied automatically
+    } else if (layer.presetId === 'kisan') {
       ctx.fillStyle = '#1e293b';
       ctx.beginPath();
       ctx.arc(0, -58, 40, Math.PI, Math.PI * 2);
@@ -2236,6 +2610,135 @@ function drawProp(
         ctx.stroke();
         drawSpokedWheel(ctx, wx, 38, 11, wheelAngle);
       });
+      break;
+    }
+    case 'tractor': {
+      // Farm tractor canopy roof & upright bars
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-46, -12);
+      ctx.lineTo(-46, -68);
+      ctx.moveTo(6, -12);
+      ctx.lineTo(6, -68);
+      ctx.stroke();
+      ctx.fillStyle = '#facc15';
+      drawRoundedRect(ctx, -58, -76, 76, 14, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Exhaust chimney & smoke puff when playing
+      ctx.fillStyle = '#334155';
+      drawRoundedRect(ctx, 44, -46, 10, 34, 4);
+      ctx.fill();
+      ctx.stroke();
+      if (isPlaying) {
+        const puffY = -58 - ((time * 28) % 24);
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.75)';
+        ctx.beginPath();
+        ctx.arc(52, puffY, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Engine hood & tractor chassis
+      ctx.fillStyle = layer.tintColor;
+      drawRoundedRect(ctx, -54, -14, 128, 44, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      drawRoundedRect(ctx, -6, -6, 62, 16, 4);
+      ctx.fill();
+
+      // Large rear lugged wheel + smaller front steering wheel
+      [
+        { wx: -34, r: 30, inner: 18 },
+        { wx: 52, r: 17, inner: 10 },
+      ].forEach(({ wx, r, inner }) => {
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(wx, 60 - r, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        drawSpokedWheel(ctx, wx, 60 - r, inner, wheelAngle);
+      });
+      break;
+    }
+    case 'plough': {
+      // Traditional wooden Hal (plough): long beam, handle grip, iron ploughshare
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 4;
+      ctx.fillStyle = layer.tintColor;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(-64, -22);
+      ctx.lineTo(54, 24);
+      ctx.lineTo(48, 36);
+      ctx.lineTo(-70, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Vertical plough handle
+      drawRoundedRect(ctx, 22, -48, 12, 74, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Pointed steel ploughshare blade digging down
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(26, 22);
+      ctx.lineTo(6, 62);
+      ctx.lineTo(44, 42);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      break;
+    }
+    case 'shovel': {
+      // Phawda (Spade / Shovel)
+      ctx.fillStyle = layer.tintColor;
+      ctx.save();
+      ctx.rotate(-0.35);
+      drawRoundedRect(ctx, -6, -64, 12, 86, 6);
+      ctx.fill();
+      ctx.stroke();
+      // D-grip handle
+      drawRoundedRect(ctx, -16, -74, 32, 12, 5);
+      ctx.fill();
+      ctx.stroke();
+      // Curved steel blade
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(-24, 18);
+      ctx.lineTo(24, 18);
+      ctx.lineTo(18, 62);
+      ctx.quadraticCurveTo(0, 74, -18, 62);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      break;
+    }
+    case 'pickaxe': {
+      // Kudali (Pickaxe)
+      ctx.save();
+      ctx.rotate(-0.25);
+      ctx.fillStyle = '#92400e';
+      drawRoundedRect(ctx, -6, -42, 12, 108, 6);
+      ctx.fill();
+      ctx.stroke();
+      // Curved heavy iron pick blade
+      ctx.fillStyle = layer.tintColor;
+      ctx.beginPath();
+      ctx.moveTo(-58, -12);
+      ctx.quadraticCurveTo(0, -48, 58, -12);
+      ctx.lineTo(48, -2);
+      ctx.quadraticCurveTo(0, -28, -48, -2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
       break;
     }
     case 'mic': {

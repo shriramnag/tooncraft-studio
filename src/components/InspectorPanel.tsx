@@ -16,6 +16,8 @@ import type {
   BubbleStyle,
   CharacterAngle,
   CharacterExpression,
+  CharacterHeadwear,
+  CharacterOutfit,
   CharacterPose,
   EasingMode,
   LayerTransform,
@@ -25,6 +27,7 @@ import type {
   TailDirection,
 } from '../types/studio';
 import { interpolateLayerTransform } from '../engine/animation';
+import { CHARACTER_HEADWEAR_OPTIONS, CHARACTER_OUTFIT_OPTIONS } from '../engine/library';
 
 interface InspectorPanelProps {
   layer: StudioLayer | null;
@@ -337,6 +340,44 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <option value="front">Front View</option>
                 <option value="side">Side View</option>
                 <option value="back">Back View</option>
+              </select>
+            </label>
+            <label className="select-field">
+              <span>Pagdi / Hair / Bald</span>
+              <select
+                value={layer.headwear ?? 'default'}
+                onChange={(e) =>
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character'
+                      ? { ...prev, headwear: e.target.value as CharacterHeadwear }
+                      : prev,
+                  )
+                }
+              >
+                {CHARACTER_HEADWEAR_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="select-field">
+              <span>Clothing / Outfit</span>
+              <select
+                value={layer.outfit ?? 'default'}
+                onChange={(e) =>
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character'
+                      ? { ...prev, outfit: e.target.value as CharacterOutfit }
+                      : prev,
+                  )
+                }
+              >
+                {CHARACTER_OUTFIT_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.name}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="select-field">

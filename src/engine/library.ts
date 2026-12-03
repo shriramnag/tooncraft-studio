@@ -1,7 +1,9 @@
 import type {
   BackgroundPresetId,
   CharacterCategory,
+  CharacterHeadwear,
   CharacterLayer,
+  CharacterOutfit,
   CharacterPresetId,
   ImageLayer,
   PropLayer,
@@ -412,6 +414,10 @@ export const PROP_CATALOG: Array<{
   { id: 'sparrow', name: 'Chidiya (Sparrow)', category: 'birds', defaultTint: '#d97706' },
   { id: 'crow', name: 'Kauwa (Crow)', category: 'birds', defaultTint: '#1e293b' },
   { id: 'bird', name: 'Blue Bird', category: 'birds', defaultTint: '#38bdf8' },
+  { id: 'tractor', name: 'Kisan Tractor', category: 'props', defaultTint: '#dc2626' },
+  { id: 'plough', name: 'Hal (Plough)', category: 'props', defaultTint: '#92400e' },
+  { id: 'shovel', name: 'Phawda (Shovel)', category: 'props', defaultTint: '#78350f' },
+  { id: 'pickaxe', name: 'Kudali (Pickaxe)', category: 'props', defaultTint: '#475569' },
   { id: 'bicycle', name: 'Bicycle', category: 'props', defaultTint: '#0284c7' },
   { id: 'auto', name: 'Auto Rickshaw', category: 'props', defaultTint: '#facc15' },
   { id: 'car', name: 'Cartoon Car', category: 'props', defaultTint: '#ec4899' },
@@ -487,6 +493,24 @@ export const BACKGROUND_CATALOG: Array<{
     name: 'Moonlit Graveyard',
     category: 'horror',
     previewGradient: 'linear-gradient(180deg, #111827 0%, #312e81 55%, #374151 100%)',
+  },
+  {
+    id: 'village-farming',
+    name: 'Khet & Farming',
+    category: 'village',
+    previewGradient: 'linear-gradient(180deg, #38bdf8 0%, #84cc16 55%, #78350f 100%)',
+  },
+  {
+    id: 'village-harvest',
+    name: 'Harvest Khaliyan',
+    category: 'village',
+    previewGradient: 'linear-gradient(180deg, #7dd3fc 0%, #facc15 58%, #b45309 100%)',
+  },
+  {
+    id: 'village-market',
+    name: 'Gaon Haat Bazaar',
+    category: 'village',
+    previewGradient: 'linear-gradient(180deg, #60a5fa 0%, #fb923c 55%, #a16207 100%)',
   },
   {
     id: 'village-huts',
@@ -590,6 +614,27 @@ export const SFX_CATALOG: Array<{
   { id: 'shankh', name: 'Sacred Shankh', duration: 1.45 },
 ];
 
+export const CHARACTER_HEADWEAR_OPTIONS: Array<{ id: CharacterHeadwear; name: string }> = [
+  { id: 'default', name: 'Default (Preset)' },
+  { id: 'pagdi-rajasthani', name: 'Rajasthani Pagdi (पगड़ी)' },
+  { id: 'pagdi-white', name: 'White Safa / Pagdi' },
+  { id: 'gamcha', name: 'Gamcha Band (गमछा)' },
+  { id: 'bald', name: 'Bald / Takla (टक्ला)' },
+  { id: 'spiky', name: 'Spiky Hair' },
+  { id: 'parted', name: 'Side-Parted Hair' },
+  { id: 'long-braid', name: 'Long Hair / Braid' },
+  { id: 'bun', name: 'Traditional Bun' },
+];
+
+export const CHARACTER_OUTFIT_OPTIONS: Array<{ id: CharacterOutfit; name: string }> = [
+  { id: 'default', name: 'Default (Preset)' },
+  { id: 'kurta-dhoti', name: 'Kurta & Dhoti (कुर्ता-धोती)' },
+  { id: 'kurta-pajama', name: 'Kurta & Pajama' },
+  { id: 'shirt-pant', name: 'Shirt & Pant' },
+  { id: 'saree', name: 'Traditional Saree (साड़ी)' },
+  { id: 'salwar-suit', name: 'Salwar Kameez (सूट)' },
+];
+
 export function createCharacterLayer(
   preset: CharacterCatalogItem,
   x = 640,
@@ -609,6 +654,8 @@ export function createCharacterLayer(
     expression: isHorror ? 'spooky' : 'happy',
     pose: isHorror ? 'haunt' : 'idle',
     angle: 'front',
+    headwear: 'default',
+    outfit: 'default',
     animateTalk: true,
     horrorReactive: isHorror,
     linkedAudioClipId: 'auto',

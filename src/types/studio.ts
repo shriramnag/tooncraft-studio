@@ -20,6 +20,23 @@ export type CharacterExpression = 'happy' | 'talking' | 'surprised' | 'cool' | '
 export type CharacterPose = 'idle' | 'wave' | 'walk' | 'jump' | 'sit' | 'sleep' | 'haunt';
 export type CharacterAngle = 'front' | 'side' | 'back';
 export type VisemeShape = 'rest' | 'A' | 'E' | 'I' | 'O' | 'U' | 'M';
+export type CharacterHeadwear =
+  | 'default'
+  | 'pagdi-rajasthani'
+  | 'pagdi-white'
+  | 'gamcha'
+  | 'bald'
+  | 'spiky'
+  | 'parted'
+  | 'long-braid'
+  | 'bun';
+export type CharacterOutfit =
+  | 'default'
+  | 'kurta-dhoti'
+  | 'kurta-pajama'
+  | 'shirt-pant'
+  | 'saree'
+  | 'salwar-suit';
 
 export interface CharacterRigOffsets {
   headAngle: number; // degrees (-45..45)
@@ -64,8 +81,12 @@ export type PropPresetId =
   | 'sun'
   | 'cloud'
   | 'car'
+  | 'tractor'
   | 'bicycle'
   | 'auto'
+  | 'plough'
+  | 'shovel'
+  | 'pickaxe'
   | 'bird'
   | 'sparrow'
   | 'crow'
@@ -98,6 +119,8 @@ export interface CharacterLayer extends BaseLayer {
   expression: CharacterExpression;
   pose: CharacterPose;
   angle?: CharacterAngle;
+  headwear?: CharacterHeadwear;
+  outfit?: CharacterOutfit;
   animateTalk: boolean;
   horrorReactive?: boolean;
   linkedAudioClipId?: string | null;
@@ -152,6 +175,9 @@ export type BackgroundPresetId =
   | 'village-courtyard'
   | 'village-well'
   | 'village-chaupal'
+  | 'village-farming'
+  | 'village-harvest'
+  | 'village-market'
   | 'haunted-mansion'
   | 'spooky-forest'
   | 'graveyard-fog'
