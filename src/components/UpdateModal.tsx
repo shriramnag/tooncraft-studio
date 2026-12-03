@@ -43,16 +43,12 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
     setProgress(0);
 
     try {
-      const result = await installAndroidApkUpdate(updateInfo.apkUrl, (pct) => {
+      await installAndroidApkUpdate(updateInfo.apkUrl, (pct) => {
         setProgress(pct);
       });
-      if (result === 'permission_required') {
-        setStatusMsg(
-          'Please enable "Allow from this source" in Android Settings, then tap Update Now again.',
-        );
-      } else {
-        setStatusMsg('Installer opened! Tap "Update" to install without losing your projects.');
-      }
+      setStatusMsg(
+        'Safe browser download started! Tap the downloaded APK notification to update without uninstalling.',
+      );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Could not download update.');
       setStatusMsg(null);

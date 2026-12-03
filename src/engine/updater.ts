@@ -1,4 +1,4 @@
-import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 
 export const GITHUB_REPO = 'shriramnag/tooncraft-studio';
 
@@ -38,11 +38,7 @@ export interface UpdateCheckResult {
 
 interface AppUpdaterPlugin {
   getAppVersion(): Promise<{ versionCode: number; versionName: string; packageName: string }>;
-  downloadAndInstall(options: { url: string }): Promise<{ status: 'installing' | 'permission_required' }>;
-  addListener(
-    eventName: 'downloadProgress',
-    listenerFunc: (data: { percent: number }) => void,
-  ): Promise<PluginListenerHandle>;
+  openUpdateUrl(options: { url: string }): Promise<{ status: 'browser_opened' }>;
 }
 
 const AppUpdater = registerPlugin<AppUpdaterPlugin>('AppUpdater');
@@ -140,15 +136,9 @@ export async function checkForGitHubUpdate(): Promise<UpdateCheckResult> {
 
 export async function installAndroidApkUpdate(
   apkUrl: string,
-  onProgress: (percent: number) => void,
-): Promise<'installing' | 'permission_required'> {
-  const listener = await AppUpdater.addListener('downloadProgress', (data) => {
-    onProgress(data.percent);
-  });
-  try {
-    const res = await AppUpdater.downloadAndInstall({ url: apkUrl });
-    return res.status;
-  } finally {
-    await listener.remove();
-  }
+  onProgress?: (percent: number) => void,
+): Promise<'browser_opened'> {
+  onProgress?.(100);
+  const res = await AppUpdater.openUpdateUrl({ url: apkUrl });
+  return res.status;
 }
