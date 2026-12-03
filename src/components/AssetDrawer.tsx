@@ -6,6 +6,7 @@ import {
   MessageSquare,
   Palette,
   PawPrint,
+  Skull,
   Sparkles,
   Trees,
   User,
@@ -37,7 +38,7 @@ import {
   WEATHER_CATALOG,
 } from '../engine/library';
 
-type GalleryCategory = 'men' | 'women' | 'animals' | 'birds' | 'props' | 'scenes';
+type GalleryCategory = 'men' | 'women' | 'animals' | 'birds' | 'horror' | 'props' | 'scenes';
 
 interface AssetDrawerProps {
   aspectRatio: AspectRatio;
@@ -197,6 +198,13 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
         </button>
         <button
           type="button"
+          className={`cat-pill ${category === 'horror' ? 'active' : ''}`}
+          onClick={() => setCategory('horror')}
+        >
+          <Skull size={13} /> Horror
+        </button>
+        <button
+          type="button"
           className={`cat-pill ${category === 'props' ? 'active' : ''}`}
           onClick={() => setCategory('props')}
         >
@@ -211,11 +219,15 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
         </button>
       </div>
 
-      {(category === 'men' || category === 'women' || category === 'animals') && (
+      {(category === 'men' || category === 'women' || category === 'animals' || category === 'horror') && (
         <>
           <section className="tool-section">
             <div className="section-title">
-              <span>Animated Lip-Sync Characters ({category.toUpperCase()})</span>
+              <span>
+                {category === 'horror'
+                  ? 'Spooky & Horror Characters (Audio-Reactive)'
+                  : `Animated Lip-Sync Characters (${category.toUpperCase()})`}
+              </span>
             </div>
             <div className="asset-grid">
               {vectorCharsForCat.map((char) => (
@@ -258,6 +270,44 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
                     </div>
                   </button>
                 ))}
+              </div>
+            </section>
+          )}
+
+          {category === 'horror' && (
+            <section className="tool-section">
+              <div className="section-title">
+                <Skull size={16} /> <span>Horror Backgrounds &amp; Fog FX</span>
+              </div>
+              <div className="asset-grid">
+                {BACKGROUND_CATALOG.filter((b) => b.category === 'horror').map((bg) => (
+                  <button
+                    key={bg.id}
+                    type="button"
+                    className={`asset-card ${
+                      background.presetId === bg.id && !background.customImageSrc ? 'active' : ''
+                    }`}
+                    onClick={() => {
+                      selectBgPreset(bg.id);
+                      onNotify(`Applied horror scene: ${bg.name}`);
+                    }}
+                  >
+                    <span className="bg-preview wide" style={{ background: bg.previewGradient }} />
+                    <span className="asset-name">{bg.name}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="chip-row">
+                <button
+                  type="button"
+                  className={`btn small ${weather === 'haunted-fog' ? 'btn-primary' : 'btn-secondary'}`}
+                  onClick={() => {
+                    onChangeWeather(weather === 'haunted-fog' ? 'none' : 'haunted-fog');
+                    onNotify(weather === 'haunted-fog' ? 'Cleared haunted fog' : 'Enabled Haunted Fog FX');
+                  }}
+                >
+                  {weather === 'haunted-fog' ? '✓ Haunted Fog Active' : '+ Enable Haunted Fog FX'}
+                </button>
               </div>
             </section>
           )}
@@ -372,16 +422,18 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
 
       {category === 'scenes' && (
         <>
-          {(['village', 'city', 'nature'] as const).map((bgCat) => (
+          {(['village', 'horror', 'city', 'nature'] as const).map((bgCat) => (
             <section key={bgCat} className="tool-section">
               <div className="section-title">
                 <Palette size={16} />
                 <span>
                   {bgCat === 'village'
                     ? 'Village / Gaon Backgrounds'
-                    : bgCat === 'city'
-                      ? 'City & Indoor Backgrounds'
-                      : 'Nature & Studio Backgrounds'}
+                    : bgCat === 'horror'
+                      ? 'Horror / Haunted Backgrounds'
+                      : bgCat === 'city'
+                        ? 'City & Indoor Backgrounds'
+                        : 'Nature & Studio Backgrounds'}
                 </span>
               </div>
               <div className="asset-grid">

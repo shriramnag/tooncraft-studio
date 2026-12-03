@@ -7,6 +7,7 @@ import {
   Hand,
   MessageCircle,
   Play,
+  Skull,
   Smile,
   Sparkles,
   Zap,
@@ -25,6 +26,7 @@ export interface AnimationActionPreset {
   pose: CharacterPose;
   expression: CharacterExpression;
   animateTalk: boolean;
+  horrorReactive?: boolean;
 }
 
 export const CHARACTER_ANIMATION_PRESETS: AnimationActionPreset[] = [
@@ -35,6 +37,7 @@ export const CHARACTER_ANIMATION_PRESETS: AnimationActionPreset[] = [
     pose: 'walk',
     expression: 'happy',
     animateTalk: false,
+    horrorReactive: false,
   },
   {
     id: 'talk',
@@ -43,6 +46,7 @@ export const CHARACTER_ANIMATION_PRESETS: AnimationActionPreset[] = [
     pose: 'idle',
     expression: 'talking',
     animateTalk: true,
+    horrorReactive: false,
   },
   {
     id: 'wave',
@@ -51,6 +55,7 @@ export const CHARACTER_ANIMATION_PRESETS: AnimationActionPreset[] = [
     pose: 'wave',
     expression: 'happy',
     animateTalk: true,
+    horrorReactive: false,
   },
   {
     id: 'jump',
@@ -59,6 +64,7 @@ export const CHARACTER_ANIMATION_PRESETS: AnimationActionPreset[] = [
     pose: 'jump',
     expression: 'surprised',
     animateTalk: false,
+    horrorReactive: false,
   },
   {
     id: 'sleep',
@@ -67,6 +73,7 @@ export const CHARACTER_ANIMATION_PRESETS: AnimationActionPreset[] = [
     pose: 'sleep',
     expression: 'happy',
     animateTalk: false,
+    horrorReactive: false,
   },
   {
     id: 'sit',
@@ -75,6 +82,16 @@ export const CHARACTER_ANIMATION_PRESETS: AnimationActionPreset[] = [
     pose: 'sit',
     expression: 'happy',
     animateTalk: true,
+    horrorReactive: false,
+  },
+  {
+    id: 'haunt',
+    label: 'Haunt / Spooky',
+    subtitle: 'Erratic hands + scary eyes + audio twitch',
+    pose: 'haunt',
+    expression: 'spooky',
+    animateTalk: true,
+    horrorReactive: true,
   },
   {
     id: 'idle',
@@ -83,6 +100,7 @@ export const CHARACTER_ANIMATION_PRESETS: AnimationActionPreset[] = [
     pose: 'idle',
     expression: 'happy',
     animateTalk: false,
+    horrorReactive: false,
   },
 ];
 
@@ -110,6 +128,8 @@ function getActionIcon(id: string) {
       return <BedDouble size={18} />;
     case 'sit':
       return <Armchair size={18} />;
+    case 'haunt':
+      return <Skull size={18} />;
     case 'idle':
     default:
       return <Smile size={18} />;

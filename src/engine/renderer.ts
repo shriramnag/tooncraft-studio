@@ -613,6 +613,117 @@ export function drawBackground(
       ctx.fillRect(0, height * 0.73, width, height * 0.27);
       break;
     }
+    case 'haunted-mansion': {
+      const sky = ctx.createLinearGradient(0, 0, 0, height);
+      sky.addColorStop(0, '#050814');
+      sky.addColorStop(0.55, '#2e1065');
+      sky.addColorStop(1, '#111827');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height);
+
+      // Full blood/harvest moon
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.9)';
+      ctx.beginPath();
+      ctx.arc(width * 0.78, height * 0.2, Math.min(width, height) * 0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Haunted Haveli Mansion silhouette
+      const mx = width * 0.28;
+      const my = height * 0.22;
+      const mw = width * 0.44;
+      const mh = height * 0.52;
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      ctx.fillRect(mx, my + 70, mw, mh - 70);
+      ctx.strokeRect(mx, my + 70, mw, mh - 70);
+      // Spooky towers & spires
+      ctx.fillRect(mx - 40, my + 20, 75, mh - 20);
+      ctx.fillRect(mx + mw - 35, my + 20, 75, mh - 20);
+      [mx - 48, mx + mw * 0.42, mx + mw - 43].forEach((rx) => {
+        ctx.beginPath();
+        ctx.moveTo(rx, my + 24);
+        ctx.lineTo(rx + 46, my - 46);
+        ctx.lineTo(rx + 92, my + 24);
+        ctx.closePath();
+        ctx.fill();
+      });
+      // Glowing eerie windows
+      const flicker = isPlaying && Math.sin(time * 9) > 0.4 ? '#f97316' : '#facc15';
+      ctx.fillStyle = flicker;
+      [mx + 60, mx + mw * 0.46, mx + mw - 85].forEach((wx) => {
+        ctx.fillRect(wx, my + 120, 26, 42);
+      });
+      // Misty ground
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, height * 0.72, width, height * 0.28);
+      break;
+    }
+    case 'spooky-forest': {
+      const sky = ctx.createLinearGradient(0, 0, 0, height);
+      sky.addColorStop(0, '#020617');
+      sky.addColorStop(0.6, '#1e1b4b');
+      sky.addColorStop(1, '#064e3b');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+      ctx.beginPath();
+      ctx.arc(width * 0.5, height * 0.2, Math.min(width, height) * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Twisted dead trees
+      ctx.strokeStyle = '#090d16';
+      ctx.fillStyle = '#090d16';
+      [0.12, 0.28, 0.74, 0.9].forEach((rx, idx) => {
+        const bx = width * rx;
+        const by = height * 0.75;
+        ctx.lineWidth = 18;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.quadraticCurveTo(bx + (idx % 2 === 0 ? 18 : -18), by - 140, bx, by - 260);
+        ctx.stroke();
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(bx, by - 160);
+        ctx.lineTo(bx - 55, by - 225);
+        ctx.moveTo(bx, by - 190);
+        ctx.lineTo(bx + 60, by - 255);
+        ctx.stroke();
+      });
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, height * 0.74, width, height * 0.26);
+      break;
+    }
+    case 'graveyard-fog': {
+      const sky = ctx.createLinearGradient(0, 0, 0, height);
+      sky.addColorStop(0, '#090d16');
+      sky.addColorStop(0.65, '#312e81');
+      sky.addColorStop(1, '#1f2937');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(width * 0.22, height * 0.18, Math.min(width, height) * 0.07, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(0, height * 0.68, width, height * 0.32);
+
+      // Tombstones & iron fence
+      ctx.fillStyle = '#475569';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3;
+      [0.18, 0.36, 0.64, 0.84].forEach((rx, i) => {
+        const gx = width * rx;
+        const gy = height * (0.72 + (i % 2) * 0.04);
+        drawRoundedRect(ctx, gx - 24, gy - 68, 48, 68, 20);
+        ctx.fill();
+        ctx.stroke();
+      });
+      break;
+    }
   }
 }
 
@@ -666,6 +777,15 @@ function drawWeatherEffect(
       ctx.fillStyle = `rgba(253, 224, 71, ${glow.toFixed(2)})`;
       ctx.beginPath();
       ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (weather === 'haunted-fog') {
+    for (let i = 0; i < 9; i++) {
+      const x = ((i * 210 + time * (24 + (i % 3) * 10)) % (width + 260)) - 130;
+      const y = height * (0.62 + (i % 4) * 0.09);
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.24)';
+      ctx.beginPath();
+      ctx.ellipse(x, y, 160, 42, 0, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -820,28 +940,55 @@ function drawCharacter(
 
   const isSit = layer.pose === 'sit';
   const isSleep = layer.pose === 'sleep';
+  const isHaunt = layer.pose === 'haunt';
+  const isHorror = Boolean(layer.horrorReactive) || isHaunt || layer.expression === 'spooky';
+  const isGhost = layer.presetId === 'ghost';
   const isBack = layer.angle === 'back';
   const isSide = layer.angle === 'side';
+
+  // Audio spike drives sudden spooky head & erratic hand twitches
+  const audioSpike = lipSample ? lipSample.openness : isPlaying && isHorror ? Math.abs(Math.sin(time * 7)) * 0.55 : 0;
+  const horrorJitterL =
+    isHorror && (isPlaying || audioSpike > 0.1)
+      ? Math.sin(time * 23) * (0.28 + audioSpike * 0.85) + (audioSpike > 0.5 ? -0.45 : 0)
+      : 0;
+  const horrorJitterR =
+    isHorror && (isPlaying || audioSpike > 0.1)
+      ? Math.cos(time * 27) * (0.3 + audioSpike * 0.9) + (audioSpike > 0.5 ? -0.5 : 0)
+      : 0;
+  const horrorHeadTwitch =
+    isHorror && (isPlaying || audioSpike > 0.1)
+      ? Math.sin(time * 19) * (0.08 + audioSpike * 0.32)
+      : 0;
+
   const bob = isSleep
     ? isPlaying
       ? Math.sin(time * 2) * 2
       : 0
-    : isPlaying
-      ? layer.pose === 'jump'
-        ? -Math.abs(Math.sin(time * 5.5)) * 18
-        : layer.pose === 'walk'
-          ? Math.abs(Math.sin(time * 8)) * -8
-          : Math.sin(time * 3) * 3
-      : 0;
+    : isGhost
+      ? isPlaying
+        ? Math.sin(time * 3.5) * 14 - 8
+        : -6
+      : isPlaying
+        ? layer.pose === 'jump'
+          ? -Math.abs(Math.sin(time * 5.5)) * 18
+          : layer.pose === 'walk'
+            ? Math.abs(Math.sin(time * 8)) * -8
+            : isHaunt
+              ? Math.sin(time * 11) * 5
+              : Math.sin(time * 3) * 3
+        : 0;
   const waveAngle =
     layer.pose === 'wave'
       ? -0.9 + (isPlaying ? Math.sin(time * 8) * 0.38 : 0.15)
-      : layer.pose === 'walk' && isPlaying
-        ? Math.sin(time * 8) * 0.45
-        : isSleep
-          ? 0.12
-          : 0.25;
-  const legSwing = layer.pose === 'walk' && isPlaying ? Math.sin(time * 8) * 14 : 0;
+      : isHaunt
+        ? -1.15 + horrorJitterR
+        : layer.pose === 'walk' && isPlaying
+          ? Math.sin(time * 8) * 0.45
+          : isSleep
+            ? 0.12
+            : 0.25 + horrorJitterR;
+  const legSwing = (layer.pose === 'walk' || isHaunt) && isPlaying ? Math.sin(time * 8) * 14 : 0;
 
   ctx.save();
   ctx.translate(0, bob + (isSit ? 18 : isSleep ? 42 : 0));
@@ -859,8 +1006,19 @@ function drawCharacter(
   ctx.ellipse(0, (isSit ? 86 : 108) - bob * 0.5, 42, 10, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Legs / Dhoti / Saree
-  if (layer.presetId === 'kisan') {
+  // Legs / Dhoti / Saree / Ghost Shroud
+  if (isGhost) {
+    // Floating ghost tail instead of legs
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
+    ctx.beginPath();
+    ctx.moveTo(-36, 40);
+    ctx.quadraticCurveTo(-24, 92, -12, 80);
+    ctx.quadraticCurveTo(0, 102, 14, 80);
+    ctx.quadraticCurveTo(28, 96, 36, 40);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (layer.presetId === 'kisan') {
     // Traditional Dhoti
     ctx.fillStyle = '#f8fafc';
     ctx.beginPath();
@@ -908,7 +1066,7 @@ function drawCharacter(
   }
 
   // Shoes/feet
-  if (!isSit) {
+  if (!isSit && !isGhost) {
     ctx.fillStyle = layer.presetId === 'youth' ? '#92400e' : layer.secondaryColor;
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -922,20 +1080,31 @@ function drawCharacter(
   }
 
   const skinTone =
-    layer.presetId === 'kisan'
-      ? '#c27c4e'
-      : layer.presetId === 'meera' || layer.presetId === 'youth' || layer.presetId === 'sita'
-        ? '#f5cba7'
-        : layer.presetId === 'dadi'
-          ? '#f1c29b'
-          : layer.presetId === 'cat'
-            ? layer.secondaryColor
-            : '#fde68a';
+    layer.presetId === 'zombie'
+      ? '#84cc16'
+      : layer.presetId === 'ghost' || layer.presetId === 'skeleton'
+        ? '#f1f5f9'
+        : layer.presetId === 'witch'
+          ? '#a3e635'
+          : layer.presetId === 'kisan'
+            ? '#c27c4e'
+            : layer.presetId === 'meera' || layer.presetId === 'youth' || layer.presetId === 'sita'
+              ? '#f5cba7'
+              : layer.presetId === 'dadi'
+                ? '#f1c29b'
+                : layer.presetId === 'cat'
+                  ? layer.secondaryColor
+                  : '#fde68a';
 
-  // Left arm
+  // Left arm (supports erratic horror twitch + haunt reach)
   ctx.save();
   ctx.translate(-32, 4);
-  ctx.rotate(-0.35 - (layer.pose === 'walk' && isPlaying ? Math.sin(time * 8) * 0.45 : 0) + leftRigRad);
+  ctx.rotate(
+    (isHaunt ? 1.15 : -0.35) -
+      (layer.pose === 'walk' && isPlaying ? Math.sin(time * 8) * 0.45 : 0) +
+      horrorJitterL +
+      leftRigRad,
+  );
   ctx.fillStyle = layer.presetId === 'youth' ? skinTone : layer.primaryColor;
   drawRoundedRect(ctx, -8, 0, 16, 46, 8);
   ctx.fill();
@@ -960,7 +1129,21 @@ function drawCharacter(
   ctx.fill();
   ctx.stroke();
 
-  if (layer.presetId === 'kisan') {
+  if (layer.presetId === 'skeleton' && !isBack) {
+    // Ribcage stripes
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 3;
+    [6, 18, 30].forEach((ry) => {
+      ctx.beginPath();
+      ctx.moveTo(-20, ry);
+      ctx.lineTo(20, ry);
+      ctx.stroke();
+    });
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, 40);
+    ctx.stroke();
+  } else if (layer.presetId === 'kisan') {
     // Waist sash (gamcha/patka)
     ctx.fillStyle = layer.secondaryColor;
     drawRoundedRect(ctx, -35, 42, 70, 14, 5);
@@ -1016,10 +1199,10 @@ function drawCharacter(
   ctx.stroke();
   ctx.restore();
 
-  // Head (with puppet/camera head tilt)
+  // Head (with puppet/camera head tilt + sudden horror twitch)
   ctx.save();
   ctx.translate(0, -14);
-  ctx.rotate(headRigRad);
+  ctx.rotate(headRigRad + horrorHeadTwitch);
   ctx.translate(0, 14);
   if (layer.presetId === 'robo') {
     ctx.beginPath();
@@ -1127,6 +1310,37 @@ function drawCharacter(
       ctx.beginPath();
       ctx.arc(0, -64, 3.5, 0, Math.PI * 2);
       ctx.fill();
+    } else if (layer.presetId === 'witch') {
+      // Pointed Witch Hat + dark hair
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, -54, 43, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#581c87';
+      ctx.beginPath();
+      ctx.ellipse(0, -78, 56, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-28, -80);
+      ctx.lineTo(6, -138);
+      ctx.lineTo(28, -80);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (layer.presetId === 'zombie') {
+      // Messy hair + scar stitch
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(0, -56, 42, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#991b1b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-22, -74);
+      ctx.lineTo(-6, -64);
+      ctx.stroke();
     } else if (layer.presetId === 'hero') {
       ctx.fillStyle = '#1e293b';
       ctx.beginPath();
@@ -1173,17 +1387,22 @@ function drawCharacter(
     ctx.lineTo(21 + eyeShiftX, eyeY);
     ctx.stroke();
   } else {
-    const eyeFill = layer.presetId === 'robo' ? '#38bdf8' : '#0f172a';
+    const eyeFill =
+      layer.expression === 'spooky' || isHorror
+        ? '#ef4444'
+        : layer.presetId === 'robo'
+          ? '#38bdf8'
+          : '#0f172a';
     ctx.fillStyle = eyeFill;
-    const eyeR = layer.expression === 'surprised' ? 7 : 5.5;
+    const eyeR = layer.expression === 'surprised' || isHorror ? 7 : 5.5;
     ctx.beginPath();
     ctx.arc(-15 + eyeShiftX, eyeY, eyeR, 0, Math.PI * 2);
     ctx.arc(15 + eyeShiftX, eyeY, eyeR, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = isHorror ? '#fef08a' : '#ffffff';
     ctx.beginPath();
-    ctx.arc(-13 + eyeShiftX, eyeY - 2, 2, 0, Math.PI * 2);
-    ctx.arc(17 + eyeShiftX, eyeY - 2, 2, 0, Math.PI * 2);
+    ctx.arc(-13 + eyeShiftX, eyeY - 2, 2.2, 0, Math.PI * 2);
+    ctx.arc(17 + eyeShiftX, eyeY - 2, 2.2, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -1225,6 +1444,19 @@ function drawCharacter(
     ctx.fillStyle = '#991b1b';
     ctx.beginPath();
     ctx.ellipse(mouthX, mouthY + 2, 8, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (layer.expression === 'spooky' || (isHorror && (!activeViseme || activeViseme === 'rest'))) {
+    // Jagged eerie spooky grin / fangs reacting to audioSpike
+    const jaw = 4 + audioSpike * 12;
+    ctx.fillStyle = '#450a0a';
+    ctx.beginPath();
+    ctx.moveTo(mouthX - 18, mouthY - 2);
+    ctx.lineTo(mouthX - 9, mouthY + jaw);
+    ctx.lineTo(mouthX, mouthY);
+    ctx.lineTo(mouthX + 9, mouthY + jaw);
+    ctx.lineTo(mouthX + 18, mouthY - 2);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
   } else if (activeViseme && activeViseme !== 'rest') {

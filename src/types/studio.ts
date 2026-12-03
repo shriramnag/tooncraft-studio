@@ -16,8 +16,8 @@ export interface Keyframe extends LayerTransform {
   easing: EasingMode;
 }
 
-export type CharacterExpression = 'happy' | 'talking' | 'surprised' | 'cool';
-export type CharacterPose = 'idle' | 'wave' | 'walk' | 'jump' | 'sit' | 'sleep';
+export type CharacterExpression = 'happy' | 'talking' | 'surprised' | 'cool' | 'spooky';
+export type CharacterPose = 'idle' | 'wave' | 'walk' | 'jump' | 'sit' | 'sleep' | 'haunt';
 export type CharacterAngle = 'front' | 'side' | 'back';
 export type VisemeShape = 'rest' | 'A' | 'E' | 'I' | 'O' | 'U' | 'M';
 
@@ -29,7 +29,7 @@ export interface CharacterRigOffsets {
   liveViseme?: VisemeShape;
 }
 
-export type CharacterCategory = 'men' | 'women' | 'animals' | 'birds';
+export type CharacterCategory = 'men' | 'women' | 'animals' | 'birds' | 'horror';
 
 export type CharacterPresetId =
   | 'robo'
@@ -41,7 +41,11 @@ export type CharacterPresetId =
   | 'meera'
   | 'sita'
   | 'dadi'
-  | 'dog';
+  | 'dog'
+  | 'ghost'
+  | 'zombie'
+  | 'witch'
+  | 'skeleton';
 export type PropPresetId =
   | 'tree'
   | 'palm-tree'
@@ -84,6 +88,7 @@ export interface CharacterLayer extends BaseLayer {
   pose: CharacterPose;
   angle?: CharacterAngle;
   animateTalk: boolean;
+  horrorReactive?: boolean;
   linkedAudioClipId?: string | null;
   rigOffsets?: CharacterRigOffsets;
 }
@@ -136,6 +141,9 @@ export type BackgroundPresetId =
   | 'village-courtyard'
   | 'village-well'
   | 'village-chaupal'
+  | 'haunted-mansion'
+  | 'spooky-forest'
+  | 'graveyard-fog'
   | 'city-street'
   | 'jungle-river'
   | 'sunny-park'
@@ -145,7 +153,7 @@ export type BackgroundPresetId =
   | 'studio-stage'
   | 'solid';
 
-export type WeatherEffectId = 'none' | 'rain' | 'snow' | 'petals' | 'fireflies';
+export type WeatherEffectId = 'none' | 'rain' | 'snow' | 'petals' | 'fireflies' | 'haunted-fog';
 
 export interface SceneCamera {
   zoom: number; // 1 = fit, up to 2.5
@@ -170,7 +178,7 @@ export interface Scene {
 }
 
 export type AudioSourceKind = 'upload' | 'recording' | 'sfx';
-export type SfxPresetId = 'pop' | 'whoosh' | 'chime' | 'boing';
+export type SfxPresetId = 'pop' | 'whoosh' | 'chime' | 'boing' | 'evil-laugh' | 'creak' | 'thunder';
 
 export interface AudioClip {
   id: string;

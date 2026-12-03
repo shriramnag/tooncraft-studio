@@ -167,12 +167,25 @@ describe('animation engine', () => {
     expect(BACKGROUND_CATALOG.some((b) => b.id === 'village-well')).toBe(true);
   });
 
-  it('provides 1-click animation presets including walking, talking, waving, jumping, and sleeping', () => {
+  it('provides 1-click animation presets including walking, talking, waving, jumping, sleeping, and horror haunt', () => {
     const ids = CHARACTER_ANIMATION_PRESETS.map((p) => p.id);
-    expect(ids).toEqual(expect.arrayContaining(['walk', 'talk', 'wave', 'jump', 'sleep', 'sit', 'idle']));
+    expect(ids).toEqual(
+      expect.arrayContaining(['walk', 'talk', 'wave', 'jump', 'sleep', 'sit', 'haunt', 'idle']),
+    );
     const sleep = CHARACTER_ANIMATION_PRESETS.find((p) => p.id === 'sleep');
     expect(sleep?.pose).toBe('sleep');
     expect(sleep?.animateTalk).toBe(false);
+    const haunt = CHARACTER_ANIMATION_PRESETS.find((p) => p.id === 'haunt');
+    expect(haunt?.pose).toBe('haunt');
+    expect(haunt?.expression).toBe('spooky');
+    expect(haunt?.horrorReactive).toBe(true);
+  });
+
+  it('includes dedicated Horror characters, CC0 Zombie sprites, and Horror backgrounds', () => {
+    expect(CHARACTER_CATALOG.some((c) => c.category === 'horror' && c.id === 'ghost')).toBe(true);
+    expect(CHARACTER_CATALOG.some((c) => c.category === 'horror' && c.id === 'zombie')).toBe(true);
+    expect(CC0_SPRITE_CATALOG.some((s) => s.category === 'horror')).toBe(true);
+    expect(BACKGROUND_CATALOG.some((b) => b.category === 'horror' && b.id === 'haunted-mansion')).toBe(true);
   });
 
   it('detects newer GitHub APK releases for 1-click auto-update', () => {

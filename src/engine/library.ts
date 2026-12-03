@@ -112,6 +112,38 @@ export const CHARACTER_CATALOG: CharacterCatalogItem[] = [
     secondaryColor: '#fef3c7',
     tagline: 'Playful kitty',
   },
+  {
+    id: 'ghost',
+    name: 'Bhoot (Ghost)',
+    category: 'horror',
+    primaryColor: '#e2e8f0',
+    secondaryColor: '#ef4444',
+    tagline: 'Floating spooky spirit',
+  },
+  {
+    id: 'zombie',
+    name: 'Zomb (Zombie)',
+    category: 'horror',
+    primaryColor: '#4d7c0f',
+    secondaryColor: '#991b1b',
+    tagline: 'Twitching undead walker',
+  },
+  {
+    id: 'witch',
+    name: 'Chudail (Witch)',
+    category: 'horror',
+    primaryColor: '#581c87',
+    secondaryColor: '#22c55e',
+    tagline: 'Spooky night sorceress',
+  },
+  {
+    id: 'skeleton',
+    name: 'Kankal (Skeleton)',
+    category: 'horror',
+    primaryColor: '#f1f5f9',
+    secondaryColor: '#ef4444',
+    tagline: 'Rattling bone dancer',
+  },
 ];
 
 export interface Cc0SpriteCatalogItem {
@@ -263,6 +295,23 @@ export const CC0_SPRITE_CATALOG: Cc0SpriteCatalogItem[] = [
     motion: 'float',
     tagline: 'CC0 Bird PNG',
   },
+  // CC0 Horror Characters (Kenney Toon Characters Pack 1)
+  {
+    id: 'cc0-zombie-idle',
+    name: 'CC0 Zombie',
+    category: 'horror',
+    src: '/assets/cc0/horror/zombie_idle.png',
+    motion: 'bounce',
+    tagline: 'Kenney CC0 Horror PNG',
+  },
+  {
+    id: 'cc0-zombie-attack',
+    name: 'CC0 Zombie Attack',
+    category: 'horror',
+    src: '/assets/cc0/horror/zombie_attack.png',
+    motion: 'bounce',
+    tagline: 'Kenney CC0 Horror PNG',
+  },
 ];
 
 export const PROP_CATALOG: Array<{
@@ -304,10 +353,28 @@ export const STICKER_CATALOG: Array<{
 export const BACKGROUND_CATALOG: Array<{
   id: BackgroundPresetId;
   name: string;
-  category: 'village' | 'city' | 'nature';
+  category: 'village' | 'city' | 'nature' | 'horror';
   previewImage?: string;
   previewGradient: string;
 }> = [
+  {
+    id: 'haunted-mansion',
+    name: 'Haunted Haveli',
+    category: 'horror',
+    previewGradient: 'linear-gradient(180deg, #090d16 0%, #3b0764 58%, #1f2937 100%)',
+  },
+  {
+    id: 'spooky-forest',
+    name: 'Spooky Forest',
+    category: 'horror',
+    previewGradient: 'linear-gradient(180deg, #020617 0%, #1e1b4b 55%, #064e3b 100%)',
+  },
+  {
+    id: 'graveyard-fog',
+    name: 'Moonlit Graveyard',
+    category: 'horror',
+    previewGradient: 'linear-gradient(180deg, #111827 0%, #312e81 55%, #374151 100%)',
+  },
   {
     id: 'village-huts',
     name: 'Gaon Huts Road',
@@ -390,6 +457,7 @@ export const WEATHER_CATALOG: Array<{ id: WeatherEffectId; name: string }> = [
   { id: 'snow', name: 'Snow' },
   { id: 'petals', name: 'Flower Petals' },
   { id: 'fireflies', name: 'Fireflies' },
+  { id: 'haunted-fog', name: 'Haunted Fog' },
 ];
 
 export const SFX_CATALOG: Array<{
@@ -401,6 +469,9 @@ export const SFX_CATALOG: Array<{
   { id: 'whoosh', name: 'Whoosh', duration: 0.55 },
   { id: 'chime', name: 'Magic Chime', duration: 0.85 },
   { id: 'boing', name: 'Cartoon Boing', duration: 0.65 },
+  { id: 'evil-laugh', name: 'Evil Laugh', duration: 0.9 },
+  { id: 'creak', name: 'Door Creak', duration: 0.95 },
+  { id: 'thunder', name: 'Thunder Boom', duration: 1.4 },
 ];
 
 export function createCharacterLayer(
@@ -408,6 +479,7 @@ export function createCharacterLayer(
   x = 640,
   y = 430,
 ): CharacterLayer {
+  const isHorror = preset.category === 'horror';
   return {
     id: makeId('char'),
     name: preset.name,
@@ -418,10 +490,11 @@ export function createCharacterLayer(
     presetId: preset.id,
     primaryColor: preset.primaryColor,
     secondaryColor: preset.secondaryColor,
-    expression: 'happy',
-    pose: 'idle',
+    expression: isHorror ? 'spooky' : 'happy',
+    pose: isHorror ? 'haunt' : 'idle',
     angle: 'front',
     animateTalk: true,
+    horrorReactive: isHorror,
     linkedAudioClipId: 'auto',
     baseTransform: {
       x,

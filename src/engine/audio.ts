@@ -99,6 +99,67 @@ export function playSynthSfx(
       lfo.stop(when + 0.62);
       break;
     }
+    case 'evil-laugh': {
+      const pitches = [340, 290, 250, 210, 175];
+      pitches.forEach((freq, idx) => {
+        const start = when + idx * 0.16;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq * 1.15, start);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.78, start + 0.13);
+        g.gain.setValueAtTime(0.001, start);
+        g.gain.linearRampToValueAtTime(0.45, start + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, start + 0.14);
+        osc.connect(g).connect(master);
+        osc.start(start);
+        osc.stop(start + 0.15);
+      });
+      break;
+    }
+    case 'creak': {
+      const osc = ctx.createOscillator();
+      const mod = ctx.createOscillator();
+      const modGain = ctx.createGain();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(120, when);
+      osc.frequency.linearRampToValueAtTime(85, when + 0.9);
+      mod.frequency.setValueAtTime(24, when);
+      modGain.gain.setValueAtTime(35, when);
+      mod.connect(modGain).connect(osc.frequency);
+      g.gain.setValueAtTime(0.001, when);
+      g.gain.linearRampToValueAtTime(0.42, when + 0.12);
+      g.gain.exponentialRampToValueAtTime(0.001, when + 0.95);
+      osc.connect(g).connect(master);
+      osc.start(when);
+      mod.start(when);
+      osc.stop(when + 0.96);
+      mod.stop(when + 0.96);
+      break;
+    }
+    case 'thunder': {
+      const bufferSize = Math.floor(ctx.sampleRate * 1.4);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.4);
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(420, when);
+      filter.frequency.exponentialRampToValueAtTime(75, when + 1.3);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.01, when);
+      g.gain.linearRampToValueAtTime(0.9, when + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.001, when + 1.38);
+      noise.connect(filter).connect(g).connect(master);
+      noise.start(when);
+      noise.stop(when + 1.4);
+      break;
+    }
   }
 }
 

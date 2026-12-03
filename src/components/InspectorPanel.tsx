@@ -298,6 +298,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <option value="talking">Talking</option>
                 <option value="surprised">Surprised</option>
                 <option value="cool">Cool Shades</option>
+                <option value="spooky">Spooky / Scary</option>
               </select>
             </label>
             <label className="select-field">
@@ -318,6 +319,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <option value="jump">Jump Bounce</option>
                 <option value="sit">Sit Pose</option>
                 <option value="sleep">Sleeping</option>
+                <option value="haunt">Haunt (Erratic Horror)</option>
               </select>
             </label>
             <label className="select-field">
@@ -394,6 +396,18 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               }
             />
             <span>Auto lip-sync &amp; mouth animation</span>
+          </label>
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={Boolean(layer.horrorReactive)}
+              onChange={(e) =>
+                onUpdateLayer((prev) =>
+                  prev.kind === 'character' ? { ...prev, horrorReactive: e.target.checked } : prev,
+                )
+              }
+            />
+            <span>Audio-reactive horror twitch (erratic hands &amp; head)</span>
           </label>
           <div className="section-between" style={{ marginTop: 4 }}>
             <span className="section-title">Puppet Joints</span>

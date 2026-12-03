@@ -508,6 +508,7 @@ export function App() {
           pose: preset.pose,
           expression: preset.expression,
           animateTalk: preset.animateTalk,
+          horrorReactive: preset.horrorReactive ?? false,
         };
       }),
     }));
