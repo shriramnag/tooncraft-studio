@@ -13,8 +13,10 @@ import type {
   WeatherEffectId,
 } from '../types/studio';
 import { computeDynamicCameraTransform, interpolateLayerTransform } from './animation';
+import { MODULAR_STORY_IDS } from './library';
 import { sampleMouthState, type MouthSample } from './lipsync';
 import { computeAutoSyncMotion } from './mocap';
+import { drawHorrorCameraFilters, drawModularNineLayerCharacter } from './modularRenderer';
 
 const imageCache = new Map<string, HTMLImageElement>();
 
@@ -2118,6 +2120,10 @@ function drawCharacter(
     drawDogCharacter(ctx, layer, time, isPlaying, lipSample ? lipSample.openness : null);
     return;
   }
+  if (layer.modularRig || MODULAR_STORY_IDS.has(layer.presetId)) {
+    drawModularNineLayerCharacter(ctx, layer, time, isPlaying, lipSample);
+    return;
+  }
 
   const rig = layer.rigOffsets;
   const leftRigRad = ((rig?.leftArmAngle ?? 0) * Math.PI) / 180;
@@ -2149,6 +2155,8 @@ function drawCharacter(
   const isCarryPot = activeTool === 'carry-pot';
   const isSit = layer.pose === 'sit' || isDriving;
   const isSleep = layer.pose === 'sleep';
+  const isScaredShake = layer.pose === 'scared-shake' || layer.expression === 'scared';
+  const isRun = layer.pose === 'run';
   const isHaunt = layer.pose === 'haunt';
   const isHorror = Boolean(layer.horrorReactive) || isHaunt || layer.expression === 'spooky';
   const isGhost = layer.presetId === 'ghost';
@@ -2206,7 +2214,9 @@ function drawCharacter(
                   : Math.sin(time * 3) * 3
           : 0;
   const bob = baseBob + (mocapActive && mocap ? mocap.bobPx : 0);
-  const mocapSwayX = mocapActive && mocap ? mocap.swayPx : 0;
+  const scaredJitter = isScaredShake && isPlaying ? Math.sin(time * 36) * 0.25 : 0;
+  const mocapSwayX =
+    (mocapActive && mocap ? mocap.swayPx : 0) + (isScaredShake && isPlaying ? Math.sin(time * 42) * 3 : 0);
   const digSwing = isDigging ? (isPlaying ? Math.sin(time * 6.5) * 0.65 : 0.25) : 0;
   const steerWobble = isDriving && isPlaying ? Math.sin(time * 5.5) * 0.14 : 0;
   const baseRightArm = hasBvhClip && layer.pose === 'idle' ? 0 : 0.25;
@@ -2215,20 +2225,22 @@ function drawCharacter(
       ? -0.9 + (isPlaying ? Math.sin(time * 8) * 0.38 : 0.15)
       : isHaunt
         ? -1.15 + horrorJitterR
-        : isDriving
-          ? -0.92 + steerWobble
-          : isPloughing
-            ? -1.05 + (isPlaying ? Math.sin(time * 8) * 0.12 : 0)
-            : isDigging
-              ? -1.1 + digSwing
-              : layer.pose === 'walk' && isPlaying
-                ? Math.sin(time * 8) * 0.45
-                : isSleep
-                  ? 0.12
-                  : baseRightArm + horrorJitterR + mocapRightArmRad;
+        : isScaredShake
+          ? -2.1 + scaredJitter
+          : isDriving
+            ? -0.92 + steerWobble
+            : isPloughing
+              ? -1.05 + (isPlaying ? Math.sin(time * 8) * 0.12 : 0)
+              : isDigging
+                ? -1.1 + digSwing
+                : (layer.pose === 'walk' || isRun) && isPlaying
+                  ? Math.sin(time * (isRun ? 14 : 8)) * (isRun ? 0.78 : 0.45)
+                  : isSleep
+                    ? 0.12
+                    : baseRightArm + horrorJitterR + mocapRightArmRad;
   const legSwing =
-    (layer.pose === 'walk' || isHaunt || isPloughing || isCarryPot) && isPlaying
-      ? Math.sin(time * 8) * 14
+    (layer.pose === 'walk' || isRun || isHaunt || isPloughing || isCarryPot) && isPlaying
+      ? Math.sin(time * (isRun ? 14 : 8)) * (isRun ? 22 : 14)
       : mocapActive && mocap
         ? Math.sin(((mocap.rightLegDeg - mocap.leftLegDeg) * Math.PI) / 180) * 24
         : 0;
@@ -3537,6 +3549,7 @@ export function renderSceneToCanvas(
   }
 
   ctx.restore();
+  drawHorrorCameraFilters(ctx, scene.camera?.filters, width, height, options.time);
 }
 
 export type CanvasHitResult =

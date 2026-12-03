@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   computeDynamicCameraTransform,
@@ -30,10 +32,12 @@ import {
   CHARACTER_CATALOG,
   CHARACTER_HEADWEAR_OPTIONS,
   CHARACTER_OUTFIT_OPTIONS,
+  CINECODE_MODULAR_ASSET_BASE,
   createCharacterLayer,
   createEmptyScene,
   createStarterProject,
   getPoseForProp,
+  MODULAR_STORY_IDS,
   PROP_CATALOG,
   SFX_CATALOG,
 } from './library';
@@ -347,6 +351,48 @@ describe('animation engine', () => {
     const synced = computeAutoSyncMotion(1.0, true, 0.85, charLayer);
     expect(synced.hasActiveMotion).toBe(true);
     expect(Math.abs(synced.headDeg) + Math.abs(synced.leftArmDeg)).toBeGreaterThan(0);
+  });
+
+  it('provides CineCode-AI 9-layer Gaon Story & 2D Horror templates plus Horror Camera Filters', () => {
+    expect(CINECODE_MODULAR_ASSET_BASE).toBe('/assets/cinecode_characters');
+    [
+      'gaon-villager',
+      'gaon-elder',
+      'gaon-kid',
+      'tantrik-baba',
+      'chudail-ghost',
+      'scared-villager',
+      'shadow-entity',
+    ].forEach((id) => {
+      expect(MODULAR_STORY_IDS.has(id)).toBe(true);
+      const item = CHARACTER_CATALOG.find((c) => c.id === id);
+      expect(item).toBeDefined();
+      const layer = createCharacterLayer(item!);
+      expect(layer.modularRig).toBe(true);
+    });
+
+    const presetIds = CHARACTER_ANIMATION_PRESETS.map((p) => p.id);
+    expect(presetIds).toEqual(expect.arrayContaining(['run', 'scared-shake']));
+
+    const catalogPath = join(process.cwd(), 'public/assets/cinecode_characters/gaon_story_catalog.json');
+    expect(existsSync(catalogPath)).toBe(true);
+    const catalog = JSON.parse(readFileSync(catalogPath, 'utf-8'));
+    expect(catalog.brand).toBe('CineCode-AI');
+    expect(catalog.layersOrder).toHaveLength(9);
+    const mouthIds = catalog.parts.mouths.map((m: { id: string }) => m.id);
+    expect(mouthIds).toEqual(expect.arrayContaining(['A', 'E', 'I', 'O', 'U', 'Neutral', 'Scared', 'Angry']));
+
+    const horrorScene = createEmptyScene(3);
+    horrorScene.camera = {
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      motion: 'static',
+      filters: { darkVignette: true, fogMist: true, spookyNightTint: true, fearShake: true },
+    };
+    const camFrame = computeDynamicCameraTransform(horrorScene, 0.45, true);
+    expect(camFrame.zoom).toBeGreaterThan(1);
+    expect(camFrame.tiltRad).not.toBe(0);
   });
 
   it('detects newer GitHub APK releases for 1-click auto-update', () => {

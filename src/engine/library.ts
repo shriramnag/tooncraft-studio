@@ -238,7 +238,76 @@ export const CHARACTER_CATALOG: CharacterCatalogItem[] = [
     secondaryColor: '#f59e0b',
     tagline: 'Guardian • Golden Collar',
   },
+  // CineCode-AI / Gaon Story 9-Layer Modular Storytelling & Horror Characters
+  {
+    id: 'gaon-villager',
+    name: 'Gaon Villager (9-Layer)',
+    category: 'story',
+    primaryColor: '#ea580c',
+    secondaryColor: '#fef08a',
+    tagline: 'CineCode-AI Story Villager',
+  },
+  {
+    id: 'gaon-elder',
+    name: 'Gaon Elder / Dada (9-Layer)',
+    category: 'story',
+    primaryColor: '#f8fafc',
+    secondaryColor: '#92400e',
+    tagline: 'CineCode-AI Moral Story Elder',
+  },
+  {
+    id: 'gaon-kid',
+    name: 'Gaon Kid / Chhotu (9-Layer)',
+    category: 'story',
+    primaryColor: '#0284c7',
+    secondaryColor: '#facc15',
+    tagline: 'CineCode-AI Story Kid',
+  },
+  {
+    id: 'tantrik-baba',
+    name: 'Tantrik / Baba (9-Layer)',
+    category: 'story',
+    primaryColor: '#7f1d1d',
+    secondaryColor: '#f59e0b',
+    tagline: 'CineCode-AI Mystery Baba',
+  },
+  {
+    id: 'chudail-ghost',
+    name: 'Chudail / Glowing Ghost (9-Layer)',
+    category: 'horror',
+    primaryColor: '#e2e8f0',
+    secondaryColor: '#38bdf8',
+    tagline: 'CineCode-AI 2D Horror Ghost',
+  },
+  {
+    id: 'scared-villager',
+    name: 'Scared Villager (9-Layer)',
+    category: 'horror',
+    primaryColor: '#64748b',
+    secondaryColor: '#fef08a',
+    tagline: 'CineCode-AI Terrified Runner',
+  },
+  {
+    id: 'shadow-entity',
+    name: 'Dark Shadow Entity (9-Layer)',
+    category: 'horror',
+    primaryColor: '#090d16',
+    secondaryColor: '#ef4444',
+    tagline: 'CineCode-AI Dark Entity',
+  },
 ];
+
+export const CINECODE_MODULAR_ASSET_BASE = '/assets/cinecode_characters';
+
+export const MODULAR_STORY_IDS = new Set([
+  'gaon-villager',
+  'gaon-elder',
+  'gaon-kid',
+  'tantrik-baba',
+  'chudail-ghost',
+  'scared-villager',
+  'shadow-entity',
+]);
 
 export interface Cc0SpriteCatalogItem {
   id: string;
@@ -706,6 +775,8 @@ export function createCharacterLayer(
   y = 430,
 ): CharacterLayer {
   const isHorror = preset.category === 'horror';
+  const isModular = MODULAR_STORY_IDS.has(preset.id);
+  const isScared = preset.id === 'scared-villager';
   return {
     id: makeId('char'),
     name: preset.name,
@@ -716,14 +787,15 @@ export function createCharacterLayer(
     presetId: preset.id,
     primaryColor: preset.primaryColor,
     secondaryColor: preset.secondaryColor,
-    expression: isHorror ? 'spooky' : 'happy',
-    pose: isHorror ? 'haunt' : 'idle',
+    expression: isScared ? 'scared' : isHorror ? 'spooky' : 'happy',
+    pose: isScared ? 'scared-shake' : isHorror ? 'haunt' : preset.id === 'gaon-villager' ? 'walk' : 'idle',
     angle: 'front',
     headwear: 'default',
     outfit: 'default',
     interactTool: 'none',
     mocapClipId: 'none',
     autoSyncMotion: true,
+    modularRig: isModular,
     animateTalk: true,
     horrorReactive: isHorror,
     linkedAudioClipId: 'auto',

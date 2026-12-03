@@ -16,15 +16,24 @@ export interface Keyframe extends LayerTransform {
   easing: EasingMode;
 }
 
-export type CharacterExpression = 'happy' | 'talking' | 'surprised' | 'cool' | 'spooky';
+export type CharacterExpression =
+  | 'happy'
+  | 'talking'
+  | 'surprised'
+  | 'cool'
+  | 'spooky'
+  | 'scared'
+  | 'angry';
 export type CharacterPose =
   | 'idle'
   | 'wave'
   | 'walk'
+  | 'run'
   | 'jump'
   | 'sit'
   | 'sleep'
   | 'haunt'
+  | 'scared-shake'
   | 'plough'
   | 'dig'
   | 'drive-tractor'
@@ -80,7 +89,14 @@ export interface MocapClip {
   frames: number[][];
 }
 
-export type CharacterCategory = 'men' | 'women' | 'animals' | 'birds' | 'horror' | 'mythology';
+export type CharacterCategory =
+  | 'men'
+  | 'women'
+  | 'animals'
+  | 'birds'
+  | 'horror'
+  | 'mythology'
+  | 'story';
 
 export type CharacterPresetId =
   | 'robo'
@@ -107,7 +123,14 @@ export type CharacterPresetId =
   | 'durga'
   | 'lakshmi'
   | 'zeus'
-  | 'anubis';
+  | 'anubis'
+  | 'gaon-villager'
+  | 'gaon-elder'
+  | 'gaon-kid'
+  | 'tantrik-baba'
+  | 'chudail-ghost'
+  | 'scared-villager'
+  | 'shadow-entity';
 export type PropPresetId =
   | 'tree'
   | 'palm-tree'
@@ -160,6 +183,7 @@ export interface CharacterLayer extends BaseLayer {
   mocapClipId?: string | null;
   customMocapClip?: MocapClip | null;
   autoSyncMotion?: boolean;
+  modularRig?: boolean;
   animateTalk: boolean;
   horrorReactive?: boolean;
   linkedAudioClipId?: string | null;
@@ -253,11 +277,19 @@ export type CameraMotionId =
   | 'slow-push'
   | 'handheld';
 
+export interface HorrorCameraFilters {
+  darkVignette?: boolean;
+  fogMist?: boolean;
+  spookyNightTint?: boolean;
+  fearShake?: boolean;
+}
+
 export interface SceneCamera {
   zoom: number; // 1 = fit, up to 2.5
   panX: number; // -0.5 .. 0.5 normalized
   panY: number; // -0.5 .. 0.5 normalized
   motion?: CameraMotionId;
+  filters?: HorrorCameraFilters;
 }
 
 export interface SceneBackground {

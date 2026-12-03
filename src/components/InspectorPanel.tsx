@@ -5,6 +5,7 @@ import {
   Copy,
   Eye,
   EyeOff,
+  Flame,
   FlipHorizontal,
   KeyRound,
   Lock,
@@ -21,6 +22,7 @@ import type {
   CharacterOutfit,
   CharacterPose,
   EasingMode,
+  HorrorCameraFilters,
   InteractToolId,
   LayerTransform,
   SceneCamera,
@@ -71,6 +73,42 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onInteractPropWithCharacter,
 }) => {
   const voiceClips = audioClips.filter((c) => c.mouthEnvelope && c.mouthEnvelope.length > 0);
+
+  const renderCameraFiltersSection = () => {
+    const f = camera.filters ?? {};
+    const toggle = (key: keyof HorrorCameraFilters) =>
+      onChangeCamera({
+        ...camera,
+        filters: { ...f, [key]: !f[key] },
+      });
+    return (
+      <section className="tool-section">
+        <div className="section-title">
+          <Flame size={15} />
+          <span>Horror Scene Camera Filters</span>
+        </div>
+        <div className="chip-row">
+          {(
+            [
+              ['darkVignette', 'Dark Vignette'],
+              ['fogMist', 'Fog / Mist'],
+              ['spookyNightTint', 'Night Tint'],
+              ['fearShake', 'Fear Shake'],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              className={`cat-pill ${f[key] ? 'active' : ''}`}
+              onClick={() => toggle(key)}
+            >
+              {f[key] ? `✓ ${label}` : `+ ${label}`}
+            </button>
+          ))}
+        </div>
+      </section>
+    );
+  };
 
   if (!layer) {
     return (
@@ -142,6 +180,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             </label>
           </div>
         </section>
+        {renderCameraFiltersSection()}
       </div>
     );
   }
@@ -328,7 +367,9 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <option value="talking">Talking</option>
                 <option value="surprised">Surprised</option>
                 <option value="cool">Cool Shades</option>
-                <option value="spooky">Spooky / Scary</option>
+                <option value="spooky">Spooky / Horror</option>
+                <option value="scared">Scared / Fear</option>
+                <option value="angry">Angry</option>
               </select>
             </label>
             <label className="select-field">
@@ -365,10 +406,12 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <option value="idle">Idle</option>
                 <option value="wave">Wave Hand</option>
                 <option value="walk">Walk Cycle</option>
+                <option value="run">Run Sprint</option>
                 <option value="jump">Jump Bounce</option>
                 <option value="sit">Sit Pose</option>
                 <option value="sleep">Sleeping</option>
                 <option value="haunt">Haunt (Erratic Horror)</option>
+                <option value="scared-shake">Scared Shake</option>
                 <option value="plough">Hal Chalana (Plough Field)</option>
                 <option value="dig">Phawda / Kudali (Digging)</option>
                 <option value="drive-tractor">Drive Tractor</option>
@@ -827,6 +870,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           </div>
         </section>
       )}
+      {renderCameraFiltersSection()}
     </div>
   );
 };

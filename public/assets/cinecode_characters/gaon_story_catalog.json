@@ -1,0 +1,284 @@
+{
+  "brand": "CineCode-AI",
+  "library": "Gaon Story 2D Modular Character Library",
+  "version": "1.0.0",
+  "layersOrder": [
+    "back_leg",
+    "back_arm",
+    "torso",
+    "head",
+    "eyes_eyebrows",
+    "mouth_lipsync",
+    "hair_headgear",
+    "front_leg",
+    "front_arm"
+  ],
+  "parts": {
+    "faces": [
+      {
+        "id": "face_calm",
+        "name": "Calm",
+        "src": "/assets/cinecode_characters/faces/face_calm.svg"
+      },
+      {
+        "id": "face_smile",
+        "name": "Smile",
+        "src": "/assets/cinecode_characters/faces/face_smile.svg"
+      },
+      {
+        "id": "face_smile_big",
+        "name": "Happy Grin",
+        "src": "/assets/cinecode_characters/faces/face_smile_big.svg"
+      },
+      {
+        "id": "face_serious",
+        "name": "Serious",
+        "src": "/assets/cinecode_characters/faces/face_serious.svg"
+      },
+      {
+        "id": "face_scared",
+        "name": "Scared",
+        "src": "/assets/cinecode_characters/faces/face_scared.svg"
+      },
+      {
+        "id": "face_terrified",
+        "name": "Terrified",
+        "src": "/assets/cinecode_characters/faces/face_terrified.svg"
+      },
+      {
+        "id": "face_angry",
+        "name": "Angry",
+        "src": "/assets/cinecode_characters/faces/face_angry.svg"
+      },
+      {
+        "id": "face_monster",
+        "name": "Spooky Monster",
+        "src": "/assets/cinecode_characters/faces/face_monster.svg"
+      },
+      {
+        "id": "face_elder",
+        "name": "Elder",
+        "src": "/assets/cinecode_characters/faces/face_elder.svg"
+      },
+      {
+        "id": "face_kid",
+        "name": "Kid Smile",
+        "src": "/assets/cinecode_characters/faces/face_kid.svg"
+      }
+    ],
+    "hair": [
+      {
+        "id": "hair_long_horror",
+        "name": "Long Messy Hair",
+        "src": "/assets/cinecode_characters/hair/hair_long_horror.svg"
+      },
+      {
+        "id": "hair_bun",
+        "name": "Traditional Bun",
+        "src": "/assets/cinecode_characters/hair/hair_bun.svg"
+      },
+      {
+        "id": "hair_elder_bun",
+        "name": "Elder Gray Bun",
+        "src": "/assets/cinecode_characters/hair/hair_elder_bun.svg"
+      },
+      {
+        "id": "hair_elder_short",
+        "name": "Elder Gray Short",
+        "src": "/assets/cinecode_characters/hair/hair_elder_short.svg"
+      },
+      {
+        "id": "hair_bald",
+        "name": "Bald Scalp",
+        "src": "/assets/cinecode_characters/hair/hair_bald.svg"
+      },
+      {
+        "id": "hair_veil",
+        "name": "Village Veil / Dupatta",
+        "src": "/assets/cinecode_characters/hair/hair_veil.svg"
+      }
+    ],
+    "facialHair": [
+      {
+        "id": "beard_elder",
+        "name": "Elder White Beard",
+        "src": "/assets/cinecode_characters/facial_hair/beard_elder.svg"
+      },
+      {
+        "id": "beard_tantrik",
+        "name": "Tantrik Beard",
+        "src": "/assets/cinecode_characters/facial_hair/beard_tantrik.svg"
+      },
+      {
+        "id": "mustache_villager",
+        "name": "Village Mustache",
+        "src": "/assets/cinecode_characters/facial_hair/mustache_villager.svg"
+      }
+    ],
+    "accessories": [
+      {
+        "id": "acc_round_glasses",
+        "name": "Round Glasses",
+        "src": "/assets/cinecode_characters/accessories/acc_round_glasses.svg"
+      },
+      {
+        "id": "acc_shades",
+        "name": "Dark Shades",
+        "src": "/assets/cinecode_characters/accessories/acc_shades.svg"
+      }
+    ],
+    "mouths": [
+      {
+        "id": "A",
+        "name": "Mouth A",
+        "src": "/assets/cinecode_characters/mouths/mouth_A.svg"
+      },
+      {
+        "id": "E",
+        "name": "Mouth E",
+        "src": "/assets/cinecode_characters/mouths/mouth_E.svg"
+      },
+      {
+        "id": "I",
+        "name": "Mouth I",
+        "src": "/assets/cinecode_characters/mouths/mouth_I.svg"
+      },
+      {
+        "id": "O",
+        "name": "Mouth O",
+        "src": "/assets/cinecode_characters/mouths/mouth_O.svg"
+      },
+      {
+        "id": "U",
+        "name": "Mouth U",
+        "src": "/assets/cinecode_characters/mouths/mouth_U.svg"
+      },
+      {
+        "id": "Neutral",
+        "name": "Mouth Neutral",
+        "src": "/assets/cinecode_characters/mouths/mouth_Neutral.svg"
+      },
+      {
+        "id": "Scared",
+        "name": "Mouth Scared",
+        "src": "/assets/cinecode_characters/mouths/mouth_Scared.svg"
+      },
+      {
+        "id": "Angry",
+        "name": "Mouth Angry",
+        "src": "/assets/cinecode_characters/mouths/mouth_Angry.svg"
+      }
+    ],
+    "limbs": [
+      {
+        "id": "torso",
+        "name": "torso",
+        "src": "/assets/cinecode_characters/limbs/torso.svg"
+      },
+      {
+        "id": "head",
+        "name": "head",
+        "src": "/assets/cinecode_characters/limbs/head.svg"
+      },
+      {
+        "id": "back_arm",
+        "name": "back_arm",
+        "src": "/assets/cinecode_characters/limbs/back_arm.svg"
+      },
+      {
+        "id": "front_arm",
+        "name": "front_arm",
+        "src": "/assets/cinecode_characters/limbs/front_arm.svg"
+      },
+      {
+        "id": "back_leg",
+        "name": "back_leg",
+        "src": "/assets/cinecode_characters/limbs/back_leg.svg"
+      },
+      {
+        "id": "front_leg",
+        "name": "front_leg",
+        "src": "/assets/cinecode_characters/limbs/front_leg.svg"
+      }
+    ]
+  },
+  "templates": [
+    {
+      "id": "gaon-villager",
+      "name": "Gaon Villager (9-Layer)",
+      "category": "story",
+      "tagline": "CineCode-AI Story Villager",
+      "primaryColor": "#ea580c",
+      "secondaryColor": "#fef08a",
+      "expression": "happy",
+      "pose": "walk",
+      "horrorReactive": false
+    },
+    {
+      "id": "gaon-elder",
+      "name": "Gaon Elder / Dada (9-Layer)",
+      "category": "story",
+      "tagline": "CineCode-AI Moral Story Elder",
+      "primaryColor": "#f8fafc",
+      "secondaryColor": "#92400e",
+      "expression": "happy",
+      "pose": "idle",
+      "horrorReactive": false
+    },
+    {
+      "id": "gaon-kid",
+      "name": "Gaon Kid / Chhotu (9-Layer)",
+      "category": "story",
+      "tagline": "CineCode-AI Moral Story Kid",
+      "primaryColor": "#0284c7",
+      "secondaryColor": "#facc15",
+      "expression": "surprised",
+      "pose": "jump",
+      "horrorReactive": false
+    },
+    {
+      "id": "tantrik-baba",
+      "name": "Tantrik / Baba (9-Layer)",
+      "category": "story",
+      "tagline": "CineCode-AI Mystery Story Baba",
+      "primaryColor": "#7f1d1d",
+      "secondaryColor": "#f59e0b",
+      "expression": "spooky",
+      "pose": "idle",
+      "horrorReactive": false
+    },
+    {
+      "id": "chudail-ghost",
+      "name": "Chudail / Glowing Ghost (9-Layer)",
+      "category": "horror",
+      "tagline": "CineCode-AI 2D Horror Ghost",
+      "primaryColor": "#e2e8f0",
+      "secondaryColor": "#38bdf8",
+      "expression": "spooky",
+      "pose": "haunt",
+      "horrorReactive": true
+    },
+    {
+      "id": "scared-villager",
+      "name": "Scared Villager (9-Layer)",
+      "category": "horror",
+      "tagline": "CineCode-AI Terrified Runner",
+      "primaryColor": "#64748b",
+      "secondaryColor": "#fef08a",
+      "expression": "scared",
+      "pose": "scared-shake",
+      "horrorReactive": true
+    },
+    {
+      "id": "shadow-entity",
+      "name": "Dark Shadow Entity (9-Layer)",
+      "category": "horror",
+      "tagline": "CineCode-AI Horror Silhouette",
+      "primaryColor": "#090d16",
+      "secondaryColor": "#ef4444",
+      "expression": "spooky",
+      "pose": "haunt",
+      "horrorReactive": true
+    }
+  ]
+}

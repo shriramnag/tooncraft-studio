@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import {
   Bird,
+  BookOpen,
   CloudRain,
   Crown,
   ImagePlus,
@@ -46,6 +47,7 @@ type GalleryCategory =
   | 'birds'
   | 'horror'
   | 'mythology'
+  | 'story'
   | 'props'
   | 'scenes';
 
@@ -207,6 +209,13 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
         </button>
         <button
           type="button"
+          className={`cat-pill ${category === 'story' ? 'active' : ''}`}
+          onClick={() => setCategory('story')}
+        >
+          <BookOpen size={13} /> Gaon Story
+        </button>
+        <button
+          type="button"
           className={`cat-pill ${category === 'horror' ? 'active' : ''}`}
           onClick={() => setCategory('horror')}
         >
@@ -239,16 +248,19 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
         category === 'women' ||
         category === 'animals' ||
         category === 'horror' ||
-        category === 'mythology') && (
+        category === 'mythology' ||
+        category === 'story') && (
         <>
           <section className="tool-section">
             <div className="section-title">
               <span>
                 {category === 'horror'
-                  ? 'Spooky & Horror Characters (Audio-Reactive)'
-                  : category === 'mythology'
-                    ? 'Mythology Characters (Lip-Sync & Hand-Track Ready)'
-                    : `Animated Lip-Sync Characters (${category.toUpperCase()})`}
+                  ? 'Spooky & Horror Characters (Audio-Reactive & 9-Layer)'
+                  : category === 'story'
+                    ? 'CineCode-AI Gaon Story Characters (9-Layer Modular)'
+                    : category === 'mythology'
+                      ? 'Mythology Characters (Lip-Sync & Hand-Track Ready)'
+                      : `Animated Lip-Sync Characters (${category.toUpperCase()})`}
               </span>
             </div>
             <div className="asset-grid">

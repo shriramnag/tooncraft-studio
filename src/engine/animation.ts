@@ -200,55 +200,77 @@ export function computeDynamicCameraTransform(
   const basePanX = scene.camera?.panX ?? 0;
   const basePanY = scene.camera?.panY ?? 0;
   const resolvedMotion = resolveContextCameraMotion(scene);
+  const fearShake = Boolean(scene.camera?.filters?.fearShake);
 
-  if (!isPlaying || resolvedMotion === 'static') {
+  if (!isPlaying || (resolvedMotion === 'static' && !fearShake)) {
     return { zoom: baseZoom, panX: basePanX, panY: basePanY, tiltRad: 0, resolvedMotion };
   }
 
   const dur = Math.max(1, scene.duration);
   const norm = clamp(time / dur, 0, 1);
 
+  let frame: DynamicCameraFrame = {
+    zoom: baseZoom,
+    panX: basePanX,
+    panY: basePanY,
+    tiltRad: 0,
+    resolvedMotion,
+  };
+
   switch (resolvedMotion) {
     case 'vehicle-shake': {
-      // Subtle road/cab sway, engine vibration & speed breathing zoom
-      return {
+      frame = {
         zoom: clamp(baseZoom * (1.03 + Math.sin(time * 1.1) * 0.03), 1, 2.5),
         panX: clamp(basePanX + Math.sin(time * 1.6) * 0.025, -0.45, 0.45),
         panY: clamp(basePanY + Math.sin(time * 16) * 0.011, -0.45, 0.45),
         tiltRad: Math.sin(time * 1.8) * 0.018,
         resolvedMotion,
       };
+      break;
     }
     case 'cinematic-pan': {
       const sweep = (applyEasing(norm, 'easeInOut') - 0.5) * 0.16;
-      return {
+      frame = {
         zoom: clamp(Math.max(1.1, baseZoom * 1.08), 1, 2.5),
         panX: clamp(basePanX + sweep, -0.45, 0.45),
         panY: basePanY,
         tiltRad: 0,
         resolvedMotion,
       };
+      break;
     }
     case 'slow-push': {
       const push = applyEasing(norm, 'easeInOut') * 0.22;
-      return {
+      frame = {
         zoom: clamp(baseZoom + push, 1, 2.5),
         panX: basePanX,
         panY: clamp(basePanY - push * 0.08, -0.45, 0.45),
         tiltRad: 0,
         resolvedMotion,
       };
+      break;
     }
     case 'handheld': {
-      return {
+      frame = {
         zoom: clamp(Math.max(1.06, baseZoom * 1.05), 1, 2.5),
         panX: clamp(basePanX + Math.sin(time * 2.3) * 0.02, -0.45, 0.45),
         panY: clamp(basePanY + Math.cos(time * 3.1) * 0.02, -0.45, 0.45),
         tiltRad: Math.sin(time * 2.7) * 0.022,
         resolvedMotion,
       };
+      break;
     }
-    default:
-      return { zoom: baseZoom, panX: basePanX, panY: basePanY, tiltRad: 0, resolvedMotion };
   }
+
+  if (fearShake) {
+    frame = {
+      ...frame,
+      zoom: clamp(Math.max(frame.zoom, 1.08), 1, 2.5),
+      panX: clamp(frame.panX + Math.sin(time * 38) * 0.018, -0.45, 0.45),
+      panY: clamp(frame.panY + Math.cos(time * 43) * 0.018, -0.45, 0.45),
+      tiltRad: frame.tiltRad + Math.sin(time * 31) * 0.024,
+    };
+  }
+
+  return frame;
 }
