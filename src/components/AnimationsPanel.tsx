@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import {
+  Activity,
   Armchair,
   BedDouble,
   Camera,
@@ -13,6 +14,7 @@ import {
   Smile,
   Sparkles,
   Tractor,
+  Upload,
   Wheat,
   Zap,
 } from 'lucide-react';
@@ -21,8 +23,10 @@ import type {
   CharacterLayer,
   CharacterPose,
   InteractToolId,
+  MocapClip,
   StudioLayer,
 } from '../types/studio';
+import { MOCAP_CATALOG, parseBvhToMocapClip } from '../engine/mocap';
 
 export interface AnimationActionPreset {
   id: string;
@@ -188,8 +192,17 @@ interface AnimationsPanelProps {
   isPlaying: boolean;
   onSelectLayer: (layerId: string) => void;
   onApplyCharacterAnimation: (layerId: string, preset: AnimationActionPreset) => void;
+  onUpdateCharacterMocap: (
+    layerId: string,
+    patch: {
+      mocapClipId?: string | null;
+      customMocapClip?: MocapClip | null;
+      autoSyncMotion?: boolean;
+    },
+  ) => void;
   onOpenCamTracker: (layerId: string) => void;
   onTogglePlay: () => void;
+  onNotify: (msg: string) => void;
 }
 
 function getActionIcon(id: string) {
@@ -233,9 +246,12 @@ export const AnimationsPanel: React.FC<AnimationsPanelProps> = ({
   isPlaying,
   onSelectLayer,
   onApplyCharacterAnimation,
+  onUpdateCharacterMocap,
   onOpenCamTracker,
   onTogglePlay,
+  onNotify,
 }) => {
+  const bvhInputRef = useRef<HTMLInputElement | null>(null);
   const characters = layers.filter((l): l is CharacterLayer => l.kind === 'character');
   const activeCharacter =
     characters.find((c) => c.id === selectedLayerId) ?? characters[0] ?? null;
@@ -296,6 +312,101 @@ export const AnimationsPanel: React.FC<AnimationsPanelProps> = ({
                 style={{ background: char.primaryColor }}
               />
               <span>{char.name}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="tool-section">
+        <div className="section-between">
+          <div className="section-title">
+            <Activity size={16} />
+            <span>Motion Capture &amp; Auto-Sync (BVH)</span>
+          </div>
+          <button
+            type="button"
+            className="btn btn-secondary small"
+            onClick={() => bvhInputRef.current?.click()}
+          >
+            <Upload size={13} /> Import .BVH
+          </button>
+          <input
+            ref={bvhInputRef}
+            type="file"
+            accept=".bvh,.txt"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (!file) return;
+              file
+                .text()
+                .then((txt) => {
+                  const clip = parseBvhToMocapClip(txt, file.name.replace(/\.[^.]+$/, ''));
+                  onUpdateCharacterMocap(activeCharacter.id, {
+                    mocapClipId: 'custom',
+                    customMocapClip: clip,
+                    autoSyncMotion: true,
+                  });
+                  onNotify(`Imported BVH mocap "${clip.name}" (${clip.frames.length} frames)`);
+                })
+                .catch((err) => {
+                  onNotify(err instanceof Error ? err.message : 'Failed to parse BVH file');
+                });
+            }}
+          />
+        </div>
+
+        <label className="checkbox-row">
+          <input
+            type="checkbox"
+            checked={activeCharacter.autoSyncMotion ?? true}
+            onChange={(e) =>
+              onUpdateCharacterMocap(activeCharacter.id, {
+                autoSyncMotion: e.target.checked,
+              })
+            }
+          />
+          <span>Auto-Sync Movement to Audio &amp; Timeline</span>
+        </label>
+
+        <div className="scene-strip">
+          <button
+            type="button"
+            className={`cat-pill ${!activeCharacter.mocapClipId || activeCharacter.mocapClipId === 'none' ? 'active' : ''}`}
+            onClick={() => {
+              onUpdateCharacterMocap(activeCharacter.id, { mocapClipId: 'none' });
+              onNotify('Cleared BVH mocap clip');
+            }}
+          >
+            None
+          </button>
+          {activeCharacter.customMocapClip && (
+            <button
+              type="button"
+              className={`cat-pill ${activeCharacter.mocapClipId === 'custom' ? 'active' : ''}`}
+              onClick={() => {
+                onUpdateCharacterMocap(activeCharacter.id, { mocapClipId: 'custom' });
+                onNotify(`Synced custom BVH: ${activeCharacter.customMocapClip?.name}`);
+              }}
+            >
+              {activeCharacter.customMocapClip.name}
+            </button>
+          )}
+          {MOCAP_CATALOG.map((clip) => (
+            <button
+              key={clip.id}
+              type="button"
+              className={`cat-pill ${activeCharacter.mocapClipId === clip.id ? 'active' : ''}`}
+              onClick={() => {
+                onUpdateCharacterMocap(activeCharacter.id, {
+                  mocapClipId: clip.id,
+                  autoSyncMotion: true,
+                });
+                onNotify(`Applied Mocap "${clip.name}" (Auto-Synced)`);
+              }}
+            >
+              {clip.name}
             </button>
           ))}
         </div>

@@ -722,6 +722,8 @@ export function createCharacterLayer(
     headwear: 'default',
     outfit: 'default',
     interactTool: 'none',
+    mocapClipId: 'none',
+    autoSyncMotion: true,
     animateTalk: true,
     horrorReactive: isHorror,
     linkedAudioClipId: 'auto',

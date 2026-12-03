@@ -24,6 +24,7 @@ import type {
   CharacterRigOffsets,
   EasingMode,
   LayerTransform,
+  MocapClip,
   Scene,
   SceneBackground,
   SceneCamera,
@@ -621,6 +622,22 @@ export function App() {
     );
   };
 
+  const handleUpdateCharacterMocap = (
+    layerId: string,
+    patch: {
+      mocapClipId?: string | null;
+      customMocapClip?: MocapClip | null;
+      autoSyncMotion?: boolean;
+    },
+  ) => {
+    updateActiveScene((scene) => ({
+      ...scene,
+      layers: scene.layers.map((layer) =>
+        layer.id === layerId && layer.kind === 'character' ? { ...layer, ...patch } : layer,
+      ),
+    }));
+  };
+
   const handleResetProject = () => {
     const starter = createStarterProject();
     setProject(starter);
@@ -892,11 +909,13 @@ export function App() {
                 isPlaying={isPlaying}
                 onSelectLayer={(id) => setSelectedLayerId(id)}
                 onApplyCharacterAnimation={handleApplyCharacterAnimation}
+                onUpdateCharacterMocap={handleUpdateCharacterMocap}
                 onOpenCamTracker={(id) => {
                   setIsPlaying(false);
                   setCamTrackerLayerId(id);
                 }}
                 onTogglePlay={() => setIsPlaying((p) => !p)}
+                onNotify={notify}
               />
             )}
 

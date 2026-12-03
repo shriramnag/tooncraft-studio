@@ -14,6 +14,7 @@ import type {
 } from '../types/studio';
 import { computeDynamicCameraTransform, interpolateLayerTransform } from './animation';
 import { sampleMouthState, type MouthSample } from './lipsync';
+import { computeAutoSyncMotion } from './mocap';
 
 const imageCache = new Map<string, HTMLImageElement>();
 
@@ -2155,6 +2156,17 @@ function drawCharacter(
   const isSide = layer.angle === 'side';
   const wheelAngle = isPlaying ? time * 7 : 0;
 
+  const hasBvhClip = Boolean(layer.mocapClipId && layer.mocapClipId !== 'none');
+  const mocap =
+    !isSleep && !isDriving
+      ? computeAutoSyncMotion(time, isPlaying, lipSample?.openness ?? 0, layer)
+      : null;
+  const mocapActive = Boolean(mocap?.hasActiveMotion);
+  const mocapTorsoRad = mocapActive && mocap ? (mocap.torsoDeg * Math.PI) / 180 : 0;
+  const mocapLeftArmRad = mocapActive && mocap ? (mocap.leftArmDeg * Math.PI) / 180 : 0;
+  const mocapRightArmRad = mocapActive && mocap ? (mocap.rightArmDeg * Math.PI) / 180 : 0;
+  const mocapHeadRad = mocapActive && mocap ? (mocap.headDeg * Math.PI) / 180 : 0;
+
   // Audio spike drives sudden spooky head & erratic hand twitches
   const audioSpike = lipSample ? lipSample.openness : isPlaying && isHorror ? Math.abs(Math.sin(time * 7)) * 0.55 : 0;
   const horrorJitterL =
@@ -2170,7 +2182,7 @@ function drawCharacter(
       ? Math.sin(time * 19) * (0.08 + audioSpike * 0.32)
       : 0;
 
-  const bob = isSleep
+  const baseBob = isSleep
     ? isPlaying
       ? Math.sin(time * 2) * 2
       : 0
@@ -2193,8 +2205,11 @@ function drawCharacter(
                   ? Math.abs(Math.sin(time * 6.5)) * 4
                   : Math.sin(time * 3) * 3
           : 0;
+  const bob = baseBob + (mocapActive && mocap ? mocap.bobPx : 0);
+  const mocapSwayX = mocapActive && mocap ? mocap.swayPx : 0;
   const digSwing = isDigging ? (isPlaying ? Math.sin(time * 6.5) * 0.65 : 0.25) : 0;
   const steerWobble = isDriving && isPlaying ? Math.sin(time * 5.5) * 0.14 : 0;
+  const baseRightArm = hasBvhClip && layer.pose === 'idle' ? 0 : 0.25;
   const waveAngle =
     layer.pose === 'wave'
       ? -0.9 + (isPlaying ? Math.sin(time * 8) * 0.38 : 0.15)
@@ -2210,16 +2225,20 @@ function drawCharacter(
                 ? Math.sin(time * 8) * 0.45
                 : isSleep
                   ? 0.12
-                  : 0.25 + horrorJitterR;
+                  : baseRightArm + horrorJitterR + mocapRightArmRad;
   const legSwing =
     (layer.pose === 'walk' || isHaunt || isPloughing || isCarryPot) && isPlaying
       ? Math.sin(time * 8) * 14
-      : 0;
+      : mocapActive && mocap
+        ? Math.sin(((mocap.rightLegDeg - mocap.leftLegDeg) * Math.PI) / 180) * 24
+        : 0;
 
   ctx.save();
-  ctx.translate(0, bob + (isDriving ? -4 : isSit ? 18 : isSleep ? 42 : 0));
+  ctx.translate(mocapSwayX, bob + (isDriving ? -4 : isSit ? 18 : isSleep ? 42 : 0));
   if (isSleep) {
     ctx.rotate(-Math.PI / 2.2);
+  } else if (mocapTorsoRad !== 0) {
+    ctx.rotate(mocapTorsoRad);
   }
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
@@ -2337,7 +2356,9 @@ function drawCharacter(
             ? 2.25
             : isDigging
               ? -0.95 + digSwing
-              : -0.35) -
+              : hasBvhClip && layer.pose === 'idle'
+                ? mocapLeftArmRad
+                : -0.35 + mocapLeftArmRad) -
       (layer.pose === 'walk' && isPlaying ? Math.sin(time * 8) * 0.45 : 0) +
       horrorJitterL +
       leftRigRad,
@@ -2447,10 +2468,10 @@ function drawCharacter(
   ctx.stroke();
   ctx.restore();
 
-  // Head (with puppet/camera head tilt + sudden horror twitch)
+  // Head (with puppet/camera head tilt + sudden horror twitch + mocap nod)
   ctx.save();
   ctx.translate(0, -14);
-  ctx.rotate(headRigRad + horrorHeadTwitch);
+  ctx.rotate(headRigRad + mocapHeadRad + horrorHeadTwitch);
   ctx.translate(0, 14);
   if (layer.presetId === 'robo') {
     ctx.beginPath();

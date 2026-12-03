@@ -16,6 +16,12 @@ import {
   sampleMouthState,
 } from './lipsync';
 import { CHARACTER_ANIMATION_PRESETS } from '../components/AnimationsPanel';
+import {
+  computeAutoSyncMotion,
+  MOCAP_CATALOG,
+  parseBvhToMocapClip,
+  sampleMocapClip,
+} from './mocap';
 import { evaluateReleaseUpdate, parseReleaseVersionCode } from './updater';
 import {
   BACKGROUND_CATALOG,
@@ -291,6 +297,56 @@ describe('animation engine', () => {
     expect(playingCam.zoom).toBeGreaterThan(1);
     expect(playingCam.panX).not.toBe(0);
     expect(playingCam.tiltRad).not.toBe(0);
+  });
+
+  it('integrates BVH mocap retargeting clips and auto-syncs character movement', () => {
+    expect(MOCAP_CATALOG.length).toBe(15);
+    const cheer = MOCAP_CATALOG.find((c) => c.id === 'cheering');
+    expect(cheer).toBeDefined();
+    expect(cheer!.frames.length).toBeGreaterThan(20);
+
+    const calm = sampleMocapClip(cheer!, 5.0, { autoSyncAudio: true, audioOpenness: 0 });
+    const loud = sampleMocapClip(cheer!, 5.0, { autoSyncAudio: true, audioOpenness: 0.9 });
+    expect(Math.abs(loud.leftArmDeg)).toBeGreaterThanOrEqual(Math.abs(calm.leftArmDeg));
+
+    // Runtime BVH parser retargets skeleton FK frames onto 2D character joints
+    const sampleBvh = [
+      'HIERARCHY',
+      'ROOT root',
+      '{',
+      '  OFFSET 0 90 0',
+      '  CHANNELS 6 Xposition Yposition Zposition Zrotation Xrotation Yrotation',
+      '  JOINT l_up_arm',
+      '  {',
+      '    OFFSET 15 0 0',
+      '    CHANNELS 3 Zrotation Xrotation Yrotation',
+      '    JOINT l_low_arm',
+      '    {',
+      '      OFFSET 25 0 0',
+      '      CHANNELS 3 Zrotation Xrotation Yrotation',
+      '      End Site',
+      '      {',
+      '        OFFSET 1 0 0',
+      '      }',
+      '    }',
+      '  }',
+      '}',
+      'MOTION',
+      'Frames: 3',
+      'Frame Time: 0.083333',
+      '0 90 0 0 0 0 0 0 0 0 0 0',
+      '1 91 0 0 0 0 45 0 0 0 0 0',
+      '2 92 0 0 0 0 70 0 0 0 0 0',
+    ].join('\n');
+    const customClip = parseBvhToMocapClip(sampleBvh, 'Test Wave');
+    expect(customClip.frames.length).toBeGreaterThanOrEqual(2);
+    expect(customClip.name).toBe('Test Wave');
+
+    const charLayer = createCharacterLayer(CHARACTER_CATALOG[0]);
+    expect(charLayer.autoSyncMotion).toBe(true);
+    const synced = computeAutoSyncMotion(1.0, true, 0.85, charLayer);
+    expect(synced.hasActiveMotion).toBe(true);
+    expect(Math.abs(synced.headDeg) + Math.abs(synced.leftArmDeg)).toBeGreaterThan(0);
   });
 
   it('detects newer GitHub APK releases for 1-click auto-update', () => {

@@ -70,6 +70,16 @@ export interface CharacterRigOffsets {
   liveViseme?: VisemeShape;
 }
 
+export interface MocapClip {
+  id: string;
+  name: string;
+  category: string;
+  fps: number;
+  duration: number;
+  /** Compact frame rows: [torsoDeg, headDeg, leftArmDeg, rightArmDeg, leftLegDeg, rightLegDeg, bobPx, swayPx] */
+  frames: number[][];
+}
+
 export type CharacterCategory = 'men' | 'women' | 'animals' | 'birds' | 'horror' | 'mythology';
 
 export type CharacterPresetId =
@@ -147,6 +157,9 @@ export interface CharacterLayer extends BaseLayer {
   outfit?: CharacterOutfit;
   interactTool?: InteractToolId;
   interactTint?: string;
+  mocapClipId?: string | null;
+  customMocapClip?: MocapClip | null;
+  autoSyncMotion?: boolean;
   animateTalk: boolean;
   horrorReactive?: boolean;
   linkedAudioClipId?: string | null;
