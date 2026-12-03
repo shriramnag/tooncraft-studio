@@ -20,6 +20,7 @@ import type {
   CharacterOutfit,
   CharacterPose,
   EasingMode,
+  InteractToolId,
   LayerTransform,
   SceneCamera,
   SpriteMotion,
@@ -27,7 +28,12 @@ import type {
   TailDirection,
 } from '../types/studio';
 import { interpolateLayerTransform } from '../engine/animation';
-import { CHARACTER_HEADWEAR_OPTIONS, CHARACTER_OUTFIT_OPTIONS } from '../engine/library';
+import {
+  CHARACTER_HEADWEAR_OPTIONS,
+  CHARACTER_OUTFIT_OPTIONS,
+  getPoseForProp,
+  INTERACT_TOOL_OPTIONS,
+} from '../engine/library';
 
 interface InspectorPanelProps {
   layer: StudioLayer | null;
@@ -43,6 +49,7 @@ interface InspectorPanelProps {
   onMoveLayerOrder: (layerId: string, delta: -1 | 1) => void;
   onDuplicateLayer: (layerId: string) => void;
   onDeleteLayer: (layerId: string) => void;
+  onInteractPropWithCharacter?: (propLayerId: string) => void;
 }
 
 export const InspectorPanel: React.FC<InspectorPanelProps> = ({
@@ -59,6 +66,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onMoveLayerOrder,
   onDuplicateLayer,
   onDeleteLayer,
+  onInteractPropWithCharacter,
 }) => {
   const voiceClips = audioClips.filter((c) => c.mouthEnvelope && c.mouthEnvelope.length > 0);
 
@@ -308,13 +316,26 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               <span>Pose</span>
               <select
                 value={layer.pose}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const nextPose = e.target.value as CharacterPose;
+                  const impliedTool: InteractToolId =
+                    nextPose === 'plough'
+                      ? 'plough'
+                      : nextPose === 'dig'
+                        ? layer.interactTool === 'pickaxe'
+                          ? 'pickaxe'
+                          : 'shovel'
+                        : nextPose === 'drive-tractor'
+                          ? 'tractor'
+                          : nextPose === 'drive-car'
+                            ? 'car'
+                            : 'none';
                   onUpdateLayer((prev) =>
                     prev.kind === 'character'
-                      ? { ...prev, pose: e.target.value as CharacterPose }
+                      ? { ...prev, pose: nextPose, interactTool: impliedTool }
                       : prev,
-                  )
-                }
+                  );
+                }}
               >
                 <option value="idle">Idle</option>
                 <option value="wave">Wave Hand</option>
@@ -323,6 +344,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <option value="sit">Sit Pose</option>
                 <option value="sleep">Sleeping</option>
                 <option value="haunt">Haunt (Erratic Horror)</option>
+                <option value="plough">Hal Chalana (Plough Field)</option>
+                <option value="dig">Phawda / Kudali (Digging)</option>
+                <option value="drive-tractor">Drive Tractor</option>
+                <option value="drive-car">Drive Car</option>
               </select>
             </label>
             <label className="select-field">
@@ -374,6 +399,35 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 }
               >
                 {CHARACTER_OUTFIT_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="select-field">
+              <span>Tool / Vehicle Action</span>
+              <select
+                value={layer.interactTool ?? 'none'}
+                onChange={(e) => {
+                  const nextTool = e.target.value as InteractToolId;
+                  const meta = INTERACT_TOOL_OPTIONS.find((o) => o.id === nextTool);
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character'
+                      ? {
+                          ...prev,
+                          interactTool: nextTool,
+                          pose:
+                            meta?.defaultPose ??
+                            (['plough', 'dig', 'drive-tractor', 'drive-car'].includes(prev.pose)
+                              ? 'idle'
+                              : prev.pose),
+                        }
+                      : prev,
+                  );
+                }}
+              >
+                {INTERACT_TOOL_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
                     {opt.name}
                   </option>
@@ -564,7 +618,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       {layer.kind === 'prop' && (
         <section className="tool-section">
           <div className="section-title">
-            <span>Prop Color</span>
+            <span>Prop Color &amp; Interaction</span>
           </div>
           <label className="inline-control">
             <span>Tint Color</span>
@@ -578,6 +632,15 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               }
             />
           </label>
+          {getPoseForProp(layer.presetId) && onInteractPropWithCharacter && (
+            <button
+              type="button"
+              className="btn btn-primary full-width"
+              onClick={() => onInteractPropWithCharacter(layer.id)}
+            >
+              Character Use / Drive This Prop
+            </button>
+          )}
         </section>
       )}
 

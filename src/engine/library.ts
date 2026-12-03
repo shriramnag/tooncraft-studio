@@ -4,8 +4,10 @@ import type {
   CharacterHeadwear,
   CharacterLayer,
   CharacterOutfit,
+  CharacterPose,
   CharacterPresetId,
   ImageLayer,
+  InteractToolId,
   PropLayer,
   PropPresetId,
   Scene,
@@ -635,6 +637,38 @@ export const CHARACTER_OUTFIT_OPTIONS: Array<{ id: CharacterOutfit; name: string
   { id: 'salwar-suit', name: 'Salwar Kameez (सूट)' },
 ];
 
+export const INTERACT_TOOL_OPTIONS: Array<{
+  id: InteractToolId;
+  name: string;
+  defaultPose?: CharacterPose;
+}> = [
+  { id: 'none', name: 'None' },
+  { id: 'plough', name: 'Hal (Plough Field)', defaultPose: 'plough' },
+  { id: 'shovel', name: 'Phawda (Shovel Dig)', defaultPose: 'dig' },
+  { id: 'pickaxe', name: 'Kudali (Pickaxe Dig)', defaultPose: 'dig' },
+  { id: 'tractor', name: 'Kisan Tractor (Drive)', defaultPose: 'drive-tractor' },
+  { id: 'car', name: 'Cartoon Car (Drive)', defaultPose: 'drive-car' },
+];
+
+export function getPoseForProp(
+  propId: PropPresetId,
+): { pose: CharacterPose; tool: InteractToolId } | null {
+  switch (propId) {
+    case 'plough':
+      return { pose: 'plough', tool: 'plough' };
+    case 'shovel':
+      return { pose: 'dig', tool: 'shovel' };
+    case 'pickaxe':
+      return { pose: 'dig', tool: 'pickaxe' };
+    case 'tractor':
+      return { pose: 'drive-tractor', tool: 'tractor' };
+    case 'car':
+      return { pose: 'drive-car', tool: 'car' };
+    default:
+      return null;
+  }
+}
+
 export function createCharacterLayer(
   preset: CharacterCatalogItem,
   x = 640,
@@ -656,6 +690,7 @@ export function createCharacterLayer(
     angle: 'front',
     headwear: 'default',
     outfit: 'default',
+    interactTool: 'none',
     animateTalk: true,
     horrorReactive: isHorror,
     linkedAudioClipId: 'auto',

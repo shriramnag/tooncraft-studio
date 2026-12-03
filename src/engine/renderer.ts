@@ -1721,6 +1721,108 @@ function drawCustomOutfitTorso(
   return true;
 }
 
+function drawCharacterInteractOverlay(
+  ctx: CanvasRenderingContext2D,
+  activeTool: 'plough' | 'shovel' | 'pickaxe' | 'tractor' | 'car',
+  interactTint: string | undefined,
+  time: number,
+  isPlaying: boolean,
+  wheelAngle: number,
+  digSwing: number,
+) {
+  ctx.save();
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 4;
+
+  if (activeTool === 'tractor') {
+    const tint = interactTint || '#dc2626';
+    // Steering column + wheel in driver's grip
+    ctx.beginPath();
+    ctx.moveTo(42, 42);
+    ctx.lineTo(30, 8);
+    ctx.moveTo(22, 6);
+    ctx.lineTo(38, 12);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(22, 26);
+    ctx.scale(1.38, 1.38);
+    drawPropVehicleOrTool(ctx, 'tractor', tint, time, isPlaying, wheelAngle);
+    ctx.restore();
+  } else if (activeTool === 'car') {
+    const tint = interactTint || '#ec4899';
+    ctx.beginPath();
+    ctx.moveTo(44, 42);
+    ctx.lineTo(28, 10);
+    ctx.moveTo(20, 8);
+    ctx.lineTo(36, 14);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(18, 56);
+    ctx.scale(1.32, 1.32);
+    // Draw open-top driving car so driver remains clearly visible
+    ctx.fillStyle = tint;
+    drawRoundedRect(ctx, -68, -6, 136, 42, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
+    ctx.beginPath();
+    ctx.moveTo(16, -6);
+    ctx.lineTo(38, -32);
+    ctx.lineTo(46, -6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1e293b';
+    [-38, 38].forEach((wx) => {
+      ctx.beginPath();
+      ctx.arc(wx, 38, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      drawSpokedWheel(ctx, wx, 38, 11, wheelAngle);
+    });
+    ctx.restore();
+  } else if (activeTool === 'plough') {
+    const tint = interactTint || '#92400e';
+    const pushX = isPlaying ? Math.sin(time * 8) * 4 : 0;
+    ctx.save();
+    ctx.translate(72 + pushX, 54);
+    ctx.scale(-1.05, 1.05); // Face handle toward farmer & ploughshare forward/down
+    drawPropVehicleOrTool(ctx, 'plough', tint, time, isPlaying, wheelAngle);
+    ctx.restore();
+    if (isPlaying) {
+      // Animated soil clods kicking behind ploughshare blade
+      ctx.fillStyle = '#78350f';
+      for (let i = 0; i < 4; i++) {
+        const phase = (time * 5 + i * 0.45) % 1;
+        const dx = 42 - phase * 34;
+        const dy = 104 - Math.sin(phase * Math.PI) * 22;
+        ctx.beginPath();
+        ctx.arc(dx, dy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else {
+    const tint = interactTint || (activeTool === 'shovel' ? '#78350f' : '#475569');
+    ctx.save();
+    ctx.translate(48, 30);
+    ctx.rotate(digSwing * 0.9 - 0.15);
+    drawPropVehicleOrTool(ctx, activeTool, tint, time, isPlaying, wheelAngle);
+    ctx.restore();
+    if (isPlaying && digSwing > 0.32) {
+      ctx.fillStyle = '#78350f';
+      [-8, 6, 18].forEach((dx, idx) => {
+        ctx.beginPath();
+        ctx.arc(62 + dx, 76 - idx * 8, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+  }
+
+  ctx.restore();
+}
+
 function drawCharacter(
   ctx: CanvasRenderingContext2D,
   layer: CharacterLayer,
@@ -1738,13 +1840,29 @@ function drawCharacter(
   const rightRigRad = ((rig?.rightArmAngle ?? 0) * Math.PI) / 180;
   const headRigRad = ((rig?.headAngle ?? 0) * Math.PI) / 180;
 
-  const isSit = layer.pose === 'sit';
+  const activeTool =
+    layer.interactTool && layer.interactTool !== 'none'
+      ? layer.interactTool
+      : layer.pose === 'plough'
+        ? 'plough'
+        : layer.pose === 'dig'
+          ? 'shovel'
+          : layer.pose === 'drive-tractor'
+            ? 'tractor'
+            : layer.pose === 'drive-car'
+              ? 'car'
+              : 'none';
+  const isDriving = activeTool === 'tractor' || activeTool === 'car';
+  const isPloughing = activeTool === 'plough';
+  const isDigging = activeTool === 'shovel' || activeTool === 'pickaxe';
+  const isSit = layer.pose === 'sit' || isDriving;
   const isSleep = layer.pose === 'sleep';
   const isHaunt = layer.pose === 'haunt';
   const isHorror = Boolean(layer.horrorReactive) || isHaunt || layer.expression === 'spooky';
   const isGhost = layer.presetId === 'ghost';
   const isBack = layer.angle === 'back';
   const isSide = layer.angle === 'side';
+  const wheelAngle = isPlaying ? time * 7 : 0;
 
   // Audio spike drives sudden spooky head & erratic hand twitches
   const audioSpike = lipSample ? lipSample.openness : isPlaying && isHorror ? Math.abs(Math.sin(time * 7)) * 0.55 : 0;
@@ -1765,33 +1883,50 @@ function drawCharacter(
     ? isPlaying
       ? Math.sin(time * 2) * 2
       : 0
-    : isGhost
+    : isDriving
       ? isPlaying
-        ? Math.sin(time * 3.5) * 14 - 8
-        : -6
-      : isPlaying
-        ? layer.pose === 'jump'
-          ? -Math.abs(Math.sin(time * 5.5)) * 18
-          : layer.pose === 'walk'
-            ? Math.abs(Math.sin(time * 8)) * -8
-            : isHaunt
-              ? Math.sin(time * 11) * 5
-              : Math.sin(time * 3) * 3
-        : 0;
+        ? Math.sin(time * 24) * 2.2
+        : 0
+      : isGhost
+        ? isPlaying
+          ? Math.sin(time * 3.5) * 14 - 8
+          : -6
+        : isPlaying
+          ? layer.pose === 'jump'
+            ? -Math.abs(Math.sin(time * 5.5)) * 18
+            : layer.pose === 'walk' || isPloughing
+              ? Math.abs(Math.sin(time * 8)) * -7
+              : isHaunt
+                ? Math.sin(time * 11) * 5
+                : isDigging
+                  ? Math.abs(Math.sin(time * 6.5)) * 4
+                  : Math.sin(time * 3) * 3
+          : 0;
+  const digSwing = isDigging ? (isPlaying ? Math.sin(time * 6.5) * 0.65 : 0.25) : 0;
+  const steerWobble = isDriving && isPlaying ? Math.sin(time * 5.5) * 0.14 : 0;
   const waveAngle =
     layer.pose === 'wave'
       ? -0.9 + (isPlaying ? Math.sin(time * 8) * 0.38 : 0.15)
       : isHaunt
         ? -1.15 + horrorJitterR
-        : layer.pose === 'walk' && isPlaying
-          ? Math.sin(time * 8) * 0.45
-          : isSleep
-            ? 0.12
-            : 0.25 + horrorJitterR;
-  const legSwing = (layer.pose === 'walk' || isHaunt) && isPlaying ? Math.sin(time * 8) * 14 : 0;
+        : isDriving
+          ? -0.92 + steerWobble
+          : isPloughing
+            ? -1.05 + (isPlaying ? Math.sin(time * 8) * 0.12 : 0)
+            : isDigging
+              ? -1.1 + digSwing
+              : layer.pose === 'walk' && isPlaying
+                ? Math.sin(time * 8) * 0.45
+                : isSleep
+                  ? 0.12
+                  : 0.25 + horrorJitterR;
+  const legSwing =
+    (layer.pose === 'walk' || isHaunt || isPloughing) && isPlaying
+      ? Math.sin(time * 8) * 14
+      : 0;
 
   ctx.save();
-  ctx.translate(0, bob + (isSit ? 18 : isSleep ? 42 : 0));
+  ctx.translate(0, bob + (isDriving ? -4 : isSit ? 18 : isSleep ? 42 : 0));
   if (isSleep) {
     ctx.rotate(-Math.PI / 2.2);
   }
@@ -1897,11 +2032,19 @@ function drawCharacter(
     ctx.stroke();
   }
 
-  // Left arm (supports erratic horror twitch + haunt reach)
+  // Left arm (supports erratic horror twitch + haunt reach + farm tools + steering)
   ctx.save();
   ctx.translate(-32, 4);
   ctx.rotate(
-    (isHaunt ? 1.15 : -0.35) -
+    (isHaunt
+      ? 1.15
+      : isDriving
+        ? -0.82 - steerWobble
+        : isPloughing
+          ? -0.95 + (isPlaying ? Math.sin(time * 8) * 0.12 : 0)
+          : isDigging
+            ? -0.95 + digSwing
+            : -0.35) -
       (layer.pose === 'walk' && isPlaying ? Math.sin(time * 8) * 0.45 : 0) +
       horrorJitterL +
       leftRigRad,
@@ -2340,6 +2483,17 @@ function drawCharacter(
   }
 
   ctx.restore();
+  if (activeTool !== 'none') {
+    drawCharacterInteractOverlay(
+      ctx,
+      activeTool,
+      layer.interactTint,
+      time,
+      isPlaying,
+      wheelAngle,
+      digSwing,
+    );
+  }
   ctx.restore();
 }
 
@@ -2367,6 +2521,154 @@ function drawSpokedWheel(
     ctx.stroke();
   }
   ctx.restore();
+}
+
+function drawPropVehicleOrTool(
+  ctx: CanvasRenderingContext2D,
+  presetId: 'car' | 'tractor' | 'plough' | 'shovel' | 'pickaxe',
+  tintColor: string,
+  time: number,
+  isPlaying: boolean,
+  wheelAngle: number,
+) {
+  switch (presetId) {
+    case 'car': {
+      ctx.fillStyle = tintColor;
+      drawRoundedRect(ctx, -68, -6, 136, 42, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#bae6fd';
+      drawRoundedRect(ctx, -38, -36, 76, 32, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      [-38, 38].forEach((wx) => {
+        ctx.beginPath();
+        ctx.arc(wx, 38, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        drawSpokedWheel(ctx, wx, 38, 11, wheelAngle);
+      });
+      break;
+    }
+    case 'tractor': {
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-46, -12);
+      ctx.lineTo(-46, -68);
+      ctx.moveTo(6, -12);
+      ctx.lineTo(6, -68);
+      ctx.stroke();
+      ctx.fillStyle = '#facc15';
+      drawRoundedRect(ctx, -58, -76, 76, 14, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#334155';
+      drawRoundedRect(ctx, 44, -46, 10, 34, 4);
+      ctx.fill();
+      ctx.stroke();
+      if (isPlaying) {
+        const puffY = -58 - ((time * 28) % 24);
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
+        ctx.beginPath();
+        ctx.arc(52, puffY, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = tintColor;
+      drawRoundedRect(ctx, -54, -14, 128, 44, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      drawRoundedRect(ctx, -6, -6, 62, 16, 4);
+      ctx.fill();
+
+      [
+        { wx: -34, r: 30, inner: 18 },
+        { wx: 52, r: 17, inner: 10 },
+      ].forEach(({ wx, r, inner }) => {
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(wx, 60 - r, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        drawSpokedWheel(ctx, wx, 60 - r, inner, wheelAngle);
+      });
+      break;
+    }
+    case 'plough': {
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 4;
+      ctx.fillStyle = tintColor;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(-64, -22);
+      ctx.lineTo(54, 24);
+      ctx.lineTo(48, 36);
+      ctx.lineTo(-70, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      drawRoundedRect(ctx, 22, -48, 12, 74, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(26, 22);
+      ctx.lineTo(6, 62);
+      ctx.lineTo(44, 42);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      break;
+    }
+    case 'shovel': {
+      ctx.fillStyle = tintColor;
+      ctx.save();
+      ctx.rotate(-0.35);
+      drawRoundedRect(ctx, -6, -64, 12, 86, 6);
+      ctx.fill();
+      ctx.stroke();
+      drawRoundedRect(ctx, -16, -74, 32, 12, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(-24, 18);
+      ctx.lineTo(24, 18);
+      ctx.lineTo(18, 62);
+      ctx.quadraticCurveTo(0, 74, -18, 62);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      break;
+    }
+    case 'pickaxe': {
+      ctx.save();
+      ctx.rotate(-0.25);
+      ctx.fillStyle = '#92400e';
+      drawRoundedRect(ctx, -6, -42, 12, 108, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = tintColor;
+      ctx.beginPath();
+      ctx.moveTo(-58, -12);
+      ctx.quadraticCurveTo(0, -48, 58, -12);
+      ctx.lineTo(48, -2);
+      ctx.quadraticCurveTo(0, -28, -48, -2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      break;
+    }
+  }
 }
 
 function drawProp(
@@ -2593,152 +2895,12 @@ function drawProp(
       ctx.stroke();
       break;
     }
-    case 'car': {
-      ctx.fillStyle = layer.tintColor;
-      drawRoundedRect(ctx, -68, -6, 136, 42, 14);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#bae6fd';
-      drawRoundedRect(ctx, -38, -36, 76, 32, 10);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#1e293b';
-      [-38, 38].forEach((wx) => {
-        ctx.beginPath();
-        ctx.arc(wx, 38, 18, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        drawSpokedWheel(ctx, wx, 38, 11, wheelAngle);
-      });
-      break;
-    }
-    case 'tractor': {
-      // Farm tractor canopy roof & upright bars
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(-46, -12);
-      ctx.lineTo(-46, -68);
-      ctx.moveTo(6, -12);
-      ctx.lineTo(6, -68);
-      ctx.stroke();
-      ctx.fillStyle = '#facc15';
-      drawRoundedRect(ctx, -58, -76, 76, 14, 6);
-      ctx.fill();
-      ctx.stroke();
-
-      // Exhaust chimney & smoke puff when playing
-      ctx.fillStyle = '#334155';
-      drawRoundedRect(ctx, 44, -46, 10, 34, 4);
-      ctx.fill();
-      ctx.stroke();
-      if (isPlaying) {
-        const puffY = -58 - ((time * 28) % 24);
-        ctx.fillStyle = 'rgba(226, 232, 240, 0.75)';
-        ctx.beginPath();
-        ctx.arc(52, puffY, 9, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Engine hood & tractor chassis
-      ctx.fillStyle = layer.tintColor;
-      drawRoundedRect(ctx, -54, -14, 128, 44, 10);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#1e293b';
-      drawRoundedRect(ctx, -6, -6, 62, 16, 4);
-      ctx.fill();
-
-      // Large rear lugged wheel + smaller front steering wheel
-      [
-        { wx: -34, r: 30, inner: 18 },
-        { wx: 52, r: 17, inner: 10 },
-      ].forEach(({ wx, r, inner }) => {
-        ctx.fillStyle = '#1e293b';
-        ctx.beginPath();
-        ctx.arc(wx, 60 - r, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        drawSpokedWheel(ctx, wx, 60 - r, inner, wheelAngle);
-      });
-      break;
-    }
-    case 'plough': {
-      // Traditional wooden Hal (plough): long beam, handle grip, iron ploughshare
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 4;
-      ctx.fillStyle = layer.tintColor;
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(-64, -22);
-      ctx.lineTo(54, 24);
-      ctx.lineTo(48, 36);
-      ctx.lineTo(-70, -10);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Vertical plough handle
-      drawRoundedRect(ctx, 22, -48, 12, 74, 5);
-      ctx.fill();
-      ctx.stroke();
-
-      // Pointed steel ploughshare blade digging down
-      ctx.fillStyle = '#94a3b8';
-      ctx.beginPath();
-      ctx.moveTo(26, 22);
-      ctx.lineTo(6, 62);
-      ctx.lineTo(44, 42);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-      break;
-    }
-    case 'shovel': {
-      // Phawda (Spade / Shovel)
-      ctx.fillStyle = layer.tintColor;
-      ctx.save();
-      ctx.rotate(-0.35);
-      drawRoundedRect(ctx, -6, -64, 12, 86, 6);
-      ctx.fill();
-      ctx.stroke();
-      // D-grip handle
-      drawRoundedRect(ctx, -16, -74, 32, 12, 5);
-      ctx.fill();
-      ctx.stroke();
-      // Curved steel blade
-      ctx.fillStyle = '#94a3b8';
-      ctx.beginPath();
-      ctx.moveTo(-24, 18);
-      ctx.lineTo(24, 18);
-      ctx.lineTo(18, 62);
-      ctx.quadraticCurveTo(0, 74, -18, 62);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-      break;
-    }
+    case 'car':
+    case 'tractor':
+    case 'plough':
+    case 'shovel':
     case 'pickaxe': {
-      // Kudali (Pickaxe)
-      ctx.save();
-      ctx.rotate(-0.25);
-      ctx.fillStyle = '#92400e';
-      drawRoundedRect(ctx, -6, -42, 12, 108, 6);
-      ctx.fill();
-      ctx.stroke();
-      // Curved heavy iron pick blade
-      ctx.fillStyle = layer.tintColor;
-      ctx.beginPath();
-      ctx.moveTo(-58, -12);
-      ctx.quadraticCurveTo(0, -48, 58, -12);
-      ctx.lineTo(48, -2);
-      ctx.quadraticCurveTo(0, -28, -48, -2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
+      drawPropVehicleOrTool(ctx, layer.presetId, layer.tintColor, time, isPlaying, wheelAngle);
       break;
     }
     case 'mic': {

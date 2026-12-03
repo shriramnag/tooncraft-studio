@@ -17,7 +17,19 @@ export interface Keyframe extends LayerTransform {
 }
 
 export type CharacterExpression = 'happy' | 'talking' | 'surprised' | 'cool' | 'spooky';
-export type CharacterPose = 'idle' | 'wave' | 'walk' | 'jump' | 'sit' | 'sleep' | 'haunt';
+export type CharacterPose =
+  | 'idle'
+  | 'wave'
+  | 'walk'
+  | 'jump'
+  | 'sit'
+  | 'sleep'
+  | 'haunt'
+  | 'plough'
+  | 'dig'
+  | 'drive-tractor'
+  | 'drive-car';
+export type InteractToolId = 'none' | 'plough' | 'shovel' | 'pickaxe' | 'tractor' | 'car';
 export type CharacterAngle = 'front' | 'side' | 'back';
 export type VisemeShape = 'rest' | 'A' | 'E' | 'I' | 'O' | 'U' | 'M';
 export type CharacterHeadwear =
@@ -121,6 +133,8 @@ export interface CharacterLayer extends BaseLayer {
   angle?: CharacterAngle;
   headwear?: CharacterHeadwear;
   outfit?: CharacterOutfit;
+  interactTool?: InteractToolId;
+  interactTint?: string;
   animateTalk: boolean;
   horrorReactive?: boolean;
   linkedAudioClipId?: string | null;

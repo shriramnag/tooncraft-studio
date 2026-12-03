@@ -40,7 +40,12 @@ import {
   upsertKeyframe,
 } from './engine/animation';
 import { playSynthSfx } from './engine/audio';
-import { createEmptyScene, createStarterProject, makeId } from './engine/library';
+import {
+  createEmptyScene,
+  createStarterProject,
+  getPoseForProp,
+  makeId,
+} from './engine/library';
 import { loadStoredProject, saveStoredProject } from './engine/storage';
 import {
   checkForGitHubUpdate,
@@ -498,21 +503,90 @@ export function App() {
     preset: AnimationActionPreset,
   ) => {
     let targetName = 'Character';
+    updateActiveScene((scene) => {
+      let chosenTool = preset.interactTool ?? 'none';
+      const matchingProp =
+        chosenTool !== 'none'
+          ? scene.layers.find((l) => l.kind === 'prop' && l.presetId === chosenTool) ??
+            (preset.id === 'dig'
+              ? scene.layers.find((l) => l.kind === 'prop' && l.presetId === 'pickaxe')
+              : undefined)
+          : undefined;
+      if (matchingProp && matchingProp.kind === 'prop') {
+        chosenTool =
+          matchingProp.presetId === 'pickaxe' ? 'pickaxe' : chosenTool;
+      }
+
+      return {
+        ...scene,
+        layers: scene.layers.map((layer) => {
+          if (layer.id !== layerId || layer.kind !== 'character') return layer;
+          targetName = layer.name;
+          return {
+            ...layer,
+            pose: preset.pose,
+            expression: preset.expression,
+            animateTalk: preset.animateTalk,
+            horrorReactive: preset.horrorReactive ?? false,
+            interactTool: chosenTool,
+            interactTint:
+              matchingProp && matchingProp.kind === 'prop'
+                ? matchingProp.tintColor
+                : layer.interactTint,
+          };
+        }),
+      };
+    });
+    notify(`Applied "${preset.label}" to ${targetName}`);
+  };
+
+  const handleInteractPropWithCharacter = (propLayerId: string) => {
+    const propLayer = activeScene.layers.find(
+      (l) => l.id === propLayerId && l.kind === 'prop',
+    );
+    if (!propLayer || propLayer.kind !== 'prop') return;
+    const mapping = getPoseForProp(propLayer.presetId);
+    if (!mapping) return;
+
+    const characters = activeScene.layers.filter((l) => l.kind === 'character');
+    if (characters.length === 0) {
+      notify('Add a character first to interact with this prop');
+      return;
+    }
+    const targetChar = characters.reduce((best, c) => {
+      const db = Math.hypot(
+        c.baseTransform.x - propLayer.baseTransform.x,
+        c.baseTransform.y - propLayer.baseTransform.y,
+      );
+      const da = Math.hypot(
+        best.baseTransform.x - propLayer.baseTransform.x,
+        best.baseTransform.y - propLayer.baseTransform.y,
+      );
+      return db < da ? c : best;
+    }, characters[0]);
+
     updateActiveScene((scene) => ({
       ...scene,
-      layers: scene.layers.map((layer) => {
-        if (layer.id !== layerId || layer.kind !== 'character') return layer;
-        targetName = layer.name;
-        return {
-          ...layer,
-          pose: preset.pose,
-          expression: preset.expression,
-          animateTalk: preset.animateTalk,
-          horrorReactive: preset.horrorReactive ?? false,
-        };
-      }),
+      layers: scene.layers
+        .filter((l) => l.id !== propLayer.id)
+        .map((l) =>
+          l.id === targetChar.id && l.kind === 'character'
+            ? {
+                ...l,
+                pose: mapping.pose,
+                interactTool: mapping.tool,
+                interactTint: propLayer.tintColor,
+                baseTransform: {
+                  ...l.baseTransform,
+                  x: propLayer.baseTransform.x,
+                  y: propLayer.baseTransform.y,
+                },
+              }
+            : l,
+        ),
     }));
-    notify(`Applied "${preset.label}" to ${targetName}`);
+    setSelectedLayerId(targetChar.id);
+    notify(`${targetChar.name} is now interacting with ${propLayer.name}`);
   };
 
   const handleUpdateCharacterRig = (layerId: string, rig: CharacterRigOffsets) => {
@@ -831,6 +905,7 @@ export function App() {
                 onMoveLayerOrder={handleMoveLayerOrder}
                 onDuplicateLayer={handleDuplicateLayer}
                 onDeleteLayer={handleDeleteLayer}
+                onInteractPropWithCharacter={handleInteractPropWithCharacter}
               />
             )}
 

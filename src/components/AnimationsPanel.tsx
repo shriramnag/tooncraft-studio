@@ -3,19 +3,24 @@ import {
   Armchair,
   BedDouble,
   Camera,
+  Car,
   Footprints,
   Hand,
   MessageCircle,
+  Pickaxe,
   Play,
   Skull,
   Smile,
   Sparkles,
+  Tractor,
+  Wheat,
   Zap,
 } from 'lucide-react';
 import type {
   CharacterExpression,
   CharacterLayer,
   CharacterPose,
+  InteractToolId,
   StudioLayer,
 } from '../types/studio';
 
@@ -27,6 +32,7 @@ export interface AnimationActionPreset {
   expression: CharacterExpression;
   animateTalk: boolean;
   horrorReactive?: boolean;
+  interactTool?: InteractToolId;
 }
 
 export const CHARACTER_ANIMATION_PRESETS: AnimationActionPreset[] = [
@@ -92,6 +98,47 @@ export const CHARACTER_ANIMATION_PRESETS: AnimationActionPreset[] = [
     expression: 'spooky',
     animateTalk: true,
     horrorReactive: true,
+    interactTool: 'none',
+  },
+  {
+    id: 'plough',
+    label: 'Hal Chalana (Plough)',
+    subtitle: 'Walk + push plough with soil spray',
+    pose: 'plough',
+    expression: 'happy',
+    animateTalk: true,
+    horrorReactive: false,
+    interactTool: 'plough',
+  },
+  {
+    id: 'dig',
+    label: 'Phawda / Kudali (Dig)',
+    subtitle: 'Swing shovel or pickaxe actively',
+    pose: 'dig',
+    expression: 'happy',
+    animateTalk: false,
+    horrorReactive: false,
+    interactTool: 'shovel',
+  },
+  {
+    id: 'drive-tractor',
+    label: 'Drive Tractor',
+    subtitle: 'Steer farm tractor + smoke & wheels',
+    pose: 'drive-tractor',
+    expression: 'happy',
+    animateTalk: true,
+    horrorReactive: false,
+    interactTool: 'tractor',
+  },
+  {
+    id: 'drive-car',
+    label: 'Drive Car',
+    subtitle: 'Steer car + spinning wheels',
+    pose: 'drive-car',
+    expression: 'cool',
+    animateTalk: true,
+    horrorReactive: false,
+    interactTool: 'car',
   },
   {
     id: 'idle',
@@ -101,6 +148,7 @@ export const CHARACTER_ANIMATION_PRESETS: AnimationActionPreset[] = [
     expression: 'happy',
     animateTalk: false,
     horrorReactive: false,
+    interactTool: 'none',
   },
 ];
 
@@ -130,6 +178,14 @@ function getActionIcon(id: string) {
       return <Armchair size={18} />;
     case 'haunt':
       return <Skull size={18} />;
+    case 'plough':
+      return <Wheat size={18} />;
+    case 'dig':
+      return <Pickaxe size={18} />;
+    case 'drive-tractor':
+      return <Tractor size={18} />;
+    case 'drive-car':
+      return <Car size={18} />;
     case 'idle':
     default:
       return <Smile size={18} />;

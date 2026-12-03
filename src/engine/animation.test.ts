@@ -25,6 +25,7 @@ import {
   createCharacterLayer,
   createEmptyScene,
   createStarterProject,
+  getPoseForProp,
   PROP_CATALOG,
   SFX_CATALOG,
 } from './library';
@@ -242,10 +243,24 @@ describe('animation engine', () => {
     const layer = createCharacterLayer(CHARACTER_CATALOG[0]);
     expect(layer.headwear).toBe('default');
     expect(layer.outfit).toBe('default');
+    expect(layer.interactTool).toBe('none');
     layer.headwear = 'pagdi-rajasthani';
     layer.outfit = 'kurta-dhoti';
     expect(layer.headwear).toBe('pagdi-rajasthani');
     expect(layer.outfit).toBe('kurta-dhoti');
+  });
+
+  it('supports village animations interacting with plough, tractor, car, shovel, and pickaxe', () => {
+    const presetIds = CHARACTER_ANIMATION_PRESETS.map((p) => p.id);
+    expect(presetIds).toEqual(
+      expect.arrayContaining(['plough', 'dig', 'drive-tractor', 'drive-car']),
+    );
+    expect(getPoseForProp('plough')).toEqual({ pose: 'plough', tool: 'plough' });
+    expect(getPoseForProp('shovel')).toEqual({ pose: 'dig', tool: 'shovel' });
+    expect(getPoseForProp('pickaxe')).toEqual({ pose: 'dig', tool: 'pickaxe' });
+    expect(getPoseForProp('tractor')).toEqual({ pose: 'drive-tractor', tool: 'tractor' });
+    expect(getPoseForProp('car')).toEqual({ pose: 'drive-car', tool: 'car' });
+    expect(getPoseForProp('tree')).toBeNull();
   });
 
   it('detects newer GitHub APK releases for 1-click auto-update', () => {
