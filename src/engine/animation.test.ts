@@ -9,6 +9,7 @@ import {
 } from './animation';
 import { computeEnvelopeFromSamples, LIPSYNC_FPS, sampleMouthOpenness } from './lipsync';
 import { CHARACTER_ANIMATION_PRESETS } from '../components/AnimationsPanel';
+import { evaluateReleaseUpdate, parseReleaseVersionCode } from './updater';
 import {
   BACKGROUND_CATALOG,
   CC0_SPRITE_CATALOG,
@@ -160,5 +161,31 @@ describe('animation engine', () => {
     const sleep = CHARACTER_ANIMATION_PRESETS.find((p) => p.id === 'sleep');
     expect(sleep?.pose).toBe('sleep');
     expect(sleep?.animateTalk).toBe(false);
+  });
+
+  it('detects newer GitHub APK releases for 1-click auto-update', () => {
+    expect(parseReleaseVersionCode('v1.0.14', 'Version Code: 14')).toBe(14);
+    expect(parseReleaseVersionCode('v1.0.9', '')).toBe(9);
+
+    const check = evaluateReleaseUpdate(
+      {
+        tag_name: 'v1.0.14',
+        name: 'ToonCraft Studio v1.0.14',
+        body: 'Version Code: 14',
+        html_url: 'https://github.com/shriramnag/tooncraft-studio/releases/tag/v1.0.14',
+        assets: [
+          {
+            name: 'ToonCraftStudio-v1.0.14.apk',
+            browser_download_url: 'https://github.com/shriramnag/tooncraft-studio/releases/download/v1.0.14/ToonCraftStudio-v1.0.14.apk',
+            size: 6700000,
+          },
+        ],
+      },
+      { versionCode: 10, versionName: '1.0.10', isNativeAndroid: true },
+    );
+
+    expect(check.hasUpdate).toBe(true);
+    expect(check.remoteVersionCode).toBe(14);
+    expect(check.apkUrl).toContain('ToonCraftStudio-v1.0.14.apk');
   });
 });

@@ -784,6 +784,25 @@ body,
   display: inline-flex;
 }
 
+.update-btn {
+  position: relative;
+}
+
+.update-btn.has-update {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.update-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+}
+
 /* Desktop / Tablet landscape layout */
 @media (min-width: 900px) {
   .studio-shell {

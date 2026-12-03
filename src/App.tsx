@@ -9,6 +9,7 @@ import {
   Play,
   PlusSquare,
   Redo2,
+  RefreshCw,
   Repeat,
   Sliders,
   Sparkles,
@@ -39,6 +40,12 @@ import {
 import { playSynthSfx } from './engine/audio';
 import { createEmptyScene, createStarterProject, makeId } from './engine/library';
 import { loadStoredProject, saveStoredProject } from './engine/storage';
+import {
+  checkForGitHubUpdate,
+  getInstalledAppVersion,
+  GITHUB_REPO,
+  type UpdateCheckResult,
+} from './engine/updater';
 import { StageCanvas } from './components/StageCanvas';
 import { AssetDrawer } from './components/AssetDrawer';
 import { AnimationsPanel, type AnimationActionPreset } from './components/AnimationsPanel';
@@ -46,6 +53,7 @@ import { InspectorPanel } from './components/InspectorPanel';
 import { TimelinePanel } from './components/TimelinePanel';
 import { AudioPanel } from './components/AudioPanel';
 import { ExportModal } from './components/ExportModal';
+import { UpdateModal } from './components/UpdateModal';
 
 type ToolTab = 'add' | 'animate' | 'edit' | 'timeline' | 'audio';
 
@@ -66,6 +74,8 @@ export function App() {
   const [showGrid, setShowGrid] = useState(false);
   const [activeTab, setActiveTab] = useState<ToolTab>('add');
   const [showExport, setShowExport] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
+  const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -96,6 +106,28 @@ export function App() {
   useEffect(() => {
     saveStoredProject(project);
   }, [project]);
+
+  const runUpdateCheck = useCallback(async (openIfFound: boolean) => {
+    try {
+      const result = await checkForGitHubUpdate();
+      setUpdateInfo(result);
+      if (openIfFound && result.hasUpdate) {
+        const dismissedTag = window.sessionStorage.getItem('tooncraft:dismissed-update');
+        if (dismissedTag !== result.tagName) {
+          setShowUpdateModal(true);
+        }
+      }
+    } catch {
+      // Ignore silent background network failure on startup
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void runUpdateCheck(true);
+    }, 1400);
+    return () => window.clearTimeout(timer);
+  }, [runUpdateCheck]);
 
   const commitProject = useCallback(
     (updater: (prev: StudioProject) => StudioProject, pushUndo = true) => {
@@ -550,6 +582,37 @@ export function App() {
           </button>
           <button
             type="button"
+            className={`icon-btn update-btn ${updateInfo?.hasUpdate ? 'has-update' : ''}`}
+            title={updateInfo?.hasUpdate ? `Update available: ${updateInfo.tagName}` : 'Check for updates'}
+            onClick={async () => {
+              try {
+                const res = await checkForGitHubUpdate();
+                setUpdateInfo(res);
+              } catch {
+                if (!updateInfo) {
+                  const cur = await getInstalledAppVersion();
+                  setUpdateInfo({
+                    hasUpdate: false,
+                    currentVersionCode: cur.versionCode,
+                    currentVersionName: cur.versionName,
+                    remoteVersionCode: cur.versionCode,
+                    tagName: `v${cur.versionName}`,
+                    releaseName: 'Offline or check failed',
+                    notes: 'Please check your internet connection and tap Check Again.',
+                    apkUrl: null,
+                    apkSizeBytes: 0,
+                    releaseHtmlUrl: `https://github.com/${GITHUB_REPO}/releases`,
+                  });
+                }
+              }
+              setShowUpdateModal(true);
+            }}
+          >
+            <RefreshCw size={15} />
+            {updateInfo?.hasUpdate && <span className="update-dot" />}
+          </button>
+          <button
+            type="button"
             className="btn btn-primary small"
             onClick={() => {
               setIsPlaying(false);
@@ -809,6 +872,23 @@ export function App() {
           }}
           onResetProject={handleResetProject}
           onClose={() => setShowExport(false)}
+          onNotify={notify}
+        />
+      )}
+
+      {showUpdateModal && updateInfo && (
+        <UpdateModal
+          updateInfo={updateInfo}
+          onRefreshCheck={async () => {
+            const res = await checkForGitHubUpdate();
+            setUpdateInfo(res);
+          }}
+          onDismiss={() => {
+            if (updateInfo.hasUpdate) {
+              window.sessionStorage.setItem('tooncraft:dismissed-update', updateInfo.tagName);
+            }
+            setShowUpdateModal(false);
+          }}
           onNotify={notify}
         />
       )}

@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -40,17 +43,47 @@ jobs:
         run: pnpm test
 
       - name: Build web app and sync Capacitor Android
+        env:
+          VITE_APP_VERSION_CODE: ${{ github.run_number }}
+          VITE_APP_VERSION_NAME: 1.0.${{ github.run_number }}
         run: pnpm android:sync
 
-      - name: Build Debug APK
+      - name: Decode signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/tooncraft-release.jks"
+
+      - name: Build Signed Release APK
         working-directory: android
+        env:
+          TOONCRAFT_VERSION_CODE: ${{ github.run_number }}
+          TOONCRAFT_VERSION_NAME: 1.0.${{ github.run_number }}
+          TOONCRAFT_KEYSTORE_PATH: ${{ runner.temp }}/tooncraft-release.jks
+          TOONCRAFT_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          TOONCRAFT_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          TOONCRAFT_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Copy APK with clean versioned name
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "ToonCraftStudio-v1.0.${{ github.run_number }}.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: tooncraft-studio-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: tooncraft-studio-apk
+          path: ToonCraftStudio-v1.0.${{ github.run_number }}.apk
           if-no-files-found: error
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: ToonCraft Studio v1.0.${{ github.run_number }}
+          body: |
+            Automated build from commit `${{ github.sha }}`.
+            Version Code: ${{ github.run_number }}
+          files: ToonCraftStudio-v1.0.${{ github.run_number }}.apk
