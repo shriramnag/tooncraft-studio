@@ -7,7 +7,13 @@ import {
   resolveSceneAtGlobalTime,
   upsertKeyframe,
 } from './animation';
-import { computeEnvelopeFromSamples, LIPSYNC_FPS, sampleMouthOpenness } from './lipsync';
+import {
+  analyzeSamplesForLipSync,
+  computeEnvelopeFromSamples,
+  LIPSYNC_FPS,
+  sampleMouthOpenness,
+  sampleMouthState,
+} from './lipsync';
 import { CHARACTER_ANIMATION_PRESETS } from '../components/AnimationsPanel';
 import { evaluateReleaseUpdate, parseReleaseVersionCode } from './updater';
 import {
@@ -117,8 +123,12 @@ describe('animation engine', () => {
       pcm[i] = Math.sin((i / sampleRate) * 2 * Math.PI * 220) * 0.8;
     }
 
+    const analysis = analyzeSamplesForLipSync(pcm, sampleRate, LIPSYNC_FPS);
     const envelope = computeEnvelopeFromSamples(pcm, sampleRate, LIPSYNC_FPS);
     expect(envelope).toHaveLength(LIPSYNC_FPS);
+    expect(analysis.visemeEnvelope).toHaveLength(LIPSYNC_FPS);
+    expect(analysis.visemeEnvelope[2]).toBe('rest');
+    expect(analysis.visemeEnvelope[20]).not.toBe('rest');
     expect(envelope[2]).toBe(0);
     expect(envelope[20]).toBeGreaterThan(0.5);
 
@@ -133,11 +143,13 @@ describe('animation engine', () => {
         volume: 1,
         muted: false,
         mouthEnvelope: envelope,
+        visemeEnvelope: analysis.visemeEnvelope,
       },
     ];
 
     expect(sampleMouthOpenness(clips, 'scene-1', 0.1, 0, 'auto')).toBe(0);
     expect(sampleMouthOpenness(clips, 'scene-1', 0.7, 0, 'auto')).toBeGreaterThan(0.5);
+    expect(sampleMouthState(clips, 'scene-1', 0.7, 0, 'auto')?.viseme).not.toBe('rest');
     expect(sampleMouthOpenness(clips, 'scene-1', 0.7, 0, 'none')).toBeNull();
   });
 

@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Armchair,
   BedDouble,
+  Camera,
   Footprints,
   Hand,
   MessageCircle,
@@ -91,6 +92,7 @@ interface AnimationsPanelProps {
   isPlaying: boolean;
   onSelectLayer: (layerId: string) => void;
   onApplyCharacterAnimation: (layerId: string, preset: AnimationActionPreset) => void;
+  onOpenCamTracker: (layerId: string) => void;
   onTogglePlay: () => void;
 }
 
@@ -120,6 +122,7 @@ export const AnimationsPanel: React.FC<AnimationsPanelProps> = ({
   isPlaying,
   onSelectLayer,
   onApplyCharacterAnimation,
+  onOpenCamTracker,
   onTogglePlay,
 }) => {
   const characters = layers.filter((l): l is CharacterLayer => l.kind === 'character');
@@ -154,11 +157,20 @@ export const AnimationsPanel: React.FC<AnimationsPanelProps> = ({
             <Sparkles size={16} />
             <span>Target Character</span>
           </div>
-          {!isPlaying && (
-            <button type="button" className="btn btn-primary small" onClick={onTogglePlay}>
-              <Play size={13} /> Preview
+          <div className="chip-row">
+            <button
+              type="button"
+              className="btn btn-secondary small"
+              onClick={() => onOpenCamTracker(activeCharacter.id)}
+            >
+              <Camera size={13} /> AI Cam Track
             </button>
-          )}
+            {!isPlaying && (
+              <button type="button" className="btn btn-primary small" onClick={onTogglePlay}>
+                <Play size={13} /> Preview
+              </button>
+            )}
+          </div>
         </div>
         <div className="scene-strip">
           {characters.map((char) => (

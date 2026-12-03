@@ -9,10 +9,11 @@ import type {
   StickerLayer,
   StudioLayer,
   TextLayer,
+  VisemeShape,
   WeatherEffectId,
 } from '../types/studio';
 import { interpolateLayerTransform } from './animation';
-import { sampleMouthOpenness } from './lipsync';
+import { sampleMouthState, type MouthSample } from './lipsync';
 
 const imageCache = new Map<string, HTMLImageElement>();
 
@@ -805,12 +806,17 @@ function drawCharacter(
   layer: CharacterLayer,
   time: number,
   isPlaying: boolean,
-  lipSyncOpen: number | null,
+  lipSample: MouthSample | null,
 ) {
   if (layer.presetId === 'dog') {
-    drawDogCharacter(ctx, layer, time, isPlaying, lipSyncOpen);
+    drawDogCharacter(ctx, layer, time, isPlaying, lipSample ? lipSample.openness : null);
     return;
   }
+
+  const rig = layer.rigOffsets;
+  const leftRigRad = ((rig?.leftArmAngle ?? 0) * Math.PI) / 180;
+  const rightRigRad = ((rig?.rightArmAngle ?? 0) * Math.PI) / 180;
+  const headRigRad = ((rig?.headAngle ?? 0) * Math.PI) / 180;
 
   const isSit = layer.pose === 'sit';
   const isSleep = layer.pose === 'sleep';
@@ -929,7 +935,7 @@ function drawCharacter(
   // Left arm
   ctx.save();
   ctx.translate(-32, 4);
-  ctx.rotate(-0.35 - (layer.pose === 'walk' && isPlaying ? Math.sin(time * 8) * 0.45 : 0));
+  ctx.rotate(-0.35 - (layer.pose === 'walk' && isPlaying ? Math.sin(time * 8) * 0.45 : 0) + leftRigRad);
   ctx.fillStyle = layer.presetId === 'youth' ? skinTone : layer.primaryColor;
   drawRoundedRect(ctx, -8, 0, 16, 46, 8);
   ctx.fill();
@@ -992,7 +998,7 @@ function drawCharacter(
   // Right arm
   ctx.save();
   ctx.translate(32, 4);
-  ctx.rotate(waveAngle);
+  ctx.rotate(waveAngle + rightRigRad);
   ctx.fillStyle = layer.presetId === 'youth' ? skinTone : layer.primaryColor;
   drawRoundedRect(ctx, -8, 0, 16, 46, 8);
   ctx.fill();
@@ -1010,7 +1016,11 @@ function drawCharacter(
   ctx.stroke();
   ctx.restore();
 
-  // Head
+  // Head (with puppet/camera head tilt)
+  ctx.save();
+  ctx.translate(0, -14);
+  ctx.rotate(headRigRad);
+  ctx.translate(0, 14);
   if (layer.presetId === 'robo') {
     ctx.beginPath();
     ctx.moveTo(0, -82);
@@ -1077,6 +1087,7 @@ function drawCharacter(
         ctx.stroke();
       }
       ctx.restore();
+      ctx.restore();
       return;
     }
 
@@ -1141,10 +1152,10 @@ function drawCharacter(
     }
   }
 
-  // Eyes (with periodic natural blinking)
+  // Eyes (with periodic natural blinking or AI camera blink)
   const eyeY = layer.presetId === 'robo' ? -52 : -54;
   const eyeShiftX = isSide ? 8 : 0;
-  const blink = isPlaying && Math.sin(time * 1.9) > 0.96;
+  const blink = Boolean(rig?.blink) || (isPlaying && Math.sin(time * 1.9) > 0.96);
 
   if (layer.expression === 'cool' && !isSleep) {
     ctx.fillStyle = '#0f172a';
@@ -1176,15 +1187,17 @@ function drawCharacter(
     ctx.fill();
   }
 
-  // Mouth (Audio-amplitude Lip-Sync when available, else timer loop if talking)
+  // Mouth (Viseme Lip-Sync from Audio/Cam, else timer loop if talking)
   const mouthY = layer.presetId === 'robo' ? -24 : -30;
   const mouthX = isSide ? 8 : 0;
-  const openness =
-    lipSyncOpen !== null
-      ? lipSyncOpen
-      : layer.expression === 'talking' || (isPlaying && layer.animateTalk)
-        ? 0.25 + 0.55 * Math.abs(Math.sin(time * 11))
-        : 0;
+  const activeViseme: VisemeShape | null =
+    rig?.liveViseme && rig.liveViseme !== 'rest'
+      ? rig.liveViseme
+      : lipSample
+        ? lipSample.viseme
+        : layer.expression === 'talking' || (isPlaying && layer.animateTalk)
+          ? (['A', 'E', 'O', 'I', 'U'][Math.floor(time * 10) % 5] as VisemeShape)
+          : null;
 
   ctx.strokeStyle = layer.presetId === 'robo' ? '#38bdf8' : '#0f172a';
   ctx.lineWidth = 3.5;
@@ -1192,6 +1205,7 @@ function drawCharacter(
     ctx.beginPath();
     ctx.arc(mouthX, mouthY + 2, 5, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.restore();
     ctx.restore();
 
     ctx.save();
@@ -1213,19 +1227,38 @@ function drawCharacter(
     ctx.ellipse(mouthX, mouthY + 2, 8, 10, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-  } else if (openness >= 0.12) {
-    const mh = 3 + openness * 11;
-    const mw = openness > 0.55 ? 13 : 10;
-    ctx.fillStyle = '#7f1d1d';
-    ctx.beginPath();
-    ctx.ellipse(mouthX, mouthY, mw, mh, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    if (openness > 0.45) {
-      // Tongue hint
+  } else if (activeViseme && activeViseme !== 'rest') {
+    if (activeViseme === 'M') {
+      ctx.beginPath();
+      ctx.moveTo(mouthX - 13, mouthY + 2);
+      ctx.lineTo(mouthX + 13, mouthY + 2);
+      ctx.stroke();
+    } else if (activeViseme === 'O' || activeViseme === 'U') {
+      const r = activeViseme === 'O' ? 9 : 6;
+      ctx.fillStyle = '#7f1d1d';
+      ctx.beginPath();
+      ctx.arc(mouthX, mouthY + 1, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (activeViseme === 'E' || activeViseme === 'I') {
+      const mh = activeViseme === 'E' ? 7 : 5;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(mouthX, mouthY + 1, 14, mh, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // 'A' wide open
+      const openVal = lipSample ? Math.max(0.45, lipSample.openness) : 0.75;
+      const mh = 6 + openVal * 8;
+      ctx.fillStyle = '#7f1d1d';
+      ctx.beginPath();
+      ctx.ellipse(mouthX, mouthY + 1, 13, mh, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
       ctx.fillStyle = '#fb7185';
       ctx.beginPath();
-      ctx.ellipse(mouthX, mouthY + mh * 0.45, mw * 0.55, mh * 0.35, 0, 0, Math.PI * 2);
+      ctx.ellipse(mouthX, mouthY + mh * 0.45, 7, mh * 0.35, 0, 0, Math.PI * 2);
       ctx.fill();
     }
   } else {
@@ -1235,6 +1268,7 @@ function drawCharacter(
     ctx.stroke();
   }
 
+  ctx.restore();
   ctx.restore();
 }
 
@@ -1752,9 +1786,9 @@ export function renderSceneToCanvas(
 
     switch (layer.kind) {
       case 'character': {
-        const lipOpen =
+        const lipSample =
           layer.animateTalk && options.audioClips
-            ? sampleMouthOpenness(
+            ? sampleMouthState(
                 options.audioClips,
                 scene.id,
                 options.time,
@@ -1762,7 +1796,7 @@ export function renderSceneToCanvas(
                 layer.linkedAudioClipId,
               )
             : null;
-        drawCharacter(ctx, layer, options.time, options.isPlaying, lipOpen);
+        drawCharacter(ctx, layer, options.time, options.isPlaying, lipSample);
         break;
       }
       case 'prop':

@@ -393,8 +393,116 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 )
               }
             />
-            <span>Auto mouth animation during playback</span>
+            <span>Auto lip-sync &amp; mouth animation</span>
           </label>
+          <div className="section-between" style={{ marginTop: 4 }}>
+            <span className="section-title">Puppet Joints</span>
+            <button
+              type="button"
+              className="btn btn-secondary small"
+              onClick={() =>
+                onUpdateLayer((prev) =>
+                  prev.kind === 'character'
+                    ? {
+                        ...prev,
+                        rigOffsets: {
+                          headAngle: 0,
+                          leftArmAngle: 0,
+                          rightArmAngle: 0,
+                          blink: false,
+                          liveViseme: 'rest',
+                        },
+                      }
+                    : prev,
+                )
+              }
+            >
+              Reset Joints
+            </button>
+          </div>
+          <div className="slider-grid">
+            <label className="slider-field">
+              <span>Head Tilt ({layer.rigOffsets?.headAngle ?? 0}°)</span>
+              <input
+                type="range"
+                min="-35"
+                max="35"
+                step="1"
+                value={layer.rigOffsets?.headAngle ?? 0}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10);
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character'
+                      ? {
+                          ...prev,
+                          rigOffsets: {
+                            headAngle: val,
+                            leftArmAngle: prev.rigOffsets?.leftArmAngle ?? 0,
+                            rightArmAngle: prev.rigOffsets?.rightArmAngle ?? 0,
+                            blink: prev.rigOffsets?.blink,
+                            liveViseme: prev.rigOffsets?.liveViseme,
+                          },
+                        }
+                      : prev,
+                  );
+                }}
+              />
+            </label>
+            <label className="slider-field">
+              <span>Left Arm ({layer.rigOffsets?.leftArmAngle ?? 0}°)</span>
+              <input
+                type="range"
+                min="-135"
+                max="135"
+                step="1"
+                value={layer.rigOffsets?.leftArmAngle ?? 0}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10);
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character'
+                      ? {
+                          ...prev,
+                          rigOffsets: {
+                            headAngle: prev.rigOffsets?.headAngle ?? 0,
+                            leftArmAngle: val,
+                            rightArmAngle: prev.rigOffsets?.rightArmAngle ?? 0,
+                            blink: prev.rigOffsets?.blink,
+                            liveViseme: prev.rigOffsets?.liveViseme,
+                          },
+                        }
+                      : prev,
+                  );
+                }}
+              />
+            </label>
+            <label className="slider-field">
+              <span>Right Arm ({layer.rigOffsets?.rightArmAngle ?? 0}°)</span>
+              <input
+                type="range"
+                min="-135"
+                max="135"
+                step="1"
+                value={layer.rigOffsets?.rightArmAngle ?? 0}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10);
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character'
+                      ? {
+                          ...prev,
+                          rigOffsets: {
+                            headAngle: prev.rigOffsets?.headAngle ?? 0,
+                            leftArmAngle: prev.rigOffsets?.leftArmAngle ?? 0,
+                            rightArmAngle: val,
+                            blink: prev.rigOffsets?.blink,
+                            liveViseme: prev.rigOffsets?.liveViseme,
+                          },
+                        }
+                      : prev,
+                  );
+                }}
+              />
+            </label>
+          </div>
         </section>
       )}
 

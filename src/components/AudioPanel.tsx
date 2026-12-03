@@ -6,7 +6,7 @@ import {
   getAudioDurationFromDataUrl,
   previewAudioClip,
 } from '../engine/audio';
-import { extractLipSyncEnvelope } from '../engine/lipsync';
+import { extractLipSyncData } from '../engine/lipsync';
 import { makeId, SFX_CATALOG } from '../engine/library';
 
 interface AudioPanelProps {
@@ -75,7 +75,7 @@ export const AudioPanel: React.FC<AudioPanelProps> = ({
     try {
       const dataUrl = await blobToDataUrl(file);
       const duration = await getAudioDurationFromDataUrl(dataUrl);
-      const mouthEnvelope = await extractLipSyncEnvelope(dataUrl);
+      const { mouthEnvelope, visemeEnvelope } = await extractLipSyncData(dataUrl);
       onAddClip({
         id: makeId('aud'),
         name: file.name.replace(/\.[^.]+$/, ''),
@@ -87,10 +87,11 @@ export const AudioPanel: React.FC<AudioPanelProps> = ({
         muted: false,
         dataUrl,
         mouthEnvelope,
+        visemeEnvelope,
       });
       onNotify(
         mouthEnvelope.length > 0
-          ? `Imported "${file.name}" with auto lip-sync`
+          ? `Imported "${file.name}" with viseme lip-sync`
           : `Imported audio "${file.name}"`,
       );
     } catch {
@@ -121,7 +122,7 @@ export const AudioPanel: React.FC<AudioPanelProps> = ({
         const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
         const dataUrl = await blobToDataUrl(blob);
         const duration = await getAudioDurationFromDataUrl(dataUrl);
-        const mouthEnvelope = await extractLipSyncEnvelope(dataUrl);
+        const { mouthEnvelope, visemeEnvelope } = await extractLipSyncData(dataUrl);
         onAddClip({
           id: makeId('vo'),
           name: `Voiceover ${audioClips.length + 1}`,
@@ -133,10 +134,11 @@ export const AudioPanel: React.FC<AudioPanelProps> = ({
           muted: false,
           dataUrl,
           mouthEnvelope,
+          visemeEnvelope,
         });
         onNotify(
           mouthEnvelope.length > 0
-            ? `Saved voiceover (${duration.toFixed(1)}s) + auto lip-sync`
+            ? `Saved voiceover (${duration.toFixed(1)}s) + viseme lip-sync`
             : `Saved voiceover (${duration.toFixed(1)}s)`,
         );
       };

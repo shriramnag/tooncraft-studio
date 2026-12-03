@@ -19,6 +19,15 @@ export interface Keyframe extends LayerTransform {
 export type CharacterExpression = 'happy' | 'talking' | 'surprised' | 'cool';
 export type CharacterPose = 'idle' | 'wave' | 'walk' | 'jump' | 'sit' | 'sleep';
 export type CharacterAngle = 'front' | 'side' | 'back';
+export type VisemeShape = 'rest' | 'A' | 'E' | 'I' | 'O' | 'U' | 'M';
+
+export interface CharacterRigOffsets {
+  headAngle: number; // degrees (-45..45)
+  leftArmAngle: number; // degrees (-140..140)
+  rightArmAngle: number; // degrees (-140..140)
+  blink?: boolean;
+  liveViseme?: VisemeShape;
+}
 
 export type CharacterCategory = 'men' | 'women' | 'animals' | 'birds';
 
@@ -76,6 +85,7 @@ export interface CharacterLayer extends BaseLayer {
   angle?: CharacterAngle;
   animateTalk: boolean;
   linkedAudioClipId?: string | null;
+  rigOffsets?: CharacterRigOffsets;
 }
 
 export interface PropLayer extends BaseLayer {
@@ -174,6 +184,7 @@ export interface AudioClip {
   dataUrl?: string;
   sfxPreset?: SfxPresetId;
   mouthEnvelope?: number[]; // 30fps normalized 0..1 amplitude envelope for auto lip-sync
+  visemeEnvelope?: VisemeShape[]; // 30fps spectral viseme shapes (rest, A, E, I, O, U, M)
 }
 
 export interface StudioProject {

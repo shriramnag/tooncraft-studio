@@ -20,6 +20,8 @@ import {
 import type {
   AspectRatio,
   AudioClip,
+  CharacterLayer,
+  CharacterRigOffsets,
   EasingMode,
   LayerTransform,
   Scene,
@@ -54,6 +56,7 @@ import { TimelinePanel } from './components/TimelinePanel';
 import { AudioPanel } from './components/AudioPanel';
 import { ExportModal } from './components/ExportModal';
 import { UpdateModal } from './components/UpdateModal';
+import { CamTrackerModal } from './components/CamTrackerModal';
 
 type ToolTab = 'add' | 'animate' | 'edit' | 'timeline' | 'audio';
 
@@ -74,6 +77,7 @@ export function App() {
   const [showGrid, setShowGrid] = useState(false);
   const [activeTab, setActiveTab] = useState<ToolTab>('add');
   const [showExport, setShowExport] = useState(false);
+  const [camTrackerLayerId, setCamTrackerLayerId] = useState<string | null>(null);
   const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -510,6 +514,20 @@ export function App() {
     notify(`Applied "${preset.label}" to ${targetName}`);
   };
 
+  const handleUpdateCharacterRig = (layerId: string, rig: CharacterRigOffsets) => {
+    updateActiveScene(
+      (scene) => ({
+        ...scene,
+        layers: scene.layers.map((layer) =>
+          layer.id === layerId && layer.kind === 'character'
+            ? { ...layer, rigOffsets: rig }
+            : layer,
+        ),
+      }),
+      false,
+    );
+  };
+
   const handleResetProject = () => {
     const starter = createStarterProject();
     setProject(starter);
@@ -781,6 +799,10 @@ export function App() {
                 isPlaying={isPlaying}
                 onSelectLayer={(id) => setSelectedLayerId(id)}
                 onApplyCharacterAnimation={handleApplyCharacterAnimation}
+                onOpenCamTracker={(id) => {
+                  setIsPlaying(false);
+                  setCamTrackerLayerId(id);
+                }}
                 onTogglePlay={() => setIsPlaying((p) => !p)}
               />
             )}
@@ -892,6 +914,21 @@ export function App() {
           onNotify={notify}
         />
       )}
+
+      {camTrackerLayerId && (() => {
+        const target = activeScene.layers.find(
+          (l): l is CharacterLayer => l.id === camTrackerLayerId && l.kind === 'character',
+        );
+        if (!target) return null;
+        return (
+          <CamTrackerModal
+            character={target}
+            onUpdateRig={handleUpdateCharacterRig}
+            onClose={() => setCamTrackerLayerId(null)}
+            onNotify={notify}
+          />
+        );
+      })()}
 
       {toast && <div className="toast-banner">{toast}</div>}
     </div>
