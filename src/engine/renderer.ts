@@ -178,6 +178,109 @@ export function drawBackground(
   }
 
   switch (bg.presetId) {
+    case 'village-huts':
+    case 'village-courtyard': {
+      const path = `/assets/backgrounds/${bg.presetId}.jpg`;
+      const img = getCachedImage(path, onImageLoad);
+      if (img) {
+        const scale = Math.max(width / img.naturalWidth, height / img.naturalHeight);
+        const dw = img.naturalWidth * scale;
+        const dh = img.naturalHeight * scale;
+        ctx.drawImage(img, (width - dw) / 2, (height - dh) / 2, dw, dh);
+        return;
+      }
+      // Fallback gradient while local image decodes
+      const sky = ctx.createLinearGradient(0, 0, 0, height);
+      sky.addColorStop(0, '#38bdf8');
+      sky.addColorStop(0.55, '#86efac');
+      sky.addColorStop(1, '#d97706');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height);
+      return;
+    }
+    case 'village-well': {
+      const sky = ctx.createLinearGradient(0, 0, 0, height * 0.55);
+      sky.addColorStop(0, '#34d399');
+      sky.addColorStop(1, '#fef9c3');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height * 0.55);
+
+      ctx.fillStyle = '#65a30d';
+      ctx.fillRect(0, height * 0.5, width, height * 0.5);
+
+      // Winding village path
+      ctx.fillStyle = '#ca8a04';
+      ctx.beginPath();
+      ctx.moveTo(width * 0.35, height);
+      ctx.quadraticCurveTo(width * 0.45, height * 0.68, width * 0.72, height * 0.52);
+      ctx.lineTo(width * 0.85, height * 0.52);
+      ctx.quadraticCurveTo(width * 0.65, height * 0.72, width * 0.58, height);
+      ctx.closePath();
+      ctx.fill();
+
+      // Thatched mud huts
+      drawVillageHut(ctx, width * 0.04, height * 0.38, width * 0.19, height * 0.18);
+      drawVillageHut(ctx, width * 0.36, height * 0.37, width * 0.2, height * 0.17);
+      drawVillageHut(ctx, width * 0.6, height * 0.4, width * 0.14, height * 0.14);
+
+      // Big shade tree
+      const tx = width * 0.28;
+      const ty = height * 0.64;
+      ctx.fillStyle = '#78350f';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(tx - 24, ty);
+      ctx.quadraticCurveTo(tx - 16, ty - 90, tx - 38, ty - 170);
+      ctx.lineTo(tx + 38, ty - 170);
+      ctx.quadraticCurveTo(tx + 16, ty - 90, tx + 24, ty);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#15803d';
+      [
+        [0, -210, 130],
+        [-95, -180, 90],
+        [95, -180, 90],
+      ].forEach(([dx, dy, r]) => {
+        ctx.beginPath();
+        ctx.arc(tx + dx, ty + dy, r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Stone circular water well (Kua)
+      const wx = width * 0.2;
+      const wy = height * 0.78;
+      ctx.fillStyle = '#94a3b8';
+      ctx.strokeStyle = '#334155';
+      ctx.beginPath();
+      ctx.ellipse(wx, wy + 26, 95, 28, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(wx - 68, wy - 36, 136, 56);
+      ctx.strokeRect(wx - 68, wy - 36, 136, 56);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.ellipse(wx, wy - 36, 68, 20, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.ellipse(wx, wy - 36, 48, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Wooden pulley frame
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(wx - 58, wy - 36);
+      ctx.lineTo(wx - 58, wy - 102);
+      ctx.lineTo(wx + 58, wy - 102);
+      ctx.lineTo(wx + 58, wy - 36);
+      ctx.stroke();
+      break;
+    }
     case 'village-chaupal': {
       const sky = ctx.createLinearGradient(0, 0, 0, height * 0.6);
       sky.addColorStop(0, '#38bdf8');
@@ -578,9 +681,10 @@ function drawDogCharacter(
   const walkStep = layer.pose === 'walk' && isPlaying ? Math.sin(time * 10) * 12 : 0;
   const tailWag = isPlaying ? Math.sin(time * 14) * 0.45 : 0.2;
   const bob = layer.pose === 'jump' && isPlaying ? -Math.abs(Math.sin(time * 6)) * 16 : 0;
+  const isSleep = layer.pose === 'sleep';
 
   ctx.save();
-  ctx.translate(0, bob);
+  ctx.translate(0, bob + (isSleep ? 24 : 0));
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.strokeStyle = '#0f172a';
@@ -656,10 +760,27 @@ function drawDogCharacter(
   ctx.stroke();
 
   // Eye
-  ctx.fillStyle = '#0f172a';
-  ctx.beginPath();
-  ctx.arc(44, -22, 3.8, 0, Math.PI * 2);
-  ctx.fill();
+  if (isSleep) {
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(39, -21);
+    ctx.lineTo(49, -21);
+    ctx.stroke();
+
+    // Floating Zzz
+    const zFloat = isPlaying ? (time * 18) % 24 : 6;
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '800 18px system-ui, sans-serif';
+    ctx.fillText('Z', 56, -42 - zFloat * 0.4);
+    ctx.font = '800 14px system-ui, sans-serif';
+    ctx.fillText('z', 68, -56 - zFloat * 0.6);
+  } else {
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(44, -22, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // Barking/Lip-sync mouth
   const openAmt =
@@ -692,25 +813,35 @@ function drawCharacter(
   }
 
   const isSit = layer.pose === 'sit';
+  const isSleep = layer.pose === 'sleep';
   const isBack = layer.angle === 'back';
   const isSide = layer.angle === 'side';
-  const bob = isPlaying
-    ? layer.pose === 'jump'
-      ? -Math.abs(Math.sin(time * 5.5)) * 18
-      : layer.pose === 'walk'
-        ? Math.abs(Math.sin(time * 8)) * -8
-        : Math.sin(time * 3) * 3
-    : 0;
+  const bob = isSleep
+    ? isPlaying
+      ? Math.sin(time * 2) * 2
+      : 0
+    : isPlaying
+      ? layer.pose === 'jump'
+        ? -Math.abs(Math.sin(time * 5.5)) * 18
+        : layer.pose === 'walk'
+          ? Math.abs(Math.sin(time * 8)) * -8
+          : Math.sin(time * 3) * 3
+      : 0;
   const waveAngle =
     layer.pose === 'wave'
       ? -0.9 + (isPlaying ? Math.sin(time * 8) * 0.38 : 0.15)
       : layer.pose === 'walk' && isPlaying
         ? Math.sin(time * 8) * 0.45
-        : 0.25;
+        : isSleep
+          ? 0.12
+          : 0.25;
   const legSwing = layer.pose === 'walk' && isPlaying ? Math.sin(time * 8) * 14 : 0;
 
   ctx.save();
-  ctx.translate(0, bob + (isSit ? 18 : 0));
+  ctx.translate(0, bob + (isSit ? 18 : isSleep ? 42 : 0));
+  if (isSleep) {
+    ctx.rotate(-Math.PI / 2.2);
+  }
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.strokeStyle = '#0f172a';
@@ -722,7 +853,7 @@ function drawCharacter(
   ctx.ellipse(0, (isSit ? 86 : 108) - bob * 0.5, 42, 10, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Legs / Dhoti / Skirt
+  // Legs / Dhoti / Saree
   if (layer.presetId === 'kisan') {
     // Traditional Dhoti
     ctx.fillStyle = '#f8fafc';
@@ -735,6 +866,19 @@ function drawCharacter(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+  } else if (layer.presetId === 'sita' || layer.presetId === 'dadi') {
+    // Traditional Saree skirt
+    ctx.fillStyle = layer.primaryColor;
+    ctx.beginPath();
+    ctx.moveTo(-32, 42);
+    ctx.lineTo(-34 - legSwing * 0.35, 98);
+    ctx.lineTo(34 + legSwing * 0.35, 98);
+    ctx.lineTo(32, 42);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = layer.secondaryColor;
+    ctx.fillRect(-33, 86, 66, 11);
   } else if (isSit) {
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 10;
@@ -747,26 +891,26 @@ function drawCharacter(
     ctx.lineTo(32, 86);
     ctx.stroke();
   } else {
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 10;
+    ctx.strokeStyle = layer.presetId === 'youth' ? layer.secondaryColor : '#0f172a';
+    ctx.lineWidth = 12;
     ctx.beginPath();
-    ctx.moveTo(-16, 56);
-    ctx.lineTo(-20 - legSwing, 98);
-    ctx.moveTo(16, 56);
-    ctx.lineTo(20 + legSwing, 98);
+    ctx.moveTo(-15, 56);
+    ctx.lineTo(-19 - legSwing, 98);
+    ctx.moveTo(15, 56);
+    ctx.lineTo(19 + legSwing, 98);
     ctx.stroke();
   }
 
   // Shoes/feet
   if (!isSit) {
-    ctx.fillStyle = layer.secondaryColor;
+    ctx.fillStyle = layer.presetId === 'youth' ? '#92400e' : layer.secondaryColor;
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.ellipse(-20 - legSwing * 0.7, 102, 13, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(-19 - legSwing * 0.7, 102, 13, 7, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.beginPath();
-    ctx.ellipse(20 + legSwing * 0.7, 102, 13, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(19 + legSwing * 0.7, 102, 13, 7, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   }
@@ -774,20 +918,29 @@ function drawCharacter(
   const skinTone =
     layer.presetId === 'kisan'
       ? '#c27c4e'
-      : layer.presetId === 'meera'
+      : layer.presetId === 'meera' || layer.presetId === 'youth' || layer.presetId === 'sita'
         ? '#f5cba7'
-        : layer.presetId === 'cat'
-          ? layer.secondaryColor
-          : '#fde68a';
+        : layer.presetId === 'dadi'
+          ? '#f1c29b'
+          : layer.presetId === 'cat'
+            ? layer.secondaryColor
+            : '#fde68a';
 
   // Left arm
   ctx.save();
   ctx.translate(-32, 4);
   ctx.rotate(-0.35 - (layer.pose === 'walk' && isPlaying ? Math.sin(time * 8) * 0.45 : 0));
-  ctx.fillStyle = layer.primaryColor;
-  drawRoundedRect(ctx, -9, 0, 18, 46, 9);
+  ctx.fillStyle = layer.presetId === 'youth' ? skinTone : layer.primaryColor;
+  drawRoundedRect(ctx, -8, 0, 16, 46, 8);
   ctx.fill();
   ctx.stroke();
+  if (layer.presetId === 'youth') {
+    // Polo short sleeve
+    ctx.fillStyle = layer.primaryColor;
+    drawRoundedRect(ctx, -9, 0, 18, 18, 6);
+    ctx.fill();
+    ctx.stroke();
+  }
   ctx.fillStyle = skinTone;
   ctx.beginPath();
   ctx.arc(0, 48, 8, 0, Math.PI * 2);
@@ -807,6 +960,27 @@ function drawCharacter(
     drawRoundedRect(ctx, -35, 42, 70, 14, 5);
     ctx.fill();
     ctx.stroke();
+  } else if (layer.presetId === 'youth' && !isBack) {
+    // Polo collar
+    ctx.fillStyle = '#16a34a';
+    ctx.beginPath();
+    ctx.moveTo(-14, -8);
+    ctx.lineTo(0, 8);
+    ctx.lineTo(14, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if ((layer.presetId === 'sita' || layer.presetId === 'dadi') && !isBack) {
+    // Saree pallu diagonal drape
+    ctx.fillStyle = layer.secondaryColor;
+    ctx.beginPath();
+    ctx.moveTo(-30, -6);
+    ctx.lineTo(28, 56);
+    ctx.lineTo(8, 58);
+    ctx.lineTo(-32, 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
   } else if (!isBack) {
     ctx.fillStyle = layer.secondaryColor;
     ctx.beginPath();
@@ -819,10 +993,16 @@ function drawCharacter(
   ctx.save();
   ctx.translate(32, 4);
   ctx.rotate(waveAngle);
-  ctx.fillStyle = layer.primaryColor;
-  drawRoundedRect(ctx, -9, 0, 18, 46, 9);
+  ctx.fillStyle = layer.presetId === 'youth' ? skinTone : layer.primaryColor;
+  drawRoundedRect(ctx, -8, 0, 16, 46, 8);
   ctx.fill();
   ctx.stroke();
+  if (layer.presetId === 'youth') {
+    ctx.fillStyle = layer.primaryColor;
+    drawRoundedRect(ctx, -9, 0, 18, 18, 6);
+    ctx.fill();
+    ctx.stroke();
+  }
   ctx.fillStyle = skinTone;
   ctx.beginPath();
   ctx.arc(0, 48, 8, 0, Math.PI * 2);
@@ -909,12 +1089,28 @@ function drawCharacter(
       drawRoundedRect(ctx, -43, -78, 86, 16, 8);
       ctx.fill();
       ctx.stroke();
-    } else if (layer.presetId === 'meera') {
-      ctx.fillStyle = '#1e293b';
+    } else if (layer.presetId === 'youth') {
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(-42, -56);
+      ctx.quadraticCurveTo(-18, -98, 16, -94);
+      ctx.quadraticCurveTo(40, -86, 42, -56);
+      ctx.quadraticCurveTo(8, -72, -42, -56);
+      ctx.fill();
+      ctx.stroke();
+    } else if (layer.presetId === 'meera' || layer.presetId === 'sita' || layer.presetId === 'dadi') {
+      ctx.fillStyle = layer.presetId === 'dadi' ? '#cbd5e1' : '#1e293b';
       ctx.beginPath();
       ctx.arc(0, -56, 43, Math.PI, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      // Hair bun on side/back for Sita & Dadi
+      if (layer.presetId === 'sita' || layer.presetId === 'dadi') {
+        ctx.beginPath();
+        ctx.arc(-36, -66, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
       // Bindi
       ctx.fillStyle = '#dc2626';
       ctx.beginPath();
@@ -950,13 +1146,13 @@ function drawCharacter(
   const eyeShiftX = isSide ? 8 : 0;
   const blink = isPlaying && Math.sin(time * 1.9) > 0.96;
 
-  if (layer.expression === 'cool') {
+  if (layer.expression === 'cool' && !isSleep) {
     ctx.fillStyle = '#0f172a';
     drawRoundedRect(ctx, -28 + eyeShiftX, eyeY - 7, 24, 14, 4);
     ctx.fill();
     drawRoundedRect(ctx, 4 + eyeShiftX, eyeY - 7, 24, 14, 4);
     ctx.fill();
-  } else if (blink) {
+  } else if (blink || isSleep) {
     ctx.strokeStyle = layer.presetId === 'robo' ? '#38bdf8' : '#0f172a';
     ctx.lineWidth = 3.5;
     ctx.beginPath();
@@ -992,7 +1188,26 @@ function drawCharacter(
 
   ctx.strokeStyle = layer.presetId === 'robo' ? '#38bdf8' : '#0f172a';
   ctx.lineWidth = 3.5;
-  if (layer.expression === 'surprised') {
+  if (isSleep) {
+    ctx.beginPath();
+    ctx.arc(mouthX, mouthY + 2, 5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    const zRise = isPlaying ? (time * 22) % 28 : 8;
+    ctx.fillStyle = '#38bdf8';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 3;
+    ctx.font = '900 26px system-ui, sans-serif';
+    ctx.strokeText('Z', -44, -22 - zRise * 0.5);
+    ctx.fillText('Z', -44, -22 - zRise * 0.5);
+    ctx.font = '900 20px system-ui, sans-serif';
+    ctx.strokeText('z', -22, -44 - zRise * 0.8);
+    ctx.fillText('z', -22, -44 - zRise * 0.8);
+    ctx.restore();
+    return;
+  } else if (layer.expression === 'surprised') {
     ctx.fillStyle = '#991b1b';
     ctx.beginPath();
     ctx.ellipse(mouthX, mouthY + 2, 8, 10, 0, 0, Math.PI * 2);
@@ -1123,12 +1338,20 @@ function drawProp(
       });
       break;
     }
+    case 'sparrow':
+    case 'crow':
     case 'bird': {
       const flap = isPlaying ? Math.sin(time * 12) * 24 : -10;
       const hover = isPlaying ? Math.sin(time * 5) * 6 : 0;
       ctx.translate(0, hover);
+      const bodyColor =
+        layer.presetId === 'crow'
+          ? '#1e293b'
+          : layer.presetId === 'sparrow'
+            ? '#b45309'
+            : layer.tintColor;
       // Wing back
-      ctx.fillStyle = layer.tintColor;
+      ctx.fillStyle = layer.presetId === 'sparrow' ? '#fde68a' : bodyColor;
       ctx.beginPath();
       ctx.moveTo(-6, -4);
       ctx.quadraticCurveTo(-24, -38 + flap, 12, -10);
@@ -1136,12 +1359,20 @@ function drawProp(
       ctx.fill();
       ctx.stroke();
       // Body
+      ctx.fillStyle = bodyColor;
       ctx.beginPath();
       ctx.ellipse(0, 6, 32, 16, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      // Belly patch for sparrow
+      if (layer.presetId === 'sparrow') {
+        ctx.fillStyle = '#fef3c7';
+        ctx.beginPath();
+        ctx.ellipse(4, 11, 20, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
       // Beak
-      ctx.fillStyle = '#facc15';
+      ctx.fillStyle = layer.presetId === 'crow' ? '#475569' : '#facc15';
       ctx.beginPath();
       ctx.moveTo(28, 2);
       ctx.lineTo(48, 8);
@@ -1150,7 +1381,7 @@ function drawProp(
       ctx.fill();
       ctx.stroke();
       // Eye
-      ctx.fillStyle = '#0f172a';
+      ctx.fillStyle = layer.presetId === 'crow' ? '#ffffff' : '#0f172a';
       ctx.beginPath();
       ctx.arc(18, 2, 3.5, 0, Math.PI * 2);
       ctx.fill();
@@ -1434,10 +1665,20 @@ function drawTextLayer(ctx: CanvasRenderingContext2D, layer: TextLayer) {
 function drawImageLayer(
   ctx: CanvasRenderingContext2D,
   layer: ImageLayer,
+  time: number,
+  isPlaying: boolean,
   onImageLoad?: () => void,
 ) {
   const bounds = getLayerLocalBounds(ctx, layer);
   const img = getCachedImage(layer.src, onImageLoad);
+  const offsetY =
+    isPlaying && layer.spriteMotion === 'bounce'
+      ? -Math.abs(Math.sin(time * 7)) * 10
+      : isPlaying && layer.spriteMotion === 'float'
+        ? Math.sin(time * 4) * 10
+        : 0;
+  ctx.save();
+  ctx.translate(0, offsetY);
   if (img) {
     ctx.drawImage(img, -bounds.width / 2, -bounds.height / 2, bounds.width, bounds.height);
   } else {
@@ -1450,6 +1691,7 @@ function drawImageLayer(
     ctx.textBaseline = 'middle';
     ctx.fillText('Loading image...', 0, 0);
   }
+  ctx.restore();
 }
 
 export interface RenderOptions {
@@ -1533,7 +1775,7 @@ export function renderSceneToCanvas(
         drawTextLayer(ctx, layer);
         break;
       case 'image':
-        drawImageLayer(ctx, layer, options.onAssetLoad);
+        drawImageLayer(ctx, layer, options.time, options.isPlaying, options.onAssetLoad);
         break;
     }
 

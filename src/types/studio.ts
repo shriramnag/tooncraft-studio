@@ -17,10 +17,22 @@ export interface Keyframe extends LayerTransform {
 }
 
 export type CharacterExpression = 'happy' | 'talking' | 'surprised' | 'cool';
-export type CharacterPose = 'idle' | 'wave' | 'walk' | 'jump' | 'sit';
+export type CharacterPose = 'idle' | 'wave' | 'walk' | 'jump' | 'sit' | 'sleep';
 export type CharacterAngle = 'front' | 'side' | 'back';
 
-export type CharacterPresetId = 'robo' | 'hero' | 'cat' | 'sage' | 'kisan' | 'meera' | 'dog';
+export type CharacterCategory = 'men' | 'women' | 'animals' | 'birds';
+
+export type CharacterPresetId =
+  | 'robo'
+  | 'hero'
+  | 'cat'
+  | 'sage'
+  | 'kisan'
+  | 'youth'
+  | 'meera'
+  | 'sita'
+  | 'dadi'
+  | 'dog';
 export type PropPresetId =
   | 'tree'
   | 'palm-tree'
@@ -31,6 +43,8 @@ export type PropPresetId =
   | 'bicycle'
   | 'auto'
   | 'bird'
+  | 'sparrow'
+  | 'crow'
   | 'campfire'
   | 'mic'
   | 'book'
@@ -89,11 +103,15 @@ export interface TextLayer extends BaseLayer {
   tailDirection: TailDirection;
 }
 
+export type SpriteMotion = 'none' | 'bounce' | 'float';
+
 export interface ImageLayer extends BaseLayer {
   kind: 'image';
   src: string;
   naturalWidth: number;
   naturalHeight: number;
+  spriteMotion?: SpriteMotion;
+  categoryHint?: CharacterCategory | 'prop';
 }
 
 export type StudioLayer =
@@ -104,6 +122,9 @@ export type StudioLayer =
   | ImageLayer;
 
 export type BackgroundPresetId =
+  | 'village-huts'
+  | 'village-courtyard'
+  | 'village-well'
   | 'village-chaupal'
   | 'city-street'
   | 'jungle-river'

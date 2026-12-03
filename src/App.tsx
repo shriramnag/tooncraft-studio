@@ -11,6 +11,7 @@ import {
   Redo2,
   Repeat,
   Sliders,
+  Sparkles,
   Undo2,
   ZoomIn,
   ZoomOut,
@@ -40,12 +41,13 @@ import { createEmptyScene, createStarterProject, makeId } from './engine/library
 import { loadStoredProject, saveStoredProject } from './engine/storage';
 import { StageCanvas } from './components/StageCanvas';
 import { AssetDrawer } from './components/AssetDrawer';
+import { AnimationsPanel, type AnimationActionPreset } from './components/AnimationsPanel';
 import { InspectorPanel } from './components/InspectorPanel';
 import { TimelinePanel } from './components/TimelinePanel';
 import { AudioPanel } from './components/AudioPanel';
 import { ExportModal } from './components/ExportModal';
 
-type ToolTab = 'add' | 'edit' | 'timeline' | 'audio';
+type ToolTab = 'add' | 'animate' | 'edit' | 'timeline' | 'audio';
 
 export function App() {
   const [project, setProject] = useState<StudioProject>(() => loadStoredProject());
@@ -455,6 +457,27 @@ export function App() {
     notify('Removed audio clip');
   };
 
+  const handleApplyCharacterAnimation = (
+    layerId: string,
+    preset: AnimationActionPreset,
+  ) => {
+    let targetName = 'Character';
+    updateActiveScene((scene) => ({
+      ...scene,
+      layers: scene.layers.map((layer) => {
+        if (layer.id !== layerId || layer.kind !== 'character') return layer;
+        targetName = layer.name;
+        return {
+          ...layer,
+          pose: preset.pose,
+          expression: preset.expression,
+          animateTalk: preset.animateTalk,
+        };
+      }),
+    }));
+    notify(`Applied "${preset.label}" to ${targetName}`);
+  };
+
   const handleResetProject = () => {
     const starter = createStarterProject();
     setProject(starter);
@@ -643,28 +666,35 @@ export function App() {
               className={`dock-tab ${activeTab === 'add' ? 'active' : ''}`}
               onClick={() => setActiveTab('add')}
             >
-              <PlusSquare size={16} /> <span>Add</span>
+              <PlusSquare size={15} /> <span>Add</span>
+            </button>
+            <button
+              type="button"
+              className={`dock-tab ${activeTab === 'animate' ? 'active' : ''}`}
+              onClick={() => setActiveTab('animate')}
+            >
+              <Sparkles size={15} /> <span>Animate</span>
             </button>
             <button
               type="button"
               className={`dock-tab ${activeTab === 'edit' ? 'active' : ''}`}
               onClick={() => setActiveTab('edit')}
             >
-              <Sliders size={16} /> <span>Edit</span>
+              <Sliders size={15} /> <span>Edit</span>
             </button>
             <button
               type="button"
               className={`dock-tab ${activeTab === 'timeline' ? 'active' : ''}`}
               onClick={() => setActiveTab('timeline')}
             >
-              <Film size={16} /> <span>Timeline</span>
+              <Film size={15} /> <span>Timeline</span>
             </button>
             <button
               type="button"
               className={`dock-tab ${activeTab === 'audio' ? 'active' : ''}`}
               onClick={() => setActiveTab('audio')}
             >
-              <Music size={16} /> <span>Audio</span>
+              <Music size={15} /> <span>Audio</span>
             </button>
           </nav>
 
@@ -678,6 +708,17 @@ export function App() {
                 onChangeBackground={handleChangeBackground}
                 onChangeWeather={handleChangeWeather}
                 onNotify={notify}
+              />
+            )}
+
+            {activeTab === 'animate' && (
+              <AnimationsPanel
+                layers={activeScene.layers}
+                selectedLayerId={selectedLayerId}
+                isPlaying={isPlaying}
+                onSelectLayer={(id) => setSelectedLayerId(id)}
+                onApplyCharacterAnimation={handleApplyCharacterAnimation}
+                onTogglePlay={() => setIsPlaying((p) => !p)}
               />
             )}
 

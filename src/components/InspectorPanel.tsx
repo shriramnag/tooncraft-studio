@@ -20,6 +20,7 @@ import type {
   EasingMode,
   LayerTransform,
   SceneCamera,
+  SpriteMotion,
   StudioLayer,
   TailDirection,
 } from '../types/studio';
@@ -316,6 +317,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <option value="walk">Walk Cycle</option>
                 <option value="jump">Jump Bounce</option>
                 <option value="sit">Sit Pose</option>
+                <option value="sleep">Sleeping</option>
               </select>
             </label>
             <label className="select-field">
@@ -412,6 +414,31 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 )
               }
             />
+          </label>
+        </section>
+      )}
+
+      {layer.kind === 'image' && (
+        <section className="tool-section">
+          <div className="section-title">
+            <span>PNG Sprite Animation</span>
+          </div>
+          <label className="select-field">
+            <span>Playback Motion</span>
+            <select
+              value={layer.spriteMotion ?? 'none'}
+              onChange={(e) =>
+                onUpdateLayer((prev) =>
+                  prev.kind === 'image'
+                    ? { ...prev, spriteMotion: e.target.value as SpriteMotion }
+                    : prev,
+                )
+              }
+            >
+              <option value="none">Static (Keyframes Only)</option>
+              <option value="bounce">Walk / Idle Bounce</option>
+              <option value="float">Flying / Floating Hover</option>
+            </select>
           </label>
         </section>
       )}

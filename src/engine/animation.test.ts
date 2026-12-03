@@ -8,8 +8,10 @@ import {
   upsertKeyframe,
 } from './animation';
 import { computeEnvelopeFromSamples, LIPSYNC_FPS, sampleMouthOpenness } from './lipsync';
+import { CHARACTER_ANIMATION_PRESETS } from '../components/AnimationsPanel';
 import {
   BACKGROUND_CATALOG,
+  CC0_SPRITE_CATALOG,
   CHARACTER_CATALOG,
   createEmptyScene,
   createStarterProject,
@@ -138,12 +140,25 @@ describe('animation engine', () => {
     expect(sampleMouthOpenness(clips, 'scene-1', 0.7, 0, 'none')).toBeNull();
   });
 
-  it('includes village, city, and animated character/prop catalogs', () => {
-    expect(CHARACTER_CATALOG.some((c) => c.id === 'kisan')).toBe(true);
-    expect(CHARACTER_CATALOG.some((c) => c.id === 'dog')).toBe(true);
-    expect(PROP_CATALOG.some((p) => p.id === 'bicycle')).toBe(true);
-    expect(PROP_CATALOG.some((p) => p.id === 'auto')).toBe(true);
-    expect(BACKGROUND_CATALOG.some((b) => b.id === 'village-chaupal')).toBe(true);
-    expect(BACKGROUND_CATALOG.some((b) => b.id === 'city-street')).toBe(true);
+  it('includes categorized men, women, animals, birds, CC0 sprites, and village backgrounds', () => {
+    expect(CHARACTER_CATALOG.some((c) => c.category === 'men' && c.id === 'youth')).toBe(true);
+    expect(CHARACTER_CATALOG.some((c) => c.category === 'women' && c.id === 'sita')).toBe(true);
+    expect(CHARACTER_CATALOG.some((c) => c.category === 'animals' && c.id === 'dog')).toBe(true);
+    expect(PROP_CATALOG.some((p) => p.category === 'birds' && p.id === 'sparrow')).toBe(true);
+    expect(PROP_CATALOG.some((p) => p.category === 'birds' && p.id === 'crow')).toBe(true);
+    expect(CC0_SPRITE_CATALOG.some((s) => s.category === 'animals')).toBe(true);
+    expect(CC0_SPRITE_CATALOG.some((s) => s.category === 'birds')).toBe(true);
+    expect(CC0_SPRITE_CATALOG.some((s) => s.category === 'women')).toBe(true);
+    expect(BACKGROUND_CATALOG.some((b) => b.id === 'village-huts')).toBe(true);
+    expect(BACKGROUND_CATALOG.some((b) => b.id === 'village-courtyard')).toBe(true);
+    expect(BACKGROUND_CATALOG.some((b) => b.id === 'village-well')).toBe(true);
+  });
+
+  it('provides 1-click animation presets including walking, talking, waving, jumping, and sleeping', () => {
+    const ids = CHARACTER_ANIMATION_PRESETS.map((p) => p.id);
+    expect(ids).toEqual(expect.arrayContaining(['walk', 'talk', 'wave', 'jump', 'sleep', 'sit', 'idle']));
+    const sleep = CHARACTER_ANIMATION_PRESETS.find((p) => p.id === 'sleep');
+    expect(sleep?.pose).toBe('sleep');
+    expect(sleep?.animateTalk).toBe(false);
   });
 });

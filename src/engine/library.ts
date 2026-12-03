@@ -1,5 +1,6 @@
 import type {
   BackgroundPresetId,
+  CharacterCategory,
   CharacterLayer,
   CharacterPresetId,
   ImageLayer,
@@ -7,6 +8,7 @@ import type {
   PropPresetId,
   Scene,
   SfxPresetId,
+  SpriteMotion,
   StickerLayer,
   StickerPresetId,
   StudioProject,
@@ -23,6 +25,7 @@ export function makeId(prefix = 'id'): string {
 export interface CharacterCatalogItem {
   id: CharacterPresetId;
   name: string;
+  category: CharacterCategory;
   primaryColor: string;
   secondaryColor: string;
   tagline: string;
@@ -30,74 +33,259 @@ export interface CharacterCatalogItem {
 
 export const CHARACTER_CATALOG: CharacterCatalogItem[] = [
   {
+    id: 'youth',
+    name: 'Rohan',
+    category: 'men',
+    primaryColor: '#4ade80',
+    secondaryColor: '#334155',
+    tagline: 'Young man (Front/Back/Sit)',
+  },
+  {
     id: 'kisan',
     name: 'Ramu Kaka',
+    category: 'men',
     primaryColor: '#7c2d12',
     secondaryColor: '#dc2626',
     tagline: 'Village elder',
   },
   {
-    id: 'meera',
-    name: 'Meera',
-    primaryColor: '#ec4899',
-    secondaryColor: '#facc15',
-    tagline: 'Village storyteller',
-  },
-  {
-    id: 'dog',
-    name: 'Sheru Dog',
-    primaryColor: '#f8fafc',
-    secondaryColor: '#cbd5e1',
-    tagline: 'Animated puppy',
-  },
-  {
     id: 'hero',
     name: 'Aarav',
+    category: 'men',
     primaryColor: '#3b82f6',
     secondaryColor: '#f59e0b',
-    tagline: 'Cheerful creator',
+    tagline: 'Cheerful boy',
+  },
+  {
+    id: 'sage',
+    name: 'GuruJi',
+    category: 'men',
+    primaryColor: '#10b981',
+    secondaryColor: '#fbbf24',
+    tagline: 'Wise storyteller',
   },
   {
     id: 'robo',
     name: 'BitBot',
+    category: 'men',
     primaryColor: '#06b6d4',
     secondaryColor: '#6366f1',
     tagline: 'Friendly bot',
   },
   {
+    id: 'meera',
+    name: 'Meera',
+    category: 'women',
+    primaryColor: '#ec4899',
+    secondaryColor: '#facc15',
+    tagline: 'Village girl',
+  },
+  {
+    id: 'sita',
+    name: 'Sita Didi',
+    category: 'women',
+    primaryColor: '#ef4444',
+    secondaryColor: '#fbbf24',
+    tagline: 'Traditional saree',
+  },
+  {
+    id: 'dadi',
+    name: 'Dadi Maa',
+    category: 'women',
+    primaryColor: '#8b5cf6',
+    secondaryColor: '#fef3c7',
+    tagline: 'Storyteller grandma',
+  },
+  {
+    id: 'dog',
+    name: 'Sheru Dog',
+    category: 'animals',
+    primaryColor: '#f8fafc',
+    secondaryColor: '#cbd5e1',
+    tagline: 'Animated puppy',
+  },
+  {
     id: 'cat',
     name: 'Mimi Cat',
+    category: 'animals',
     primaryColor: '#f97316',
     secondaryColor: '#fef3c7',
     tagline: 'Playful kitty',
   },
+];
+
+export interface Cc0SpriteCatalogItem {
+  id: string;
+  name: string;
+  category: CharacterCategory;
+  src: string;
+  motion: SpriteMotion;
+  tagline: string;
+}
+
+export const CC0_SPRITE_CATALOG: Cc0SpriteCatalogItem[] = [
+  // CC0 Men & Women (Kenney Toon Characters Pack 1)
   {
-    id: 'sage',
-    name: 'GuruJi',
-    primaryColor: '#10b981',
-    secondaryColor: '#fbbf24',
-    tagline: 'Wise storyteller',
+    id: 'cc0-male-person',
+    name: 'CC0 Man',
+    category: 'men',
+    src: '/assets/cc0/characters/male_person_idle.png',
+    motion: 'bounce',
+    tagline: 'Kenney CC0 PNG',
+  },
+  {
+    id: 'cc0-male-adv',
+    name: 'CC0 Explorer',
+    category: 'men',
+    src: '/assets/cc0/characters/male_adventurer_idle.png',
+    motion: 'bounce',
+    tagline: 'Kenney CC0 PNG',
+  },
+  {
+    id: 'cc0-robot',
+    name: 'CC0 Robo',
+    category: 'men',
+    src: '/assets/cc0/characters/robot_idle.png',
+    motion: 'bounce',
+    tagline: 'Kenney CC0 PNG',
+  },
+  {
+    id: 'cc0-female-person',
+    name: 'CC0 Woman',
+    category: 'women',
+    src: '/assets/cc0/characters/female_person_idle.png',
+    motion: 'bounce',
+    tagline: 'Kenney CC0 PNG',
+  },
+  {
+    id: 'cc0-female-talk',
+    name: 'CC0 Speaker',
+    category: 'women',
+    src: '/assets/cc0/characters/female_person_talk.png',
+    motion: 'bounce',
+    tagline: 'Kenney CC0 PNG',
+  },
+  {
+    id: 'cc0-female-adv',
+    name: 'CC0 Heroine',
+    category: 'women',
+    src: '/assets/cc0/characters/female_adventurer_idle.png',
+    motion: 'bounce',
+    tagline: 'Kenney CC0 PNG',
+  },
+  // CC0 Animals (Kenney Animal Pack Redux)
+  {
+    id: 'cc0-cow',
+    name: 'Gauri Cow',
+    category: 'animals',
+    src: '/assets/cc0/animals/cow.png',
+    motion: 'bounce',
+    tagline: 'CC0 Animal PNG',
+  },
+  {
+    id: 'cc0-goat',
+    name: 'Bholu Goat',
+    category: 'animals',
+    src: '/assets/cc0/animals/goat.png',
+    motion: 'bounce',
+    tagline: 'CC0 Animal PNG',
+  },
+  {
+    id: 'cc0-dog',
+    name: 'Moti Dog',
+    category: 'animals',
+    src: '/assets/cc0/animals/dog.png',
+    motion: 'bounce',
+    tagline: 'CC0 Animal PNG',
+  },
+  {
+    id: 'cc0-horse',
+    name: 'Chetak Horse',
+    category: 'animals',
+    src: '/assets/cc0/animals/horse.png',
+    motion: 'bounce',
+    tagline: 'CC0 Animal PNG',
+  },
+  {
+    id: 'cc0-elephant',
+    name: 'Gajraj Elephant',
+    category: 'animals',
+    src: '/assets/cc0/animals/elephant.png',
+    motion: 'bounce',
+    tagline: 'CC0 Animal PNG',
+  },
+  {
+    id: 'cc0-monkey',
+    name: 'Bandar Monkey',
+    category: 'animals',
+    src: '/assets/cc0/animals/monkey.png',
+    motion: 'bounce',
+    tagline: 'CC0 Animal PNG',
+  },
+  {
+    id: 'cc0-rabbit',
+    name: 'Khargosh Rabbit',
+    category: 'animals',
+    src: '/assets/cc0/animals/rabbit.png',
+    motion: 'bounce',
+    tagline: 'CC0 Animal PNG',
+  },
+  // CC0 Birds (Kenney Animal Pack Redux)
+  {
+    id: 'cc0-parrot',
+    name: 'Tota (Parrot)',
+    category: 'birds',
+    src: '/assets/cc0/animals/parrot.png',
+    motion: 'float',
+    tagline: 'CC0 Bird PNG',
+  },
+  {
+    id: 'cc0-owl',
+    name: 'Ullu (Owl)',
+    category: 'birds',
+    src: '/assets/cc0/animals/owl.png',
+    motion: 'float',
+    tagline: 'CC0 Bird PNG',
+  },
+  {
+    id: 'cc0-chicken',
+    name: 'Murgi (Hen)',
+    category: 'birds',
+    src: '/assets/cc0/animals/chicken.png',
+    motion: 'bounce',
+    tagline: 'CC0 Bird PNG',
+  },
+  {
+    id: 'cc0-duck',
+    name: 'Batakh (Duck)',
+    category: 'birds',
+    src: '/assets/cc0/animals/duck.png',
+    motion: 'float',
+    tagline: 'CC0 Bird PNG',
   },
 ];
 
 export const PROP_CATALOG: Array<{
   id: PropPresetId;
   name: string;
+  category: 'birds' | 'props';
   defaultTint: string;
 }> = [
-  { id: 'bicycle', name: 'Bicycle', defaultTint: '#0284c7' },
-  { id: 'auto', name: 'Auto Rickshaw', defaultTint: '#facc15' },
-  { id: 'car', name: 'Cartoon Car', defaultTint: '#ec4899' },
-  { id: 'bird', name: 'Flying Bird', defaultTint: '#38bdf8' },
-  { id: 'campfire', name: 'Campfire', defaultTint: '#f97316' },
-  { id: 'palm-tree', name: 'Palm Tree', defaultTint: '#16a34a' },
-  { id: 'tree', name: 'Banyan Tree', defaultTint: '#22c55e' },
-  { id: 'house', name: 'Village Hut', defaultTint: '#ea580c' },
-  { id: 'sun', name: 'Sun', defaultTint: '#facc15' },
-  { id: 'cloud', name: 'Cloud', defaultTint: '#f8fafc' },
-  { id: 'mic', name: 'Studio Mic', defaultTint: '#a855f7' },
-  { id: 'book', name: 'Story Book', defaultTint: '#38bdf8' },
-  { id: 'star', name: 'Gold Star', defaultTint: '#fbbf24' },
+  { id: 'sparrow', name: 'Chidiya (Sparrow)', category: 'birds', defaultTint: '#d97706' },
+  { id: 'crow', name: 'Kauwa (Crow)', category: 'birds', defaultTint: '#1e293b' },
+  { id: 'bird', name: 'Blue Bird', category: 'birds', defaultTint: '#38bdf8' },
+  { id: 'bicycle', name: 'Bicycle', category: 'props', defaultTint: '#0284c7' },
+  { id: 'auto', name: 'Auto Rickshaw', category: 'props', defaultTint: '#facc15' },
+  { id: 'car', name: 'Cartoon Car', category: 'props', defaultTint: '#ec4899' },
+  { id: 'campfire', name: 'Campfire', category: 'props', defaultTint: '#f97316' },
+  { id: 'palm-tree', name: 'Palm Tree', category: 'props', defaultTint: '#16a34a' },
+  { id: 'tree', name: 'Banyan Tree', category: 'props', defaultTint: '#22c55e' },
+  { id: 'house', name: 'Village Hut', category: 'props', defaultTint: '#ea580c' },
+  { id: 'sun', name: 'Sun', category: 'props', defaultTint: '#facc15' },
+  { id: 'cloud', name: 'Cloud', category: 'props', defaultTint: '#f8fafc' },
+  { id: 'mic', name: 'Studio Mic', category: 'props', defaultTint: '#a855f7' },
+  { id: 'book', name: 'Story Book', category: 'props', defaultTint: '#38bdf8' },
+  { id: 'star', name: 'Gold Star', category: 'props', defaultTint: '#fbbf24' },
 ];
 
 export const STICKER_CATALOG: Array<{
@@ -116,51 +304,82 @@ export const STICKER_CATALOG: Array<{
 export const BACKGROUND_CATALOG: Array<{
   id: BackgroundPresetId;
   name: string;
+  category: 'village' | 'city' | 'nature';
+  previewImage?: string;
   previewGradient: string;
 }> = [
   {
+    id: 'village-huts',
+    name: 'Gaon Huts Road',
+    category: 'village',
+    previewImage: '/assets/backgrounds/village-huts.jpg',
+    previewGradient: 'linear-gradient(180deg, #38bdf8 0%, #4ade80 60%, #d97706 100%)',
+  },
+  {
+    id: 'village-courtyard',
+    name: 'Gaon Courtyard',
+    category: 'village',
+    previewImage: '/assets/backgrounds/village-courtyard.jpg',
+    previewGradient: 'linear-gradient(180deg, #60a5fa 0%, #22c55e 55%, #b45309 100%)',
+  },
+  {
+    id: 'village-well',
+    name: 'Gaon Kua (Well)',
+    category: 'village',
+    previewGradient: 'linear-gradient(180deg, #6ee7b7 0%, #15803d 55%, #92400e 100%)',
+  },
+  {
     id: 'village-chaupal',
     name: 'Gaon Chaupal',
+    category: 'village',
     previewGradient: 'linear-gradient(180deg, #60a5fa 0%, #bbf7d0 55%, #f59e0b 80%, #d97706 100%)',
   },
   {
     id: 'city-street',
     name: 'City Street',
+    category: 'city',
     previewGradient: 'linear-gradient(180deg, #38bdf8 0%, #94a3b8 65%, #334155 65%, #1e293b 100%)',
-  },
-  {
-    id: 'jungle-river',
-    name: 'Jungle River',
-    previewGradient: 'linear-gradient(180deg, #16a34a 0%, #22c55e 55%, #0ea5e9 75%, #0369a1 100%)',
-  },
-  {
-    id: 'sunny-park',
-    name: 'Sunny Park',
-    previewGradient: 'linear-gradient(180deg, #38bdf8 0%, #bae6fd 65%, #4ade80 65%, #16a34a 100%)',
   },
   {
     id: 'night-city',
     name: 'Night City',
+    category: 'city',
     previewGradient: 'linear-gradient(180deg, #0f172a 0%, #1e1b4b 70%, #334155 100%)',
   },
   {
     id: 'classroom',
     name: 'Classroom',
+    category: 'city',
     previewGradient: 'linear-gradient(180deg, #fef3c7 0%, #fde68a 65%, #b45309 65%, #78350f 100%)',
-  },
-  {
-    id: 'sunset-desert',
-    name: 'Sunset Dunes',
-    previewGradient: 'linear-gradient(180deg, #7c3aed 0%, #f97316 55%, #f59e0b 100%)',
   },
   {
     id: 'studio-stage',
     name: 'Studio Stage',
+    category: 'city',
     previewGradient: 'linear-gradient(180deg, #1e293b 0%, #0f172a 75%, #334155 100%)',
+  },
+  {
+    id: 'jungle-river',
+    name: 'Jungle River',
+    category: 'nature',
+    previewGradient: 'linear-gradient(180deg, #16a34a 0%, #22c55e 55%, #0ea5e9 75%, #0369a1 100%)',
+  },
+  {
+    id: 'sunny-park',
+    name: 'Sunny Park',
+    category: 'nature',
+    previewGradient: 'linear-gradient(180deg, #38bdf8 0%, #bae6fd 65%, #4ade80 65%, #16a34a 100%)',
+  },
+  {
+    id: 'sunset-desert',
+    name: 'Sunset Dunes',
+    category: 'nature',
+    previewGradient: 'linear-gradient(180deg, #7c3aed 0%, #f97316 55%, #f59e0b 100%)',
   },
   {
     id: 'solid',
     name: 'Custom Color',
+    category: 'nature',
     previewGradient: 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)',
   },
 ];
@@ -290,6 +509,8 @@ export function createImageLayer(
   naturalHeight: number,
   x = 640,
   y = 360,
+  spriteMotion: SpriteMotion = 'none',
+  categoryHint?: CharacterCategory | 'prop',
 ): ImageLayer {
   return {
     id: makeId('img'),
@@ -301,6 +522,8 @@ export function createImageLayer(
     src,
     naturalWidth,
     naturalHeight,
+    spriteMotion,
+    categoryHint,
     baseTransform: { x, y, scale: 1, rotation: 0, opacity: 1 },
     keyframes: [],
   };
@@ -312,7 +535,7 @@ export function createEmptyScene(index: number): Scene {
     name: `Scene ${index}`,
     duration: 5,
     background: {
-      presetId: 'village-chaupal',
+      presetId: 'village-huts',
       solidColor: '#1e293b',
     },
     weather: 'none',
@@ -322,35 +545,32 @@ export function createEmptyScene(index: number): Scene {
 }
 
 export function createStarterProject(): StudioProject {
-  const kisan = createCharacterLayer(CHARACTER_CATALOG[0], 980, 500);
-  kisan.angle = 'back';
-  kisan.pose = 'idle';
-
-  const dog = createCharacterLayer(CHARACTER_CATALOG[2], 770, 505);
-  dog.pose = 'walk';
-  dog.baseTransform.scale = 0.82;
-  dog.keyframes = [
-    { id: makeId('kf'), time: 0, x: 700, y: 505, scale: 0.82, rotation: 0, opacity: 1, easing: 'easeInOut' },
-    { id: makeId('kf'), time: 3, x: 820, y: 505, scale: 0.82, rotation: 0, opacity: 1, easing: 'easeInOut' },
+  const rohan = createCharacterLayer(CHARACTER_CATALOG[0], 430, 495);
+  rohan.pose = 'walk';
+  rohan.keyframes = [
+    { id: makeId('kf'), time: 0, x: 340, y: 495, scale: 1, rotation: 0, opacity: 1, easing: 'easeInOut' },
+    { id: makeId('kf'), time: 2.6, x: 500, y: 500, scale: 1.04, rotation: 0, opacity: 1, easing: 'easeInOut' },
   ];
 
-  const meera = createCharacterLayer(CHARACTER_CATALOG[1], 440, 480);
+  const meera = createCharacterLayer(CHARACTER_CATALOG[5], 820, 495);
   meera.pose = 'wave';
+  meera.flipX = true;
   meera.expression = 'talking';
 
-  const bike = createPropLayer('bicycle', 'Bicycle', '#0284c7', 310, 465);
-  bike.baseTransform.scale = 0.85;
+  const dog = createCharacterLayer(CHARACTER_CATALOG[8], 675, 535);
+  dog.pose = 'walk';
+  dog.baseTransform.scale = 0.78;
 
-  const bird = createPropLayer('bird', 'Flying Bird', '#38bdf8', 220, 140);
-  bird.keyframes = [
-    { id: makeId('kf'), time: 0, x: 140, y: 150, scale: 0.8, rotation: 0, opacity: 1, easing: 'linear' },
-    { id: makeId('kf'), time: 5, x: 1120, y: 110, scale: 0.85, rotation: 0, opacity: 1, easing: 'linear' },
+  const sparrow = createPropLayer('sparrow', 'Chidiya (Sparrow)', '#d97706', 240, 145);
+  sparrow.keyframes = [
+    { id: makeId('kf'), time: 0, x: 180, y: 155, scale: 0.72, rotation: 0, opacity: 1, easing: 'linear' },
+    { id: makeId('kf'), time: 5, x: 1080, y: 120, scale: 0.75, rotation: 0, opacity: 1, easing: 'linear' },
   ];
 
-  const bubble = createTextLayer('Gaon ki nayi kahani shuru karein!', 490, 210);
+  const bubble = createTextLayer('Gaon me aapka swagat hai!', 620, 195);
   bubble.keyframes = [
-    { id: makeId('kf'), time: 0, x: 490, y: 230, scale: 0.75, rotation: 0, opacity: 0, easing: 'easeInOut' },
-    { id: makeId('kf'), time: 0.7, x: 490, y: 210, scale: 1, rotation: 0, opacity: 1, easing: 'easeInOut' },
+    { id: makeId('kf'), time: 0, x: 620, y: 215, scale: 0.75, rotation: 0, opacity: 0, easing: 'easeInOut' },
+    { id: makeId('kf'), time: 0.7, x: 620, y: 195, scale: 1, rotation: 0, opacity: 1, easing: 'easeInOut' },
   ];
 
   return {
@@ -362,15 +582,15 @@ export function createStarterProject(): StudioProject {
     scenes: [
       {
         id: makeId('scene'),
-        name: 'Scene 1: Gaon Chaupal',
+        name: 'Scene 1: Gaon Road',
         duration: 5,
         background: {
-          presetId: 'village-chaupal',
+          presetId: 'village-huts',
           solidColor: '#22c55e',
         },
         weather: 'none',
         camera: { zoom: 1, panX: 0, panY: 0 },
-        layers: [bike, dog, meera, kisan, bird, bubble],
+        layers: [sparrow, rohan, dog, meera, bubble],
       },
     ],
     audioClips: [
