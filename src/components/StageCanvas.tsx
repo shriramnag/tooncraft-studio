@@ -1,0 +1,207 @@
+import React, { useEffect, useRef, useState } from 'react';
+import type { AspectRatio, LayerTransform, Scene } from '../types/studio';
+import { getCanvasDimensions, interpolateLayerTransform } from '../engine/animation';
+import { hitTestScene, renderSceneToCanvas } from '../engine/renderer';
+
+interface StageCanvasProps {
+  scene: Scene;
+  aspectRatio: AspectRatio;
+  currentTime: number;
+  isPlaying: boolean;
+  selectedLayerId: string | null;
+  showGrid: boolean;
+  onSelectLayer: (layerId: string | null) => void;
+  onChangeLayerTransform: (layerId: string, next: LayerTransform) => void;
+}
+
+type DragState =
+  | { mode: 'none' }
+  | {
+      mode: 'move';
+      layerId: string;
+      startClientX: number;
+      startClientY: number;
+      originTransform: LayerTransform;
+    }
+  | {
+      mode: 'scale';
+      layerId: string;
+      centerX: number;
+      centerY: number;
+      startDist: number;
+      originTransform: LayerTransform;
+    }
+  | {
+      mode: 'rotate';
+      layerId: string;
+      centerX: number;
+      centerY: number;
+      startAngle: number;
+      originTransform: LayerTransform;
+    };
+
+export const StageCanvas: React.FC<StageCanvasProps> = ({
+  scene,
+  aspectRatio,
+  currentTime,
+  isPlaying,
+  selectedLayerId,
+  showGrid,
+  onSelectLayer,
+  onChangeLayerTransform,
+}) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const dragRef = useRef<DragState>({ mode: 'none' });
+  const [redrawTick, setRedrawTick] = useState(0);
+  const { width, height } = getCanvasDimensions(aspectRatio);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+
+    renderSceneToCanvas(ctx, scene, width, height, {
+      time: currentTime,
+      isPlaying,
+      selectedLayerId,
+      showSelection: !isPlaying,
+      onAssetLoad: () => setRedrawTick((t) => t + 1),
+    });
+
+    if (showGrid && !isPlaying) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+      ctx.lineWidth = 1.5;
+      for (let i = 1; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo((width / 3) * i, 0);
+        ctx.lineTo((width / 3) * i, height);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, (height / 3) * i);
+        ctx.lineTo(width, (height / 3) * i);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }, [scene, width, height, currentTime, isPlaying, selectedLayerId, showGrid, redrawTick]);
+
+  const clientToCanvas = (clientX: number, clientY: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((clientX - rect.left) / Math.max(1, rect.width)) * width,
+      y: ((clientY - rect.top) / Math.max(1, rect.height)) * height,
+    };
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (isPlaying) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const pt = clientToCanvas(e.clientX, e.clientY);
+    const hit = hitTestScene(ctx, scene, pt.x, pt.y, currentTime, selectedLayerId);
+
+    if (hit.type === 'none') {
+      onSelectLayer(null);
+      return;
+    }
+
+    const layer = scene.layers.find((l) => l.id === hit.layerId);
+    if (!layer) return;
+
+    onSelectLayer(layer.id);
+    const tr = interpolateLayerTransform(layer, currentTime);
+    canvas.setPointerCapture(e.pointerId);
+
+    if (hit.type === 'move') {
+      dragRef.current = {
+        mode: 'move',
+        layerId: layer.id,
+        startClientX: pt.x,
+        startClientY: pt.y,
+        originTransform: tr,
+      };
+    } else if (hit.type === 'scale') {
+      dragRef.current = {
+        mode: 'scale',
+        layerId: layer.id,
+        centerX: tr.x,
+        centerY: tr.y,
+        startDist: Math.max(15, Math.hypot(pt.x - tr.x, pt.y - tr.y)),
+        originTransform: tr,
+      };
+    } else if (hit.type === 'rotate') {
+      dragRef.current = {
+        mode: 'rotate',
+        layerId: layer.id,
+        centerX: tr.x,
+        centerY: tr.y,
+        startAngle: (Math.atan2(pt.y - tr.y, pt.x - tr.x) * 180) / Math.PI,
+        originTransform: tr,
+      };
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const drag = dragRef.current;
+    if (drag.mode === 'none') return;
+    const pt = clientToCanvas(e.clientX, e.clientY);
+
+    if (drag.mode === 'move') {
+      const dx = pt.x - drag.startClientX;
+      const dy = pt.y - drag.startClientY;
+      onChangeLayerTransform(drag.layerId, {
+        ...drag.originTransform,
+        x: Math.round(drag.originTransform.x + dx),
+        y: Math.round(drag.originTransform.y + dy),
+      });
+    } else if (drag.mode === 'scale') {
+      const dist = Math.max(15, Math.hypot(pt.x - drag.centerX, pt.y - drag.centerY));
+      const ratio = dist / drag.startDist;
+      const nextScale = Math.max(0.25, Math.min(3.5, Math.round(drag.originTransform.scale * ratio * 100) / 100));
+      onChangeLayerTransform(drag.layerId, {
+        ...drag.originTransform,
+        scale: nextScale,
+      });
+    } else if (drag.mode === 'rotate') {
+      const angle = (Math.atan2(pt.y - drag.centerY, pt.x - drag.centerX) * 180) / Math.PI;
+      const delta = angle - drag.startAngle;
+      onChangeLayerTransform(drag.layerId, {
+        ...drag.originTransform,
+        rotation: Math.round(drag.originTransform.rotation + delta),
+      });
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (dragRef.current.mode !== 'none') {
+      dragRef.current = { mode: 'none' };
+      try {
+        canvasRef.current?.releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore if already released
+      }
+    }
+  };
+
+  return (
+    <div className="stage-wrapper">
+      <canvas
+        ref={canvasRef}
+        width={width}
+        height={height}
+        className="stage-canvas"
+        style={{ aspectRatio: `${width} / ${height}` }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+      />
+    </div>
+  );
+};

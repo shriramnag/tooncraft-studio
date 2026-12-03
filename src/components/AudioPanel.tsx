@@ -1,0 +1,287 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Mic, Music, Play, Square, Trash2, Upload, Volume2, VolumeX, Wand2 } from 'lucide-react';
+import type { AudioClip, SfxPresetId } from '../types/studio';
+import {
+  blobToDataUrl,
+  getAudioDurationFromDataUrl,
+  previewAudioClip,
+} from '../engine/audio';
+import { makeId, SFX_CATALOG } from '../engine/library';
+
+interface AudioPanelProps {
+  audioClips: AudioClip[];
+  activeSceneId: string;
+  currentTime: number;
+  onAddClip: (clip: AudioClip) => void;
+  onUpdateClip: (clipId: string, updater: (clip: AudioClip) => AudioClip) => void;
+  onDeleteClip: (clipId: string) => void;
+  onNotify: (msg: string) => void;
+}
+
+export const AudioPanel: React.FC<AudioPanelProps> = ({
+  audioClips,
+  activeSceneId,
+  currentTime,
+  onAddClip,
+  onUpdateClip,
+  onDeleteClip,
+  onNotify,
+}) => {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const stopPreviewRef = useRef<(() => void) | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
+
+  useEffect(() => {
+    if (!isRecording) return;
+    const id = window.setInterval(() => {
+      setRecordSeconds((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [isRecording]);
+
+  useEffect(() => {
+    return () => {
+      stopPreviewRef.current?.();
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+    };
+  }, []);
+
+  const handleAddSfx = (presetId: SfxPresetId, name: string, duration: number) => {
+    const clip: AudioClip = {
+      id: makeId('aud'),
+      name,
+      sourceKind: 'sfx',
+      sceneId: activeSceneId,
+      startTime: Math.round(currentTime * 10) / 10,
+      duration,
+      volume: 0.75,
+      muted: false,
+      sfxPreset: presetId,
+    };
+    onAddClip(clip);
+    stopPreviewRef.current?.();
+    stopPreviewRef.current = previewAudioClip(clip);
+    onNotify(`Added SFX "${name}" at ${clip.startTime}s`);
+  };
+
+  const handleUploadAudio = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await blobToDataUrl(file);
+      const duration = await getAudioDurationFromDataUrl(dataUrl);
+      onAddClip({
+        id: makeId('aud'),
+        name: file.name.replace(/\.[^.]+$/, ''),
+        sourceKind: 'upload',
+        sceneId: null,
+        startTime: 0,
+        duration,
+        volume: 0.85,
+        muted: false,
+        dataUrl,
+      });
+      onNotify(`Imported audio "${file.name}"`);
+    } catch {
+      onNotify('Could not read audio file.');
+    }
+  };
+
+  const startVoiceover = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      onNotify('Microphone recording is unavailable in this browser.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      const recorder = new MediaRecorder(stream);
+      const chunks: BlobPart[] = [];
+      const startAt = Math.round(currentTime * 10) / 10;
+      const targetSceneId = activeSceneId;
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunks.push(ev.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
+        setIsRecording(false);
+        const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+        const dataUrl = await blobToDataUrl(blob);
+        const duration = await getAudioDurationFromDataUrl(dataUrl);
+        onAddClip({
+          id: makeId('vo'),
+          name: `Voiceover ${audioClips.length + 1}`,
+          sourceKind: 'recording',
+          sceneId: targetSceneId,
+          startTime: startAt,
+          duration,
+          volume: 1,
+          muted: false,
+          dataUrl,
+        });
+        onNotify(`Saved voiceover (${duration.toFixed(1)}s)`);
+      };
+
+      recorderRef.current = recorder;
+      setRecordSeconds(0);
+      setIsRecording(true);
+      recorder.start();
+    } catch {
+      onNotify('Microphone permission denied or unavailable.');
+    }
+  };
+
+  const stopVoiceover = () => {
+    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+      recorderRef.current.stop();
+    }
+  };
+
+  return (
+    <div className="panel-scroll">
+      <section className="tool-section">
+        <div className="section-title">
+          <Mic size={16} /> <span>Voiceover &amp; Music</span>
+        </div>
+        <div className="chip-row">
+          {!isRecording ? (
+            <button type="button" className="btn btn-primary" onClick={startVoiceover}>
+              <Mic size={15} /> Record Voiceover
+            </button>
+          ) : (
+            <button type="button" className="btn btn-danger" onClick={stopVoiceover}>
+              <Square size={15} /> Stop Recording ({recordSeconds}s)
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Upload size={15} /> Import Audio
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="audio/*"
+            hidden
+            onChange={handleUploadAudio}
+          />
+        </div>
+      </section>
+
+      <section className="tool-section">
+        <div className="section-title">
+          <Wand2 size={16} /> <span>Built-in Cartoon SFX</span>
+        </div>
+        <div className="chip-row">
+          {SFX_CATALOG.map((sfx) => (
+            <button
+              key={sfx.id}
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => handleAddSfx(sfx.id, sfx.name, sfx.duration)}
+            >
+              + {sfx.name}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="tool-section">
+        <div className="section-title">
+          <Music size={16} /> <span>Audio Clips ({audioClips.length})</span>
+        </div>
+        {audioClips.length === 0 ? (
+          <p className="muted-note">No audio clips added yet.</p>
+        ) : (
+          <div className="audio-list">
+            {audioClips.map((clip) => (
+              <div key={clip.id} className="audio-row">
+                <div className="audio-row-top">
+                  <div>
+                    <strong>{clip.name}</strong>
+                    <span className="audio-meta">
+                      {clip.sourceKind.toUpperCase()} • starts {clip.startTime.toFixed(1)}s • {clip.duration.toFixed(1)}s
+                    </span>
+                  </div>
+                  <div className="icon-actions">
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      title="Preview clip"
+                      onClick={() => {
+                        stopPreviewRef.current?.();
+                        stopPreviewRef.current = previewAudioClip(clip);
+                      }}
+                    >
+                      <Play size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      title={clip.muted ? 'Unmute' : 'Mute'}
+                      onClick={() =>
+                        onUpdateClip(clip.id, (prev) => ({ ...prev, muted: !prev.muted }))
+                      }
+                    >
+                      {clip.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn danger"
+                      title="Delete clip"
+                      onClick={() => onDeleteClip(clip.id)}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+                <div className="slider-grid">
+                  <label className="slider-field">
+                    <span>Start ({clip.startTime.toFixed(1)}s)</span>
+                    <input
+                      type="range"
+                      min="0"
+                      max="15"
+                      step="0.1"
+                      value={clip.startTime}
+                      onChange={(e) =>
+                        onUpdateClip(clip.id, (prev) => ({
+                          ...prev,
+                          startTime: parseFloat(e.target.value),
+                        }))
+                      }
+                    />
+                  </label>
+                  <label className="slider-field">
+                    <span>Volume ({Math.round(clip.volume * 100)}%)</span>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      value={clip.volume}
+                      onChange={(e) =>
+                        onUpdateClip(clip.id, (prev) => ({
+                          ...prev,
+                          volume: parseFloat(e.target.value),
+                        }))
+                      }
+                    />
+                  </label>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+};

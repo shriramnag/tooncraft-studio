@@ -1,0 +1,699 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Clapperboard,
+  Download,
+  Film,
+  Grid,
+  Music,
+  Pause,
+  Play,
+  PlusSquare,
+  Repeat,
+  Sliders,
+  Undo2,
+} from 'lucide-react';
+import type {
+  AspectRatio,
+  AudioClip,
+  EasingMode,
+  LayerTransform,
+  Scene,
+  SceneBackground,
+  StudioLayer,
+  StudioProject,
+} from './types/studio';
+import {
+  clamp,
+  getProjectTotalDuration,
+  interpolateLayerTransform,
+  removeKeyframeAt,
+  resolveSceneAtGlobalTime,
+  upsertKeyframe,
+} from './engine/animation';
+import { playSynthSfx } from './engine/audio';
+import { createEmptyScene, createStarterProject, makeId } from './engine/library';
+import { loadStoredProject, saveStoredProject } from './engine/storage';
+import { StageCanvas } from './components/StageCanvas';
+import { AssetDrawer } from './components/AssetDrawer';
+import { InspectorPanel } from './components/InspectorPanel';
+import { TimelinePanel } from './components/TimelinePanel';
+import { AudioPanel } from './components/AudioPanel';
+import { ExportModal } from './components/ExportModal';
+
+type ToolTab = 'add' | 'edit' | 'timeline' | 'audio';
+
+export function App() {
+  const [project, setProject] = useState<StudioProject>(() => loadStoredProject());
+  const [undoStack, setUndoStack] = useState<StudioProject[]>([]);
+  const [activeSceneId, setActiveSceneId] = useState<string>(
+    () => project.scenes[0]?.id ?? '',
+  );
+  const [selectedLayerId, setSelectedLayerId] = useState<string | null>(
+    () => project.scenes[0]?.layers[2]?.id ?? null,
+  );
+  const [currentTime, setCurrentTime] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [loopPlayback, setLoopPlayback] = useState(true);
+  const [playbackSpeed, setPlaybackSpeed] = useState(1);
+  const [showGrid, setShowGrid] = useState(false);
+  const [activeTab, setActiveTab] = useState<ToolTab>('add');
+  const [showExport, setShowExport] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const triggeredClipsRef = useRef<Set<string>>(new Set());
+  const activeHtmlAudioRef = useRef<HTMLAudioElement[]>([]);
+
+  const activeScene =
+    project.scenes.find((s) => s.id === activeSceneId) ?? project.scenes[0];
+  const selectedLayer =
+    activeScene?.layers.find((l) => l.id === selectedLayerId) ?? null;
+
+  const notify = useCallback((msg: string) => {
+    setToast(msg);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast(null), 2600);
+    return () => window.clearTimeout(id);
+  }, [toast]);
+
+  useEffect(() => {
+    saveStoredProject(project);
+  }, [project]);
+
+  const commitProject = useCallback(
+    (updater: (prev: StudioProject) => StudioProject, pushUndo = true) => {
+      setProject((prev) => {
+        if (pushUndo) {
+          setUndoStack((stack) => [...stack.slice(-19), prev]);
+        }
+        return {
+          ...updater(prev),
+          updatedAt: new Date().toISOString(),
+        };
+      });
+    },
+    [],
+  );
+
+  const handleUndo = () => {
+    setUndoStack((stack) => {
+      if (stack.length === 0) return stack;
+      const previous = stack[stack.length - 1];
+      setProject(previous);
+      if (!previous.scenes.some((s) => s.id === activeSceneId)) {
+        setActiveSceneId(previous.scenes[0]?.id ?? '');
+      }
+      notify('Undid last change');
+      return stack.slice(0, -1);
+    });
+  };
+
+  const stopPlaybackAudio = useCallback(() => {
+    triggeredClipsRef.current.clear();
+    activeHtmlAudioRef.current.forEach((el) => {
+      el.pause();
+      el.currentTime = 0;
+    });
+    activeHtmlAudioRef.current = [];
+  }, []);
+
+  // Playback animation loop across scenes
+  useEffect(() => {
+    if (!isPlaying) {
+      stopPlaybackAudio();
+      return;
+    }
+
+    const totalDuration = getProjectTotalDuration(project.scenes);
+    let activeIdx = Math.max(
+      0,
+      project.scenes.findIndex((s) => s.id === activeScene.id),
+    );
+    let globalStartOffset = 0;
+    for (let i = 0; i < activeIdx; i++) {
+      globalStartOffset += Math.max(0.5, project.scenes[i].duration);
+    }
+    let globalCursor = globalStartOffset + currentTime;
+    let lastNow = performance.now();
+    let rafId = 0;
+
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+
+    const tick = (now: number) => {
+      const dt = ((now - lastNow) / 1000) * playbackSpeed;
+      lastNow = now;
+      const prevCursor = globalCursor;
+      globalCursor += dt;
+
+      if (globalCursor >= totalDuration) {
+        if (loopPlayback) {
+          globalCursor = 0;
+          stopPlaybackAudio();
+        } else {
+          setIsPlaying(false);
+          const lastScene = project.scenes[project.scenes.length - 1];
+          setActiveSceneId(lastScene.id);
+          setCurrentTime(lastScene.duration);
+          return;
+        }
+      }
+
+      const resolved = resolveSceneAtGlobalTime(project.scenes, globalCursor);
+      if (resolved) {
+        if (resolved.scene.id !== activeSceneId) {
+          setActiveSceneId(resolved.scene.id);
+        }
+        setCurrentTime(resolved.localTime);
+
+        // Trigger audio clips crossing playhead
+        for (const clip of project.audioClips) {
+          if (clip.muted || clip.volume <= 0) continue;
+          const clipKey = `${clip.id}`;
+          if (triggeredClipsRef.current.has(clipKey)) continue;
+
+          let clipGlobalStart = clip.startTime;
+          if (clip.sceneId) {
+            let offset = 0;
+            for (const s of project.scenes) {
+              if (s.id === clip.sceneId) break;
+              offset += Math.max(0.5, s.duration);
+            }
+            clipGlobalStart = offset + clip.startTime;
+          }
+
+          if (clipGlobalStart >= prevCursor - 0.04 && clipGlobalStart <= globalCursor + 0.04) {
+            triggeredClipsRef.current.add(clipKey);
+            if (clip.sourceKind === 'sfx' && clip.sfxPreset && AudioCtx) {
+              if (!audioCtxRef.current) audioCtxRef.current = new AudioCtx();
+              if (audioCtxRef.current.state === 'suspended') {
+                void audioCtxRef.current.resume();
+              }
+              playSynthSfx(
+                audioCtxRef.current,
+                audioCtxRef.current.destination,
+                clip.sfxPreset,
+                audioCtxRef.current.currentTime,
+                clip.volume,
+              );
+            } else if (clip.dataUrl) {
+              const audio = new Audio(clip.dataUrl);
+              audio.volume = clamp(clip.volume, 0, 1);
+              audio.playbackRate = playbackSpeed;
+              activeHtmlAudioRef.current.push(audio);
+              void audio.play().catch(() => {});
+            }
+          }
+        }
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [
+    isPlaying,
+    loopPlayback,
+    playbackSpeed,
+    project.scenes,
+    project.audioClips,
+    activeScene.id,
+    activeSceneId,
+    stopPlaybackAudio,
+  ]);
+
+  const updateActiveScene = (updater: (scene: Scene) => Scene, pushUndo = true) => {
+    commitProject(
+      (prev) => ({
+        ...prev,
+        scenes: prev.scenes.map((s) => (s.id === activeScene.id ? updater(s) : s)),
+      }),
+      pushUndo,
+    );
+  };
+
+  const handleAddLayer = (layer: StudioLayer) => {
+    updateActiveScene((scene) => ({
+      ...scene,
+      layers: [...scene.layers, layer],
+    }));
+    setSelectedLayerId(layer.id);
+    setActiveTab('edit');
+  };
+
+  const handleChangeBackground = (background: SceneBackground) => {
+    updateActiveScene((scene) => ({ ...scene, background }));
+  };
+
+  const handleLayerTransformChange = (layerId: string, next: LayerTransform) => {
+    updateActiveScene(
+      (scene) => ({
+        ...scene,
+        layers: scene.layers.map((layer) => {
+          if (layer.id !== layerId) return layer;
+          const nearKf = layer.keyframes.find((kf) => Math.abs(kf.time - currentTime) <= 0.08);
+          if (nearKf) {
+            return {
+              ...layer,
+              keyframes: upsertKeyframe(layer.keyframes, {
+                ...nearKf,
+                ...next,
+              }),
+            };
+          }
+          return {
+            ...layer,
+            baseTransform: next,
+          };
+        }),
+      }),
+      false,
+    );
+  };
+
+  const handleAddOrUpdateKeyframe = (layerId: string, easing: EasingMode) => {
+    updateActiveScene((scene) => ({
+      ...scene,
+      layers: scene.layers.map((layer) => {
+        if (layer.id !== layerId) return layer;
+        const current = interpolateLayerTransform(layer, currentTime);
+        return {
+          ...layer,
+          keyframes: upsertKeyframe(layer.keyframes, {
+            id: makeId('kf'),
+            time: Math.round(currentTime * 100) / 100,
+            easing,
+            ...current,
+          }),
+        };
+      }),
+    }));
+    notify(`Saved keyframe at ${currentTime.toFixed(2)}s`);
+  };
+
+  const handleDeleteKeyframe = (layerId: string, keyframeId: string) => {
+    updateActiveScene((scene) => ({
+      ...scene,
+      layers: scene.layers.map((layer) =>
+        layer.id === layerId
+          ? { ...layer, keyframes: removeKeyframeAt(layer.keyframes, keyframeId) }
+          : layer,
+      ),
+    }));
+    notify('Removed keyframe');
+  };
+
+  const handleMoveLayerOrder = (layerId: string, delta: -1 | 1) => {
+    updateActiveScene((scene) => {
+      const idx = scene.layers.findIndex((l) => l.id === layerId);
+      const target = idx + delta;
+      if (idx < 0 || target < 0 || target >= scene.layers.length) return scene;
+      const copy = [...scene.layers];
+      const [item] = copy.splice(idx, 1);
+      copy.splice(target, 0, item);
+      return { ...scene, layers: copy };
+    });
+  };
+
+  const handleDuplicateLayer = (layerId: string) => {
+    const source = activeScene.layers.find((l) => l.id === layerId);
+    if (!source) return;
+    const cloned: StudioLayer = {
+      ...structuredClone(source),
+      id: makeId(source.kind),
+      name: `${source.name} Copy`,
+      baseTransform: {
+        ...source.baseTransform,
+        x: source.baseTransform.x + 40,
+        y: source.baseTransform.y + 30,
+      },
+      keyframes: source.keyframes.map((kf) => ({ ...kf, id: makeId('kf') })),
+    };
+    updateActiveScene((scene) => ({ ...scene, layers: [...scene.layers, cloned] }));
+    setSelectedLayerId(cloned.id);
+    notify('Duplicated layer');
+  };
+
+  const handleDeleteLayer = (layerId: string) => {
+    updateActiveScene((scene) => ({
+      ...scene,
+      layers: scene.layers.filter((l) => l.id !== layerId),
+    }));
+    if (selectedLayerId === layerId) setSelectedLayerId(null);
+    notify('Deleted layer');
+  };
+
+  const handleAddScene = () => {
+    const next = createEmptyScene(project.scenes.length + 1);
+    commitProject((prev) => ({
+      ...prev,
+      scenes: [...prev.scenes, next],
+    }));
+    setActiveSceneId(next.id);
+    setSelectedLayerId(null);
+    setCurrentTime(0);
+    notify(`Added ${next.name}`);
+  };
+
+  const handleDuplicateScene = (sceneId: string) => {
+    const src = project.scenes.find((s) => s.id === sceneId);
+    if (!src) return;
+    const copy: Scene = {
+      ...structuredClone(src),
+      id: makeId('scene'),
+      name: `${src.name} (Copy)`,
+      layers: src.layers.map((l) => ({
+        ...l,
+        id: makeId(l.kind),
+        keyframes: l.keyframes.map((kf) => ({ ...kf, id: makeId('kf') })),
+      })),
+    };
+    commitProject((prev) => ({
+      ...prev,
+      scenes: [...prev.scenes, copy],
+    }));
+    setActiveSceneId(copy.id);
+    notify(`Duplicated ${src.name}`);
+  };
+
+  const handleDeleteScene = (sceneId: string) => {
+    if (project.scenes.length <= 1) return;
+    commitProject((prev) => {
+      const remaining = prev.scenes.filter((s) => s.id !== sceneId);
+      if (activeSceneId === sceneId && remaining[0]) {
+        setActiveSceneId(remaining[0].id);
+        setCurrentTime(0);
+      }
+      return { ...prev, scenes: remaining };
+    });
+    notify('Deleted scene');
+  };
+
+  const handleAddAudioClip = (clip: AudioClip) => {
+    commitProject((prev) => ({
+      ...prev,
+      audioClips: [...prev.audioClips, clip],
+    }));
+  };
+
+  const handleUpdateAudioClip = (
+    clipId: string,
+    updater: (clip: AudioClip) => AudioClip,
+  ) => {
+    commitProject((prev) => ({
+      ...prev,
+      audioClips: prev.audioClips.map((c) => (c.id === clipId ? updater(c) : c)),
+    }));
+  };
+
+  const handleDeleteAudioClip = (clipId: string) => {
+    commitProject((prev) => ({
+      ...prev,
+      audioClips: prev.audioClips.filter((c) => c.id !== clipId),
+    }));
+    notify('Removed audio clip');
+  };
+
+  const handleResetProject = () => {
+    const starter = createStarterProject();
+    setProject(starter);
+    setUndoStack([]);
+    setActiveSceneId(starter.scenes[0].id);
+    setSelectedLayerId(starter.scenes[0].layers[2]?.id ?? null);
+    setCurrentTime(0);
+    setIsPlaying(false);
+    notify('Reset to starter project');
+  };
+
+  return (
+    <div className="studio-shell">
+      <header className="top-bar">
+        <div className="brand-group">
+          <div className="brand-badge">
+            <Clapperboard size={18} />
+          </div>
+          <input
+            className="project-title-input"
+            value={project.title}
+            onChange={(e) =>
+              commitProject((prev) => ({ ...prev, title: e.target.value }), false)
+            }
+            aria-label="Project title"
+          />
+        </div>
+
+        <div className="top-actions">
+          <select
+            className="aspect-select"
+            value={project.aspectRatio}
+            onChange={(e) =>
+              commitProject((prev) => ({
+                ...prev,
+                aspectRatio: e.target.value as AspectRatio,
+              }))
+            }
+            aria-label="Aspect ratio"
+          >
+            <option value="16:9">16:9 Wide</option>
+            <option value="9:16">9:16 Reels</option>
+            <option value="1:1">1:1 Square</option>
+          </select>
+          <button
+            type="button"
+            className={`icon-btn ${showGrid ? 'active' : ''}`}
+            title="Toggle rule-of-thirds grid"
+            onClick={() => setShowGrid((g) => !g)}
+          >
+            <Grid size={16} />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            title="Undo"
+            disabled={undoStack.length === 0}
+            onClick={handleUndo}
+          >
+            <Undo2 size={16} />
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary small"
+            onClick={() => {
+              setIsPlaying(false);
+              setShowExport(true);
+            }}
+          >
+            <Download size={14} /> <span>Export</span>
+          </button>
+        </div>
+      </header>
+
+      <main className="workspace-main">
+        <section className="stage-pane">
+          <StageCanvas
+            scene={activeScene}
+            aspectRatio={project.aspectRatio}
+            currentTime={currentTime}
+            isPlaying={isPlaying}
+            selectedLayerId={selectedLayerId}
+            showGrid={showGrid}
+            onSelectLayer={(id) => {
+              setSelectedLayerId(id);
+              if (id) setActiveTab('edit');
+            }}
+            onChangeLayerTransform={handleLayerTransformChange}
+          />
+
+          <div className="transport-bar">
+            <button
+              type="button"
+              className="btn btn-primary small"
+              onClick={() => setIsPlaying((p) => !p)}
+            >
+              {isPlaying ? <Pause size={15} /> : <Play size={15} />}
+              <span>{isPlaying ? 'Pause' : 'Play'}</span>
+            </button>
+
+            <input
+              type="range"
+              className="transport-slider"
+              min="0"
+              max={activeScene.duration}
+              step="0.02"
+              value={Math.min(currentTime, activeScene.duration)}
+              onChange={(e) => {
+                setIsPlaying(false);
+                setCurrentTime(parseFloat(e.target.value));
+              }}
+              aria-label="Playback scrubber"
+            />
+
+            <span className="time-readout">
+              {currentTime.toFixed(1)}s / {activeScene.duration.toFixed(1)}s
+            </span>
+
+            <button
+              type="button"
+              className={`icon-btn ${loopPlayback ? 'active' : ''}`}
+              title="Loop playback"
+              onClick={() => setLoopPlayback((l) => !l)}
+            >
+              <Repeat size={15} />
+            </button>
+
+            <select
+              className="speed-select"
+              value={playbackSpeed}
+              onChange={(e) => setPlaybackSpeed(parseFloat(e.target.value))}
+              aria-label="Playback speed"
+            >
+              <option value="0.5">0.5x</option>
+              <option value="1">1x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2x</option>
+            </select>
+          </div>
+        </section>
+
+        <aside className="dock-pane">
+          <nav className="dock-tabs" aria-label="Studio tools">
+            <button
+              type="button"
+              className={`dock-tab ${activeTab === 'add' ? 'active' : ''}`}
+              onClick={() => setActiveTab('add')}
+            >
+              <PlusSquare size={16} /> <span>Add</span>
+            </button>
+            <button
+              type="button"
+              className={`dock-tab ${activeTab === 'edit' ? 'active' : ''}`}
+              onClick={() => setActiveTab('edit')}
+            >
+              <Sliders size={16} /> <span>Edit</span>
+            </button>
+            <button
+              type="button"
+              className={`dock-tab ${activeTab === 'timeline' ? 'active' : ''}`}
+              onClick={() => setActiveTab('timeline')}
+            >
+              <Film size={16} /> <span>Timeline</span>
+            </button>
+            <button
+              type="button"
+              className={`dock-tab ${activeTab === 'audio' ? 'active' : ''}`}
+              onClick={() => setActiveTab('audio')}
+            >
+              <Music size={16} /> <span>Audio</span>
+            </button>
+          </nav>
+
+          <div className="dock-body">
+            {activeTab === 'add' && (
+              <AssetDrawer
+                aspectRatio={project.aspectRatio}
+                background={activeScene.background}
+                onAddLayer={handleAddLayer}
+                onChangeBackground={handleChangeBackground}
+                onNotify={notify}
+              />
+            )}
+
+            {activeTab === 'edit' && (
+              <InspectorPanel
+                layer={selectedLayer}
+                currentTime={currentTime}
+                sceneDuration={activeScene.duration}
+                onUpdateLayer={(updater) => {
+                  if (!selectedLayer) return;
+                  updateActiveScene((scene) => ({
+                    ...scene,
+                    layers: scene.layers.map((l) =>
+                      l.id === selectedLayer.id ? updater(l) : l,
+                    ),
+                  }));
+                }}
+                onTransformChange={handleLayerTransformChange}
+                onAddOrUpdateKeyframe={handleAddOrUpdateKeyframe}
+                onDeleteKeyframe={handleDeleteKeyframe}
+                onMoveLayerOrder={handleMoveLayerOrder}
+                onDuplicateLayer={handleDuplicateLayer}
+                onDeleteLayer={handleDeleteLayer}
+              />
+            )}
+
+            {activeTab === 'timeline' && (
+              <TimelinePanel
+                scenes={project.scenes}
+                activeSceneId={activeScene.id}
+                currentTime={currentTime}
+                selectedLayerId={selectedLayerId}
+                onSelectScene={(id) => {
+                  setIsPlaying(false);
+                  setActiveSceneId(id);
+                  setCurrentTime(0);
+                  setSelectedLayerId(null);
+                }}
+                onAddScene={handleAddScene}
+                onDuplicateScene={handleDuplicateScene}
+                onDeleteScene={handleDeleteScene}
+                onChangeSceneDuration={(id, dur) => {
+                  commitProject((prev) => ({
+                    ...prev,
+                    scenes: prev.scenes.map((s) =>
+                      s.id === id ? { ...s, duration: dur } : s,
+                    ),
+                  }));
+                }}
+                onScrubTime={(t) => {
+                  setIsPlaying(false);
+                  setCurrentTime(t);
+                }}
+                onSelectLayer={(id) => {
+                  setSelectedLayerId(id);
+                }}
+              />
+            )}
+
+            {activeTab === 'audio' && (
+              <AudioPanel
+                audioClips={project.audioClips}
+                activeSceneId={activeScene.id}
+                currentTime={currentTime}
+                onAddClip={handleAddAudioClip}
+                onUpdateClip={handleUpdateAudioClip}
+                onDeleteClip={handleDeleteAudioClip}
+                onNotify={notify}
+              />
+            )}
+          </div>
+        </aside>
+      </main>
+
+      {showExport && (
+        <ExportModal
+          project={project}
+          activeScene={activeScene}
+          currentTime={currentTime}
+          onImportProject={(loaded) => {
+            setProject(loaded);
+            setActiveSceneId(loaded.scenes[0]?.id ?? '');
+            setSelectedLayerId(null);
+            setCurrentTime(0);
+          }}
+          onResetProject={handleResetProject}
+          onClose={() => setShowExport(false)}
+          onNotify={notify}
+        />
+      )}
+
+      {toast && <div className="toast-banner">{toast}</div>}
+    </div>
+  );
+}
+
+export default App;
