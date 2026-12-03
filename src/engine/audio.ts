@@ -160,6 +160,48 @@ export function playSynthSfx(
       noise.stop(when + 1.4);
       break;
     }
+    case 'temple-bell': {
+      const partials = [
+        { freq: 440, gain: 0.55, dur: 1.4 },
+        { freq: 880, gain: 0.3, dur: 1.1 },
+        { freq: 1318.5, gain: 0.18, dur: 0.85 },
+      ];
+      partials.forEach((p) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(p.freq, when);
+        g.gain.setValueAtTime(0.001, when);
+        g.gain.linearRampToValueAtTime(p.gain, when + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, when + p.dur);
+        osc.connect(g).connect(master);
+        osc.start(when);
+        osc.stop(when + p.dur + 0.02);
+      });
+      break;
+    }
+    case 'shankh': {
+      const osc = ctx.createOscillator();
+      const harm = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      harm.type = 'sine';
+      osc.frequency.setValueAtTime(246.94, when);
+      osc.frequency.linearRampToValueAtTime(261.63, when + 0.25);
+      osc.frequency.setValueAtTime(261.63, when + 0.25);
+      harm.frequency.setValueAtTime(523.25, when);
+      g.gain.setValueAtTime(0.001, when);
+      g.gain.linearRampToValueAtTime(0.55, when + 0.18);
+      g.gain.linearRampToValueAtTime(0.45, when + 1.0);
+      g.gain.exponentialRampToValueAtTime(0.001, when + 1.45);
+      osc.connect(g).connect(master);
+      harm.connect(g);
+      osc.start(when);
+      harm.start(when);
+      osc.stop(when + 1.48);
+      harm.stop(when + 1.48);
+      break;
+    }
   }
 }
 

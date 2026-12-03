@@ -144,6 +144,95 @@ export const CHARACTER_CATALOG: CharacterCatalogItem[] = [
     secondaryColor: '#ef4444',
     tagline: 'Rattling bone dancer',
   },
+  // Mythology Characters (Indian + Diverse World Mythologies)
+  {
+    id: 'brahma',
+    name: 'Brahma',
+    category: 'mythology',
+    primaryColor: '#f59e0b',
+    secondaryColor: '#ec4899',
+    tagline: 'Creator deity • Lotus & Vedas',
+  },
+  {
+    id: 'vishnu',
+    name: 'Vishnu',
+    category: 'mythology',
+    primaryColor: '#eab308',
+    secondaryColor: '#38bdf8',
+    tagline: 'Preserver • Sudarshan Chakra',
+  },
+  {
+    id: 'shiva',
+    name: 'Mahesh (Shiva)',
+    category: 'mythology',
+    primaryColor: '#ea580c',
+    secondaryColor: '#38bdf8',
+    tagline: 'Mahadev • Crescent & Trishul',
+  },
+  {
+    id: 'indra',
+    name: 'Indra',
+    category: 'mythology',
+    primaryColor: '#fbbf24',
+    secondaryColor: '#0ea5e9',
+    tagline: 'King of Swarga • Vajra',
+  },
+  {
+    id: 'ganesh',
+    name: 'Ganesh',
+    category: 'mythology',
+    primaryColor: '#f97316',
+    secondaryColor: '#facc15',
+    tagline: 'Vighnaharta • Sacred Crown',
+  },
+  {
+    id: 'hanuman',
+    name: 'Hanuman',
+    category: 'mythology',
+    primaryColor: '#ea580c',
+    secondaryColor: '#facc15',
+    tagline: 'Bajrangbali • Golden Gada',
+  },
+  {
+    id: 'ram',
+    name: 'Ram',
+    category: 'mythology',
+    primaryColor: '#2563eb',
+    secondaryColor: '#eab308',
+    tagline: 'Maryada Purushottam • Bow',
+  },
+  {
+    id: 'durga',
+    name: 'Durga Mata',
+    category: 'mythology',
+    primaryColor: '#dc2626',
+    secondaryColor: '#facc15',
+    tagline: 'Shakti Devi • Trishul & Halo',
+  },
+  {
+    id: 'lakshmi',
+    name: 'Lakshmi Mata',
+    category: 'mythology',
+    primaryColor: '#db2777',
+    secondaryColor: '#facc15',
+    tagline: 'Devi of Prosperity • Lotus',
+  },
+  {
+    id: 'zeus',
+    name: 'Zeus (Greek)',
+    category: 'mythology',
+    primaryColor: '#e2e8f0',
+    secondaryColor: '#eab308',
+    tagline: 'Olympus • Lightning Bolt',
+  },
+  {
+    id: 'anubis',
+    name: 'Anubis (Egyptian)',
+    category: 'mythology',
+    primaryColor: '#1e293b',
+    secondaryColor: '#f59e0b',
+    tagline: 'Guardian • Golden Collar',
+  },
 ];
 
 export interface Cc0SpriteCatalogItem {
@@ -353,10 +442,34 @@ export const STICKER_CATALOG: Array<{
 export const BACKGROUND_CATALOG: Array<{
   id: BackgroundPresetId;
   name: string;
-  category: 'village' | 'city' | 'nature' | 'horror';
+  category: 'village' | 'city' | 'nature' | 'horror' | 'mythology';
   previewImage?: string;
   previewGradient: string;
 }> = [
+  {
+    id: 'kailash-peaks',
+    name: 'Mount Kailash',
+    category: 'mythology',
+    previewGradient: 'linear-gradient(180deg, #0f172a 0%, #312e81 48%, #e2e8f0 100%)',
+  },
+  {
+    id: 'vaikuntha-lotus',
+    name: 'Vaikuntha Cosmic',
+    category: 'mythology',
+    previewGradient: 'linear-gradient(180deg, #1e1b4b 0%, #6d28d9 52%, #0284c7 100%)',
+  },
+  {
+    id: 'swarga-palace',
+    name: 'Swarga Darbar',
+    category: 'mythology',
+    previewGradient: 'linear-gradient(180deg, #fef3c7 0%, #f59e0b 52%, #78350f 100%)',
+  },
+  {
+    id: 'ram-ayodhya',
+    name: 'Ayodhya Courtyard',
+    category: 'mythology',
+    previewGradient: 'linear-gradient(180deg, #7c2d12 0%, #ea580c 55%, #fde68a 100%)',
+  },
   {
     id: 'haunted-mansion',
     name: 'Haunted Haveli',
@@ -458,6 +571,7 @@ export const WEATHER_CATALOG: Array<{ id: WeatherEffectId; name: string }> = [
   { id: 'petals', name: 'Flower Petals' },
   { id: 'fireflies', name: 'Fireflies' },
   { id: 'haunted-fog', name: 'Haunted Fog' },
+  { id: 'divine-aura', name: 'Divine Gold Sparkles' },
 ];
 
 export const SFX_CATALOG: Array<{
@@ -472,6 +586,8 @@ export const SFX_CATALOG: Array<{
   { id: 'evil-laugh', name: 'Evil Laugh', duration: 0.9 },
   { id: 'creak', name: 'Door Creak', duration: 0.95 },
   { id: 'thunder', name: 'Thunder Boom', duration: 1.4 },
+  { id: 'temple-bell', name: 'Temple Bell', duration: 1.4 },
+  { id: 'shankh', name: 'Sacred Shankh', duration: 1.45 },
 ];
 
 export function createCharacterLayer(

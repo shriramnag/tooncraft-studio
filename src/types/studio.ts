@@ -29,7 +29,7 @@ export interface CharacterRigOffsets {
   liveViseme?: VisemeShape;
 }
 
-export type CharacterCategory = 'men' | 'women' | 'animals' | 'birds' | 'horror';
+export type CharacterCategory = 'men' | 'women' | 'animals' | 'birds' | 'horror' | 'mythology';
 
 export type CharacterPresetId =
   | 'robo'
@@ -45,7 +45,18 @@ export type CharacterPresetId =
   | 'ghost'
   | 'zombie'
   | 'witch'
-  | 'skeleton';
+  | 'skeleton'
+  | 'brahma'
+  | 'vishnu'
+  | 'shiva'
+  | 'indra'
+  | 'ganesh'
+  | 'hanuman'
+  | 'ram'
+  | 'durga'
+  | 'lakshmi'
+  | 'zeus'
+  | 'anubis';
 export type PropPresetId =
   | 'tree'
   | 'palm-tree'
@@ -144,6 +155,10 @@ export type BackgroundPresetId =
   | 'haunted-mansion'
   | 'spooky-forest'
   | 'graveyard-fog'
+  | 'kailash-peaks'
+  | 'vaikuntha-lotus'
+  | 'swarga-palace'
+  | 'ram-ayodhya'
   | 'city-street'
   | 'jungle-river'
   | 'sunny-park'
@@ -153,7 +168,14 @@ export type BackgroundPresetId =
   | 'studio-stage'
   | 'solid';
 
-export type WeatherEffectId = 'none' | 'rain' | 'snow' | 'petals' | 'fireflies' | 'haunted-fog';
+export type WeatherEffectId =
+  | 'none'
+  | 'rain'
+  | 'snow'
+  | 'petals'
+  | 'fireflies'
+  | 'haunted-fog'
+  | 'divine-aura';
 
 export interface SceneCamera {
   zoom: number; // 1 = fit, up to 2.5
@@ -178,7 +200,16 @@ export interface Scene {
 }
 
 export type AudioSourceKind = 'upload' | 'recording' | 'sfx';
-export type SfxPresetId = 'pop' | 'whoosh' | 'chime' | 'boing' | 'evil-laugh' | 'creak' | 'thunder';
+export type SfxPresetId =
+  | 'pop'
+  | 'whoosh'
+  | 'chime'
+  | 'boing'
+  | 'evil-laugh'
+  | 'creak'
+  | 'thunder'
+  | 'temple-bell'
+  | 'shankh';
 
 export interface AudioClip {
   id: string;

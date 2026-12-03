@@ -20,9 +20,11 @@ import {
   BACKGROUND_CATALOG,
   CC0_SPRITE_CATALOG,
   CHARACTER_CATALOG,
+  createCharacterLayer,
   createEmptyScene,
   createStarterProject,
   PROP_CATALOG,
+  SFX_CATALOG,
 } from './library';
 import { parseProjectJson } from './storage';
 
@@ -186,6 +188,39 @@ describe('animation engine', () => {
     expect(CHARACTER_CATALOG.some((c) => c.category === 'horror' && c.id === 'zombie')).toBe(true);
     expect(CC0_SPRITE_CATALOG.some((s) => s.category === 'horror')).toBe(true);
     expect(BACKGROUND_CATALOG.some((b) => b.category === 'horror' && b.id === 'haunted-mansion')).toBe(true);
+  });
+
+  it('includes dedicated Mythology characters (Indian & diverse) compatible with lip-sync and hand tracking', () => {
+    const requiredIds = [
+      'brahma',
+      'vishnu',
+      'shiva',
+      'indra',
+      'ganesh',
+      'hanuman',
+      'ram',
+      'durga',
+      'lakshmi',
+      'zeus',
+      'anubis',
+    ];
+    for (const id of requiredIds) {
+      const item = CHARACTER_CATALOG.find((c) => c.category === 'mythology' && c.id === id);
+      expect(item).toBeDefined();
+      const layer = createCharacterLayer(item!);
+      expect(layer.animateTalk).toBe(true);
+      expect(layer.linkedAudioClipId).toBe('auto');
+      layer.rigOffsets = { leftArmAngle: -45, rightArmAngle: 60, headAngle: 12, liveViseme: 'A' };
+      expect(layer.rigOffsets.leftArmAngle).toBe(-45);
+      expect(layer.rigOffsets.liveViseme).toBe('A');
+    }
+
+    expect(BACKGROUND_CATALOG.some((b) => b.category === 'mythology' && b.id === 'kailash-peaks')).toBe(true);
+    expect(BACKGROUND_CATALOG.some((b) => b.category === 'mythology' && b.id === 'vaikuntha-lotus')).toBe(true);
+    expect(BACKGROUND_CATALOG.some((b) => b.category === 'mythology' && b.id === 'swarga-palace')).toBe(true);
+    expect(BACKGROUND_CATALOG.some((b) => b.category === 'mythology' && b.id === 'ram-ayodhya')).toBe(true);
+    expect(SFX_CATALOG.some((s) => s.id === 'temple-bell')).toBe(true);
+    expect(SFX_CATALOG.some((s) => s.id === 'shankh')).toBe(true);
   });
 
   it('detects newer GitHub APK releases for 1-click auto-update', () => {

@@ -724,6 +724,142 @@ export function drawBackground(
       });
       break;
     }
+    case 'kailash-peaks': {
+      const sky = ctx.createLinearGradient(0, 0, 0, height);
+      sky.addColorStop(0, '#090d16');
+      sky.addColorStop(0.55, '#312e81');
+      sky.addColorStop(1, '#1e3a8a');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height);
+
+      // Crescent moon & stars
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(width * 0.82, height * 0.18, Math.min(width, height) * 0.06, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(width * 0.84, height * 0.16, Math.min(width, height) * 0.055, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Snow-capped Himalayan peaks
+      [
+        [0.0, 0.35, 0.78, '#94a3b8'],
+        [0.25, 0.52, 0.32, '#e2e8f0'],
+        [0.58, 0.88, 0.44, '#cbd5e1'],
+      ].forEach(([l, mid, pkY, col]) => {
+        ctx.fillStyle = col as string;
+        ctx.beginPath();
+        ctx.moveTo(width * (l as number), height * 0.8);
+        ctx.lineTo(width * (mid as number), height * (pkY as number));
+        ctx.lineTo(width * ((mid as number) + 0.35), height * 0.8);
+        ctx.closePath();
+        ctx.fill();
+      });
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(0, height * 0.76, width, height * 0.24);
+      break;
+    }
+    case 'vaikuntha-lotus': {
+      const sky = ctx.createLinearGradient(0, 0, 0, height);
+      sky.addColorStop(0, '#1e1b4b');
+      sky.addColorStop(0.55, '#6d28d9');
+      sky.addColorStop(1, '#0369a1');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height);
+
+      // Celestial golden aura behind center
+      const aura = ctx.createRadialGradient(
+        width * 0.5,
+        height * 0.44,
+        20,
+        width * 0.5,
+        height * 0.44,
+        width * 0.34,
+      );
+      aura.addColorStop(0, 'rgba(250, 204, 21, 0.45)');
+      aura.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = aura;
+      ctx.fillRect(0, 0, width, height);
+
+      // Cosmic ocean waves & floating lotuses
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(0, height * 0.72, width, height * 0.28);
+      [0.2, 0.5, 0.8].forEach((lx) => {
+        const px = width * lx;
+        const py = height * 0.78;
+        ctx.fillStyle = '#16a34a';
+        ctx.beginPath();
+        ctx.ellipse(px, py + 8, 56, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f472b6';
+        [-16, 0, 16].forEach((dx) => {
+          ctx.beginPath();
+          ctx.ellipse(px + dx, py - 4, 15, 22, dx * 0.02, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      });
+      break;
+    }
+    case 'swarga-palace': {
+      const sky = ctx.createLinearGradient(0, 0, 0, height);
+      sky.addColorStop(0, '#fef3c7');
+      sky.addColorStop(0.55, '#f59e0b');
+      sky.addColorStop(1, '#92400e');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height);
+
+      // Golden clouds & ornate darbar pillars
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      [0.18, 0.5, 0.84].forEach((cx) => {
+        ctx.beginPath();
+        ctx.arc(width * cx, height * 0.22, 42, 0, Math.PI * 2);
+        ctx.arc(width * cx + 38, height * 0.24, 32, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      [0.14, 0.86].forEach((px) => {
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 4;
+        drawRoundedRect(ctx, width * px - 22, height * 0.14, 44, height * 0.64, 8);
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(0, height * 0.74, width, height * 0.26);
+      break;
+    }
+    case 'ram-ayodhya': {
+      const sky = ctx.createLinearGradient(0, 0, 0, height);
+      sky.addColorStop(0, '#7c2d12');
+      sky.addColorStop(0.55, '#ea580c');
+      sky.addColorStop(1, '#fde68a');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height);
+
+      // Temple dome silhouette + saffron flag
+      ctx.fillStyle = '#f59e0b';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(width * 0.34, height * 0.72);
+      ctx.lineTo(width * 0.5, height * 0.26);
+      ctx.lineTo(width * 0.66, height * 0.72);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(width * 0.5, height * 0.14);
+      ctx.lineTo(width * 0.58, height * 0.18);
+      ctx.lineTo(width * 0.5, height * 0.22);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(0, height * 0.72, width, height * 0.28);
+      break;
+    }
   }
 }
 
@@ -786,6 +922,16 @@ function drawWeatherEffect(
       ctx.fillStyle = 'rgba(148, 163, 184, 0.24)';
       ctx.beginPath();
       ctx.ellipse(x, y, 160, 42, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (weather === 'divine-aura') {
+    for (let i = 0; i < 36; i++) {
+      const x = ((i * 109 + Math.sin(time * 1.3 + i) * 32) % (width - 40)) + 20;
+      const y = height - (((i * 83 + time * 44) % (height - 20)) + 10);
+      const glow = 0.4 + 0.5 * Math.abs(Math.sin(time * 3 + i));
+      ctx.fillStyle = `rgba(250, 204, 21, ${glow.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, 3.5 + (i % 3), 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -921,6 +1067,313 @@ function drawDogCharacter(
   ctx.restore();
 }
 
+const MYTHOLOGY_IDS = new Set([
+  'brahma',
+  'vishnu',
+  'shiva',
+  'indra',
+  'ganesh',
+  'hanuman',
+  'ram',
+  'durga',
+  'lakshmi',
+  'zeus',
+  'anubis',
+]);
+
+const MULTI_ARM_DEITIES = new Set(['brahma', 'vishnu', 'ganesh', 'durga', 'lakshmi']);
+const CROWNED_DEITIES = new Set([
+  'brahma',
+  'vishnu',
+  'indra',
+  'ganesh',
+  'hanuman',
+  'ram',
+  'durga',
+  'lakshmi',
+]);
+const DHOTI_DEITIES = new Set(['brahma', 'vishnu', 'indra', 'ganesh', 'hanuman', 'ram', 'shiva']);
+const SAREE_DEITIES = new Set(['durga', 'lakshmi']);
+
+const SKIN_TONE_BY_PRESET: Record<string, string> = {
+  zombie: '#84cc16',
+  ghost: '#f1f5f9',
+  skeleton: '#f1f5f9',
+  witch: '#a3e635',
+  kisan: '#c27c4e',
+  meera: '#f5cba7',
+  youth: '#f5cba7',
+  sita: '#f5cba7',
+  dadi: '#f1c29b',
+  vishnu: '#7dd3fc',
+  ram: '#7dd3fc',
+  shiva: '#cbd5e1',
+  ganesh: '#fdba74',
+  hanuman: '#fb923c',
+  anubis: '#1e293b',
+  durga: '#fde68a',
+  lakshmi: '#fde68a',
+  brahma: '#f5cba7',
+  indra: '#f5cba7',
+  zeus: '#f5cba7',
+};
+
+function drawMythologyBackLayer(
+  ctx: CanvasRenderingContext2D,
+  layer: CharacterLayer,
+  skinTone: string,
+  time: number,
+  isPlaying: boolean,
+  leftRigRad: number,
+  rightRigRad: number,
+) {
+  const pulse = isPlaying ? 0.55 + Math.sin(time * 4) * 0.15 : 0.6;
+  // Golden celestial aura behind head
+  ctx.save();
+  ctx.strokeStyle = layer.presetId === 'anubis' ? 'rgba(245, 158, 11, 0.7)' : 'rgba(250, 204, 21, 0.85)';
+  ctx.lineWidth = 4;
+  ctx.fillStyle = `rgba(253, 224, 71, ${(pulse * 0.25).toFixed(2)})`;
+  ctx.beginPath();
+  ctx.arc(0, -48, 56, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  if (layer.presetId === 'vishnu') {
+    // Rotating Sudarshan Chakra halo rays
+    const rot = isPlaying ? time * 1.4 : 0;
+    ctx.save();
+    ctx.translate(46, -24);
+    ctx.rotate(rot);
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 14, Math.sin(a) * 14);
+      ctx.lineTo(Math.cos(a) * 20, Math.sin(a) * 20);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (layer.presetId === 'shiva' || layer.presetId === 'durga') {
+    // Sacred Trishul (trident)
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(46, 86);
+    ctx.lineTo(46, -86);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(32, -88);
+    ctx.quadraticCurveTo(46, -68, 60, -88);
+    ctx.moveTo(46, -104);
+    ctx.lineTo(46, -72);
+    ctx.stroke();
+  } else if (layer.presetId === 'ram') {
+    // Golden Dhanush bow over shoulder
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(-18, 6, 62, -Math.PI * 0.72, Math.PI * 0.42);
+    ctx.stroke();
+  } else if (layer.presetId === 'hanuman') {
+    // Vanara tail + Golden Gada mace
+    ctx.strokeStyle = '#ea580c';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(-24, 52);
+    ctx.quadraticCurveTo(-72, 26, -54, -22);
+    ctx.stroke();
+    ctx.fillStyle = '#facc15';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(52, 42, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (layer.presetId === 'indra' || layer.presetId === 'zeus') {
+    // Vajra / Lightning bolt emblem
+    ctx.fillStyle = '#fde047';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(52, -46);
+    ctx.lineTo(40, -18);
+    ctx.lineTo(50, -18);
+    ctx.lineTo(42, 8);
+    ctx.lineTo(62, -24);
+    ctx.lineTo(52, -24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Upper secondary divine arms (tracks hand-tracking offsets smoothly!)
+  if (MULTI_ARM_DEITIES.has(layer.presetId)) {
+    [
+      { sx: -26, base: -2.25 + leftRigRad * 0.6 },
+      { sx: 26, base: 2.25 + rightRigRad * 0.6 },
+    ].forEach(({ sx, base }) => {
+      ctx.save();
+      ctx.translate(sx, 2);
+      ctx.rotate(base);
+      ctx.fillStyle = skinTone;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3.5;
+      drawRoundedRect(ctx, -7, 0, 14, 38, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 40, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+  ctx.restore();
+}
+
+function drawMythologyHeadDetails(
+  ctx: CanvasRenderingContext2D,
+  presetId: string,
+  skinTone: string,
+) {
+  if (presetId === 'brahma') {
+    // Subtle left & right creator faces + white sage beard
+    [-38, 38].forEach((ox) => {
+      ctx.fillStyle = skinTone;
+      ctx.beginPath();
+      ctx.arc(ox, -50, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.moveTo(-22, -22);
+    ctx.quadraticCurveTo(0, 8, 22, -22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (presetId === 'ganesh') {
+    // Rounded elephant ears
+    [-42, 42].forEach((ex) => {
+      ctx.fillStyle = skinTone;
+      ctx.beginPath();
+      ctx.ellipse(ex, -46, 18, 26, ex < 0 ? -0.25 : 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+    // Graceful side-curved trunk leaving mouth viseme clearly visible!
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 13;
+    ctx.beginPath();
+    ctx.moveTo(-4, -44);
+    ctx.quadraticCurveTo(-24, -42, -28, -22);
+    ctx.stroke();
+    ctx.strokeStyle = skinTone;
+    ctx.lineWidth = 8.5;
+    ctx.beginPath();
+    ctx.moveTo(-4, -44);
+    ctx.quadraticCurveTo(-24, -42, -28, -22);
+    ctx.stroke();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 4.2;
+  } else if (presetId === 'anubis') {
+    // Pointed jackal ears & Egyptian nemes flaps
+    [
+      [-34, -12],
+      [34, 12],
+    ].forEach(([ex, tipShift]) => {
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.moveTo(ex - 10, -74);
+      ctx.lineTo(ex + tipShift, -124);
+      ctx.lineTo(ex + 10, -74);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    });
+    ctx.fillStyle = '#f59e0b';
+    drawRoundedRect(ctx, -44, -84, 88, 12, 5);
+    ctx.fill();
+    ctx.stroke();
+  } else if (presetId === 'shiva') {
+    // Jata hair bun + crescent moon + tripundra tilak
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(0, -96, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(14, -100, 9, 0.4, Math.PI * 1.45);
+    ctx.fill();
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 2.4;
+    [-70, -65].forEach((ty) => {
+      ctx.beginPath();
+      ctx.moveTo(-10, ty);
+      ctx.lineTo(10, ty);
+      ctx.stroke();
+    });
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(0, -61, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 4.2;
+  } else if (presetId === 'zeus') {
+    // Silver hair, full beard & golden laurel band
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.arc(0, -56, 43, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-26, -22);
+    ctx.quadraticCurveTo(0, 12, 26, -22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#eab308';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-36, -74);
+    ctx.lineTo(36, -74);
+    ctx.stroke();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 4.2;
+  }
+
+  if (CROWNED_DEITIES.has(presetId)) {
+    // Dark hairline + ornate golden Mukut crown + sacred tilak
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(0, -56, 42, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.moveTo(-34, -80);
+    ctx.lineTo(-22, -104);
+    ctx.lineTo(0, -124);
+    ctx.lineTo(22, -104);
+    ctx.lineTo(34, -80);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(0, -96, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = presetId === 'durga' || presetId === 'lakshmi' ? '#dc2626' : '#fef08a';
+    ctx.beginPath();
+    ctx.arc(0, -64, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 function drawCharacter(
   ctx: CanvasRenderingContext2D,
   layer: CharacterLayer,
@@ -1006,6 +1459,15 @@ function drawCharacter(
   ctx.ellipse(0, (isSit ? 86 : 108) - bob * 0.5, 42, 10, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  const skinTone =
+    layer.presetId === 'cat'
+      ? layer.secondaryColor
+      : (SKIN_TONE_BY_PRESET[layer.presetId] ?? '#fde68a');
+
+  if (MYTHOLOGY_IDS.has(layer.presetId) && !isBack) {
+    drawMythologyBackLayer(ctx, layer, skinTone, time, isPlaying, leftRigRad, rightRigRad);
+  }
+
   // Legs / Dhoti / Saree / Ghost Shroud
   if (isGhost) {
     // Floating ghost tail instead of legs
@@ -1018,9 +1480,16 @@ function drawCharacter(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-  } else if (layer.presetId === 'kisan') {
-    // Traditional Dhoti
-    ctx.fillStyle = '#f8fafc';
+  } else if (layer.presetId === 'kisan' || DHOTI_DEITIES.has(layer.presetId) || layer.presetId === 'zeus') {
+    // Traditional Dhoti / Pitambari / Chiton
+    ctx.fillStyle =
+      layer.presetId === 'kisan'
+        ? '#f8fafc'
+        : layer.presetId === 'shiva'
+          ? '#ea580c'
+          : layer.presetId === 'zeus'
+            ? '#f8fafc'
+            : '#fef08a';
     ctx.beginPath();
     ctx.moveTo(-30, 50);
     ctx.lineTo(-26 - legSwing * 0.5, 96);
@@ -1030,7 +1499,7 @@ function drawCharacter(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-  } else if (layer.presetId === 'sita' || layer.presetId === 'dadi') {
+  } else if (layer.presetId === 'sita' || layer.presetId === 'dadi' || SAREE_DEITIES.has(layer.presetId)) {
     // Traditional Saree skirt
     ctx.fillStyle = layer.primaryColor;
     ctx.beginPath();
@@ -1078,23 +1547,6 @@ function drawCharacter(
     ctx.fill();
     ctx.stroke();
   }
-
-  const skinTone =
-    layer.presetId === 'zombie'
-      ? '#84cc16'
-      : layer.presetId === 'ghost' || layer.presetId === 'skeleton'
-        ? '#f1f5f9'
-        : layer.presetId === 'witch'
-          ? '#a3e635'
-          : layer.presetId === 'kisan'
-            ? '#c27c4e'
-            : layer.presetId === 'meera' || layer.presetId === 'youth' || layer.presetId === 'sita'
-              ? '#f5cba7'
-              : layer.presetId === 'dadi'
-                ? '#f1c29b'
-                : layer.presetId === 'cat'
-                  ? layer.secondaryColor
-                  : '#fde68a';
 
   // Left arm (supports erratic horror twitch + haunt reach)
   ctx.save();
@@ -1159,7 +1611,7 @@ function drawCharacter(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-  } else if ((layer.presetId === 'sita' || layer.presetId === 'dadi') && !isBack) {
+  } else if ((layer.presetId === 'sita' || layer.presetId === 'dadi' || SAREE_DEITIES.has(layer.presetId)) && !isBack) {
     // Saree pallu diagonal drape
     ctx.fillStyle = layer.secondaryColor;
     ctx.beginPath();
@@ -1170,6 +1622,15 @@ function drawCharacter(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+  } else if (MYTHOLOGY_IDS.has(layer.presetId) && !isBack) {
+    // Sacred golden chest necklace / Egyptian collar
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = layer.presetId === 'anubis' ? 8 : 5;
+    ctx.beginPath();
+    ctx.arc(0, -2, 22, 0.15, Math.PI - 0.15);
+    ctx.stroke();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 4.2;
   } else if (!isBack) {
     ctx.fillStyle = layer.secondaryColor;
     ctx.beginPath();
@@ -1350,6 +1811,8 @@ function drawCharacter(
       ctx.quadraticCurveTo(14, -74, -42, -56);
       ctx.fill();
       ctx.stroke();
+    } else if (MYTHOLOGY_IDS.has(layer.presetId)) {
+      drawMythologyHeadDetails(ctx, layer.presetId, skinTone);
     } else if (layer.presetId === 'sage') {
       ctx.fillStyle = layer.primaryColor;
       ctx.beginPath();
@@ -1392,7 +1855,9 @@ function drawCharacter(
         ? '#ef4444'
         : layer.presetId === 'robo'
           ? '#38bdf8'
-          : '#0f172a';
+          : layer.presetId === 'anubis'
+            ? '#facc15'
+            : '#0f172a';
     ctx.fillStyle = eyeFill;
     const eyeR = layer.expression === 'surprised' || isHorror ? 7 : 5.5;
     ctx.beginPath();
