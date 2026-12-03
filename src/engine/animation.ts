@@ -1,5 +1,7 @@
 import type {
   AspectRatio,
+  CameraMotionId,
+  CharacterLayer,
   EasingMode,
   Keyframe,
   LayerTransform,
@@ -150,4 +152,103 @@ export function resolveSceneAtGlobalTime(
     elapsed += dur;
   }
   return null;
+}
+
+export interface DynamicCameraFrame {
+  zoom: number;
+  panX: number;
+  panY: number;
+  tiltRad: number;
+  resolvedMotion: CameraMotionId;
+}
+
+const VEHICLE_INTERIOR_BGS = new Set(['car-interior', 'tractor-interior', 'bus-interior']);
+
+export function resolveContextCameraMotion(scene: Scene): CameraMotionId {
+  const explicit = scene.camera?.motion;
+  if (explicit && explicit !== 'auto-context') return explicit;
+
+  const isInterior = VEHICLE_INTERIOR_BGS.has(scene.background.presetId);
+  const chars = scene.layers.filter(
+    (l): l is CharacterLayer => l.visible && l.kind === 'character',
+  );
+  const isDriving = chars.some(
+    (c) => c.pose === 'drive-tractor' || c.pose === 'tractor-plough' || c.pose === 'drive-car',
+  );
+  if (isInterior || isDriving) return 'vehicle-shake';
+
+  const isPloughing =
+    chars.some((c) => c.pose === 'plough' || c.pose === 'harvest') ||
+    scene.background.presetId === 'village-farming';
+  if (isPloughing) return 'cinematic-pan';
+
+  const isHorror =
+    chars.some((c) => c.horrorReactive || c.pose === 'haunt') ||
+    scene.background.presetId === 'haunted-mansion' ||
+    scene.background.presetId === 'spooky-forest';
+  if (isHorror) return 'handheld';
+
+  return 'static';
+}
+
+export function computeDynamicCameraTransform(
+  scene: Scene,
+  time: number,
+  isPlaying: boolean,
+): DynamicCameraFrame {
+  const baseZoom = scene.camera?.zoom ?? 1;
+  const basePanX = scene.camera?.panX ?? 0;
+  const basePanY = scene.camera?.panY ?? 0;
+  const resolvedMotion = resolveContextCameraMotion(scene);
+
+  if (!isPlaying || resolvedMotion === 'static') {
+    return { zoom: baseZoom, panX: basePanX, panY: basePanY, tiltRad: 0, resolvedMotion };
+  }
+
+  const dur = Math.max(1, scene.duration);
+  const norm = clamp(time / dur, 0, 1);
+
+  switch (resolvedMotion) {
+    case 'vehicle-shake': {
+      // Subtle road/cab sway, engine vibration & speed breathing zoom
+      return {
+        zoom: clamp(baseZoom * (1.03 + Math.sin(time * 1.1) * 0.03), 1, 2.5),
+        panX: clamp(basePanX + Math.sin(time * 1.6) * 0.025, -0.45, 0.45),
+        panY: clamp(basePanY + Math.sin(time * 16) * 0.011, -0.45, 0.45),
+        tiltRad: Math.sin(time * 1.8) * 0.018,
+        resolvedMotion,
+      };
+    }
+    case 'cinematic-pan': {
+      const sweep = (applyEasing(norm, 'easeInOut') - 0.5) * 0.16;
+      return {
+        zoom: clamp(Math.max(1.1, baseZoom * 1.08), 1, 2.5),
+        panX: clamp(basePanX + sweep, -0.45, 0.45),
+        panY: basePanY,
+        tiltRad: 0,
+        resolvedMotion,
+      };
+    }
+    case 'slow-push': {
+      const push = applyEasing(norm, 'easeInOut') * 0.22;
+      return {
+        zoom: clamp(baseZoom + push, 1, 2.5),
+        panX: basePanX,
+        panY: clamp(basePanY - push * 0.08, -0.45, 0.45),
+        tiltRad: 0,
+        resolvedMotion,
+      };
+    }
+    case 'handheld': {
+      return {
+        zoom: clamp(Math.max(1.06, baseZoom * 1.05), 1, 2.5),
+        panX: clamp(basePanX + Math.sin(time * 2.3) * 0.02, -0.45, 0.45),
+        panY: clamp(basePanY + Math.cos(time * 3.1) * 0.02, -0.45, 0.45),
+        tiltRad: Math.sin(time * 2.7) * 0.022,
+        resolvedMotion,
+      };
+    }
+    default:
+      return { zoom: baseZoom, panX: basePanX, panY: basePanY, tiltRad: 0, resolvedMotion };
+  }
 }

@@ -28,8 +28,20 @@ export type CharacterPose =
   | 'plough'
   | 'dig'
   | 'drive-tractor'
-  | 'drive-car';
-export type InteractToolId = 'none' | 'plough' | 'shovel' | 'pickaxe' | 'tractor' | 'car';
+  | 'tractor-plough'
+  | 'drive-car'
+  | 'harvest'
+  | 'carry-pot';
+export type InteractToolId =
+  | 'none'
+  | 'plough'
+  | 'shovel'
+  | 'pickaxe'
+  | 'tractor'
+  | 'tractor-plough'
+  | 'car'
+  | 'harvest'
+  | 'carry-pot';
 export type CharacterAngle = 'front' | 'side' | 'back';
 export type VisemeShape = 'rest' | 'A' | 'E' | 'I' | 'O' | 'U' | 'M';
 export type CharacterHeadwear =
@@ -192,6 +204,9 @@ export type BackgroundPresetId =
   | 'village-farming'
   | 'village-harvest'
   | 'village-market'
+  | 'car-interior'
+  | 'tractor-interior'
+  | 'bus-interior'
   | 'haunted-mansion'
   | 'spooky-forest'
   | 'graveyard-fog'
@@ -217,10 +232,19 @@ export type WeatherEffectId =
   | 'haunted-fog'
   | 'divine-aura';
 
+export type CameraMotionId =
+  | 'static'
+  | 'auto-context'
+  | 'vehicle-shake'
+  | 'cinematic-pan'
+  | 'slow-push'
+  | 'handheld';
+
 export interface SceneCamera {
   zoom: number; // 1 = fit, up to 2.5
   panX: number; // -0.5 .. 0.5 normalized
   panY: number; // -0.5 .. 0.5 normalized
+  motion?: CameraMotionId;
 }
 
 export interface SceneBackground {

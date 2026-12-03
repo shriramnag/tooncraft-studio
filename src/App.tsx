@@ -318,7 +318,25 @@ export function App() {
   };
 
   const handleChangeBackground = (background: SceneBackground) => {
-    updateActiveScene((scene) => ({ ...scene, background }));
+    const isVehicleInterior =
+      background.presetId === 'car-interior' ||
+      background.presetId === 'tractor-interior' ||
+      background.presetId === 'bus-interior';
+    updateActiveScene((scene) => ({
+      ...scene,
+      background,
+      camera: isVehicleInterior
+        ? {
+            zoom: scene.camera?.zoom ?? 1.06,
+            panX: scene.camera?.panX ?? 0,
+            panY: scene.camera?.panY ?? 0,
+            motion: scene.camera?.motion ?? 'auto-context',
+          }
+        : scene.camera,
+    }));
+    if (isVehicleInterior) {
+      notify('Interior scene + Cinematic Dynamic Camera active');
+    }
   };
 
   const handleChangeWeather = (weather: WeatherEffectId) => {

@@ -456,20 +456,22 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
 
       {category === 'scenes' && (
         <>
-          {(['village', 'mythology', 'horror', 'city', 'nature'] as const).map((bgCat) => (
+          {(['village', 'interior', 'mythology', 'horror', 'city', 'nature'] as const).map((bgCat) => (
             <section key={bgCat} className="tool-section">
               <div className="section-title">
                 <Palette size={16} />
                 <span>
                   {bgCat === 'village'
                     ? 'Village, Farming & Gaon Backgrounds'
-                    : bgCat === 'mythology'
-                      ? 'Mythology & Divine Backgrounds'
-                      : bgCat === 'horror'
-                        ? 'Horror / Haunted Backgrounds'
-                        : bgCat === 'city'
-                          ? 'City & Indoor Backgrounds'
-                          : 'Nature & Studio Backgrounds'}
+                    : bgCat === 'interior'
+                      ? 'Vehicle Interiors (In-Car / Tractor Cab POV)'
+                      : bgCat === 'mythology'
+                        ? 'Mythology & Divine Backgrounds'
+                        : bgCat === 'horror'
+                          ? 'Horror / Haunted Backgrounds'
+                          : bgCat === 'city'
+                            ? 'City & Indoor Backgrounds'
+                            : 'Nature & Studio Backgrounds'}
                 </span>
               </div>
               <div className="asset-grid">

@@ -121,6 +121,16 @@ export const CHARACTER_ANIMATION_PRESETS: AnimationActionPreset[] = [
     interactTool: 'shovel',
   },
   {
+    id: 'tractor-plough',
+    label: 'Tractor + Hal Chalana',
+    subtitle: 'Drive tractor pulling plough + flying soil',
+    pose: 'tractor-plough',
+    expression: 'happy',
+    animateTalk: true,
+    horrorReactive: false,
+    interactTool: 'tractor-plough',
+  },
+  {
     id: 'drive-tractor',
     label: 'Drive Tractor',
     subtitle: 'Steer farm tractor + smoke & wheels',
@@ -139,6 +149,26 @@ export const CHARACTER_ANIMATION_PRESETS: AnimationActionPreset[] = [
     animateTalk: true,
     horrorReactive: false,
     interactTool: 'car',
+  },
+  {
+    id: 'harvest',
+    label: 'Fasal Katai (Harvest)',
+    subtitle: 'Sickle reaping golden field crops',
+    pose: 'harvest',
+    expression: 'happy',
+    animateTalk: true,
+    horrorReactive: false,
+    interactTool: 'harvest',
+  },
+  {
+    id: 'carry-pot',
+    label: 'Matka Pani (Village Walk)',
+    subtitle: 'Carry clay water pot walking gracefully',
+    pose: 'carry-pot',
+    expression: 'happy',
+    animateTalk: true,
+    horrorReactive: false,
+    interactTool: 'carry-pot',
   },
   {
     id: 'idle',
@@ -183,9 +213,14 @@ function getActionIcon(id: string) {
     case 'dig':
       return <Pickaxe size={18} />;
     case 'drive-tractor':
+    case 'tractor-plough':
       return <Tractor size={18} />;
     case 'drive-car':
       return <Car size={18} />;
+    case 'harvest':
+      return <Wheat size={18} />;
+    case 'carry-pot':
+      return <Footprints size={18} />;
     case 'idle':
     default:
       return <Smile size={18} />;

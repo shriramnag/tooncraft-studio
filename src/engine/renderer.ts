@@ -12,7 +12,7 @@ import type {
   VisemeShape,
   WeatherEffectId,
 } from '../types/studio';
-import { interpolateLayerTransform } from './animation';
+import { computeDynamicCameraTransform, interpolateLayerTransform } from './animation';
 import { sampleMouthState, type MouthSample } from './lipsync';
 
 const imageCache = new Map<string, HTMLImageElement>();
@@ -322,6 +322,223 @@ export function drawBackground(
         ctx.fillRect(sx - 64, sy + 64, 128, 36);
         ctx.strokeRect(sx - 64, sy + 64, 128, 36);
       });
+      break;
+    }
+    case 'car-interior': {
+      // Moving scenery outside front windshield
+      const sky = ctx.createLinearGradient(0, 0, 0, height * 0.56);
+      sky.addColorStop(0, '#38bdf8');
+      sky.addColorStop(1, '#e0f2fe');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height * 0.56);
+
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(0, height * 0.44, width, height * 0.36);
+
+      // Perspective village road outside windshield
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.moveTo(width * 0.44, height * 0.44);
+      ctx.lineTo(width * 0.56, height * 0.44);
+      ctx.lineTo(width * 0.85, height * 0.78);
+      ctx.lineTo(width * 0.15, height * 0.78);
+      ctx.closePath();
+      ctx.fill();
+
+      // Scrolling dashed center road stripes & passing roadside trees
+      const travel = isPlaying ? time * 140 : 0;
+      ctx.fillStyle = '#fef08a';
+      for (let i = 0; i < 4; i++) {
+        const p = ((i / 4) + (time * (isPlaying ? 1.4 : 0))) % 1;
+        const sy = height * (0.45 + p * 0.3);
+        ctx.fillRect(width * 0.495 - p * 4, sy, 4 + p * 8, 12 + p * 24);
+      }
+      [0.12, 0.28, 0.72, 0.88].forEach((txBase, idx) => {
+        const shift = ((travel + idx * 180) % (width * 0.4));
+        const tx = txBase < 0.5 ? width * txBase - shift * 0.25 : width * txBase + shift * 0.25;
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.arc(tx, height * 0.38, 34, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Car roof headliner + windshield A-pillars
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, width, height * 0.11);
+      ctx.beginPath();
+      ctx.moveTo(0, height * 0.1);
+      ctx.lineTo(width * 0.08, height * 0.1);
+      ctx.lineTo(width * 0.03, height * 0.72);
+      ctx.lineTo(0, height * 0.72);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(width, height * 0.1);
+      ctx.lineTo(width * 0.92, height * 0.1);
+      ctx.lineTo(width * 0.97, height * 0.72);
+      ctx.lineTo(width, height * 0.72);
+      ctx.closePath();
+      ctx.fill();
+
+      // Rear-view mirror gently swaying
+      ctx.save();
+      ctx.translate(width * 0.5, height * 0.12);
+      ctx.rotate(isPlaying ? Math.sin(time * 3.5) * 0.05 : 0);
+      ctx.fillStyle = '#1e293b';
+      drawRoundedRect(ctx, -56, 0, 112, 28, 8);
+      ctx.fill();
+      ctx.fillStyle = '#7dd3fc';
+      drawRoundedRect(ctx, -48, 4, 96, 20, 5);
+      ctx.fill();
+      ctx.restore();
+
+      // Car dashboard & seats silhouette in lower foreground
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.moveTo(0, height * 0.7);
+      ctx.quadraticCurveTo(width * 0.5, height * 0.64, width, height * 0.7);
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fill();
+
+      // Glowing speedometer cluster + steering wheel turning smoothly
+      const wheelRot = isPlaying ? Math.sin(time * 2.4) * 0.18 : 0;
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(width * 0.28, height * 0.76, 42, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(width * 0.28, height * 0.75);
+      ctx.lineTo(
+        width * 0.28 + Math.cos(-Math.PI * 0.65 + (isPlaying ? Math.sin(time * 4) * 0.35 : 0)) * 28,
+        height * 0.75 + Math.sin(-Math.PI * 0.65) * 28,
+      );
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(width * 0.28, height * 0.84);
+      ctx.rotate(wheelRot);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.arc(0, 0, 68, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      break;
+    }
+    case 'tractor-interior': {
+      const sky = ctx.createLinearGradient(0, 0, 0, height * 0.48);
+      sky.addColorStop(0, '#38bdf8');
+      sky.addColorStop(1, '#fef9c3');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height * 0.48);
+
+      // Ploughed farm field scrolling under hood
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(0, height * 0.46, width, height * 0.54);
+      const scrollY = isPlaying ? (time * 90) % 44 : 0;
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 8; i++) {
+        const y = height * 0.48 + i * 44 + scrollY;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+
+      // Projecting red tractor engine hood + exhaust chimney vibrating in cab POV
+      const engVib = isPlaying ? Math.sin(time * 24) * 2 : 0;
+      ctx.save();
+      ctx.translate(0, engVib);
+      ctx.fillStyle = '#dc2626';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(width * 0.34, height);
+      ctx.lineTo(width * 0.41, height * 0.52);
+      ctx.lineTo(width * 0.59, height * 0.52);
+      ctx.lineTo(width * 0.66, height);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#334155';
+      drawRoundedRect(ctx, width * 0.54, height * 0.25, 18, height * 0.28, 6);
+      ctx.fill();
+      ctx.stroke();
+      if (isPlaying) {
+        const puffY = height * 0.22 - ((time * 42) % 44);
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
+        ctx.beginPath();
+        ctx.arc(width * 0.56, puffY, 16, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Yellow tractor canopy roof & pillars overhead
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(0, 0, width, height * 0.09);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(width * 0.06, height * 0.09, 14, height * 0.7);
+      ctx.fillRect(width * 0.92, height * 0.09, 14, height * 0.7);
+
+      // Tractor cab steering wheel
+      ctx.save();
+      ctx.translate(width * 0.5, height * 0.84);
+      ctx.rotate(isPlaying ? Math.sin(time * 2.8) * 0.2 : 0);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.arc(0, 0, 74, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-70, 0);
+      ctx.lineTo(70, 0);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, 70);
+      ctx.stroke();
+      ctx.restore();
+      break;
+    }
+    case 'bus-interior': {
+      // Wide rural bus interior with scrolling trees through passenger windows
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillRect(0, height * 0.14, width, height * 0.44);
+      const treeShift = isPlaying ? (time * 160) % (width + 160) : 0;
+      ctx.fillStyle = '#16a34a';
+      for (let i = 0; i < 6; i++) {
+        const tx = ((i * 260 - treeShift + width * 2) % (width + 200)) - 100;
+        ctx.beginPath();
+        ctx.arc(tx, height * 0.46, 54, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Bus window pillars + blue interior wall & seats
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillRect(0, 0, width, height * 0.15);
+      ctx.fillRect(0, height * 0.56, width, height * 0.44);
+      [0.02, 0.33, 0.66, 0.96].forEach((px) => {
+        ctx.fillRect(width * px - 12, height * 0.14, 24, height * 0.44);
+      });
+      // Metal overhead grab rail
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(width * 0.05, height * 0.11);
+      ctx.lineTo(width * 0.95, height * 0.11);
+      ctx.stroke();
+      // Bus bench backrests
+      ctx.fillStyle = '#b45309';
+      drawRoundedRect(ctx, width * 0.08, height * 0.7, width * 0.32, height * 0.22, 12);
+      ctx.fill();
+      drawRoundedRect(ctx, width * 0.6, height * 0.7, width * 0.32, height * 0.22, 12);
+      ctx.fill();
       break;
     }
     case 'village-well': {
@@ -1723,7 +1940,15 @@ function drawCustomOutfitTorso(
 
 function drawCharacterInteractOverlay(
   ctx: CanvasRenderingContext2D,
-  activeTool: 'plough' | 'shovel' | 'pickaxe' | 'tractor' | 'car',
+  activeTool:
+    | 'plough'
+    | 'shovel'
+    | 'pickaxe'
+    | 'tractor'
+    | 'tractor-plough'
+    | 'car'
+    | 'harvest'
+    | 'carry-pot',
   interactTint: string | undefined,
   time: number,
   isPlaying: boolean,
@@ -1734,7 +1959,7 @@ function drawCharacterInteractOverlay(
   ctx.strokeStyle = '#0f172a';
   ctx.lineWidth = 4;
 
-  if (activeTool === 'tractor') {
+  if (activeTool === 'tractor' || activeTool === 'tractor-plough') {
     const tint = interactTint || '#dc2626';
     // Steering column + wheel in driver's grip
     ctx.beginPath();
@@ -1749,6 +1974,32 @@ function drawCharacterInteractOverlay(
     ctx.scale(1.38, 1.38);
     drawPropVehicleOrTool(ctx, 'tractor', tint, time, isPlaying, wheelAngle);
     ctx.restore();
+
+    if (activeTool === 'tractor-plough') {
+      // Hitched trailing Hal/plough behind tractor rear wheel actively ploughing field
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-48, 80);
+      ctx.lineTo(-96, 88);
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(-128, 72);
+      ctx.scale(0.95, 0.95);
+      drawPropVehicleOrTool(ctx, 'plough', '#92400e', time, isPlaying, wheelAngle);
+      ctx.restore();
+      if (isPlaying) {
+        ctx.fillStyle = '#78350f';
+        for (let i = 0; i < 5; i++) {
+          const phase = (time * 6 + i * 0.35) % 1;
+          const dx = -126 - phase * 42;
+          const dy = 104 - Math.sin(phase * Math.PI) * 24;
+          ctx.beginPath();
+          ctx.arc(dx, dy, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
   } else if (activeTool === 'car') {
     const tint = interactTint || '#ec4899';
     ctx.beginPath();
@@ -1803,7 +2054,7 @@ function drawCharacterInteractOverlay(
         ctx.fill();
       }
     }
-  } else {
+  } else if (activeTool === 'shovel' || activeTool === 'pickaxe') {
     const tint = interactTint || (activeTool === 'shovel' ? '#78350f' : '#475569');
     ctx.save();
     ctx.translate(48, 30);
@@ -1818,6 +2069,38 @@ function drawCharacterInteractOverlay(
         ctx.fill();
       });
     }
+  } else if (activeTool === 'harvest') {
+    // Golden wheat bundle on left hand + curved iron sickle (Hansiya) on right hand
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.ellipse(-44, 24, 14, 26, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(46, 28);
+    ctx.rotate(digSwing * 0.9);
+    ctx.fillStyle = '#92400e';
+    drawRoundedRect(ctx, -4, 0, 8, 22, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(14, -4, 18, Math.PI * 0.85, Math.PI * 2.05);
+    ctx.stroke();
+    ctx.restore();
+  } else if (activeTool === 'carry-pot') {
+    // Traditional terracotta earthen Matka balanced cleanly at shoulder/hip or overhead
+    ctx.fillStyle = '#b45309';
+    ctx.beginPath();
+    ctx.arc(-44, -22, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#92400e';
+    drawRoundedRect(ctx, -56, -46, 24, 8, 4);
+    ctx.fill();
+    ctx.stroke();
   }
 
   ctx.restore();
@@ -1849,12 +2132,20 @@ function drawCharacter(
           ? 'shovel'
           : layer.pose === 'drive-tractor'
             ? 'tractor'
-            : layer.pose === 'drive-car'
-              ? 'car'
-              : 'none';
-  const isDriving = activeTool === 'tractor' || activeTool === 'car';
+            : layer.pose === 'tractor-plough'
+              ? 'tractor-plough'
+              : layer.pose === 'drive-car'
+                ? 'car'
+                : layer.pose === 'harvest'
+                  ? 'harvest'
+                  : layer.pose === 'carry-pot'
+                    ? 'carry-pot'
+                    : 'none';
+  const isDriving =
+    activeTool === 'tractor' || activeTool === 'tractor-plough' || activeTool === 'car';
   const isPloughing = activeTool === 'plough';
-  const isDigging = activeTool === 'shovel' || activeTool === 'pickaxe';
+  const isDigging = activeTool === 'shovel' || activeTool === 'pickaxe' || activeTool === 'harvest';
+  const isCarryPot = activeTool === 'carry-pot';
   const isSit = layer.pose === 'sit' || isDriving;
   const isSleep = layer.pose === 'sleep';
   const isHaunt = layer.pose === 'haunt';
@@ -1894,7 +2185,7 @@ function drawCharacter(
         : isPlaying
           ? layer.pose === 'jump'
             ? -Math.abs(Math.sin(time * 5.5)) * 18
-            : layer.pose === 'walk' || isPloughing
+            : layer.pose === 'walk' || isPloughing || isCarryPot
               ? Math.abs(Math.sin(time * 8)) * -7
               : isHaunt
                 ? Math.sin(time * 11) * 5
@@ -1921,7 +2212,7 @@ function drawCharacter(
                   ? 0.12
                   : 0.25 + horrorJitterR;
   const legSwing =
-    (layer.pose === 'walk' || isHaunt || isPloughing) && isPlaying
+    (layer.pose === 'walk' || isHaunt || isPloughing || isCarryPot) && isPlaying
       ? Math.sin(time * 8) * 14
       : 0;
 
@@ -2042,9 +2333,11 @@ function drawCharacter(
         ? -0.82 - steerWobble
         : isPloughing
           ? -0.95 + (isPlaying ? Math.sin(time * 8) * 0.12 : 0)
-          : isDigging
-            ? -0.95 + digSwing
-            : -0.35) -
+          : isCarryPot
+            ? 2.25
+            : isDigging
+              ? -0.95 + digSwing
+              : -0.35) -
       (layer.pose === 'walk' && isPlaying ? Math.sin(time * 8) * 0.45 : 0) +
       horrorJitterL +
       leftRigRad,
@@ -3109,14 +3402,15 @@ export function renderSceneToCanvas(
 ) {
   ctx.clearRect(0, 0, width, height);
 
-  const camZoom = scene.camera?.zoom ?? 1;
-  const camPanX = scene.camera?.panX ?? 0;
-  const camPanY = scene.camera?.panY ?? 0;
+  const cam = computeDynamicCameraTransform(scene, options.time, options.isPlaying);
 
   ctx.save();
-  if (camZoom !== 1 || camPanX !== 0 || camPanY !== 0) {
-    ctx.translate(width / 2 - camPanX * width, height / 2 - camPanY * height);
-    ctx.scale(camZoom, camZoom);
+  if (cam.zoom !== 1 || cam.panX !== 0 || cam.panY !== 0 || cam.tiltRad !== 0) {
+    ctx.translate(width / 2 - cam.panX * width, height / 2 - cam.panY * height);
+    if (cam.tiltRad !== 0) {
+      ctx.rotate(cam.tiltRad);
+    }
+    ctx.scale(cam.zoom, cam.zoom);
     ctx.translate(-width / 2, -height / 2);
   }
 

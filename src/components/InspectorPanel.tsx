@@ -14,6 +14,7 @@ import {
 import type {
   AudioClip,
   BubbleStyle,
+  CameraMotionId,
   CharacterAngle,
   CharacterExpression,
   CharacterHeadwear,
@@ -29,6 +30,7 @@ import type {
 } from '../types/studio';
 import { interpolateLayerTransform } from '../engine/animation';
 import {
+  CAMERA_MOTION_OPTIONS,
   CHARACTER_HEADWEAR_OPTIONS,
   CHARACTER_OUTFIT_OPTIONS,
   getPoseForProp,
@@ -82,11 +84,28 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             <button
               type="button"
               className="btn btn-secondary small"
-              onClick={() => onChangeCamera({ zoom: 1, panX: 0, panY: 0 })}
+              onClick={() =>
+                onChangeCamera({ zoom: 1, panX: 0, panY: 0, motion: 'auto-context' })
+              }
             >
               Fit Reset
             </button>
           </div>
+          <label className="select-field" style={{ marginBottom: 8 }}>
+            <span>Dynamic Camera Motion</span>
+            <select
+              value={camera.motion ?? 'auto-context'}
+              onChange={(e) =>
+                onChangeCamera({ ...camera, motion: e.target.value as CameraMotionId })
+              }
+            >
+              {CAMERA_MOTION_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.name}
+                </option>
+              ))}
+            </select>
+          </label>
           <div className="slider-grid">
             <label className="slider-field">
               <span>Zoom ({camera.zoom.toFixed(2)}x)</span>
@@ -327,9 +346,15 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                           : 'shovel'
                         : nextPose === 'drive-tractor'
                           ? 'tractor'
-                          : nextPose === 'drive-car'
-                            ? 'car'
-                            : 'none';
+                          : nextPose === 'tractor-plough'
+                            ? 'tractor-plough'
+                            : nextPose === 'drive-car'
+                              ? 'car'
+                              : nextPose === 'harvest'
+                                ? 'harvest'
+                                : nextPose === 'carry-pot'
+                                  ? 'carry-pot'
+                                  : 'none';
                   onUpdateLayer((prev) =>
                     prev.kind === 'character'
                       ? { ...prev, pose: nextPose, interactTool: impliedTool }
@@ -347,7 +372,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <option value="plough">Hal Chalana (Plough Field)</option>
                 <option value="dig">Phawda / Kudali (Digging)</option>
                 <option value="drive-tractor">Drive Tractor</option>
+                <option value="tractor-plough">Tractor + Hal Chalana (Plough)</option>
                 <option value="drive-car">Drive Car</option>
+                <option value="harvest">Fasal Katai (Harvest)</option>
+                <option value="carry-pot">Matka Pani (Carry Pot)</option>
               </select>
             </label>
             <label className="select-field">

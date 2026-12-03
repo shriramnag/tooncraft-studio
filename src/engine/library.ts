@@ -1,5 +1,6 @@
 import type {
   BackgroundPresetId,
+  CameraMotionId,
   CharacterCategory,
   CharacterHeadwear,
   CharacterLayer,
@@ -450,10 +451,28 @@ export const STICKER_CATALOG: Array<{
 export const BACKGROUND_CATALOG: Array<{
   id: BackgroundPresetId;
   name: string;
-  category: 'village' | 'city' | 'nature' | 'horror' | 'mythology';
+  category: 'village' | 'interior' | 'city' | 'nature' | 'horror' | 'mythology';
   previewImage?: string;
   previewGradient: string;
 }> = [
+  {
+    id: 'car-interior',
+    name: 'Car Inside POV',
+    category: 'interior',
+    previewGradient: 'linear-gradient(180deg, #38bdf8 0%, #64748b 45%, #0f172a 100%)',
+  },
+  {
+    id: 'tractor-interior',
+    name: 'Tractor Cab POV',
+    category: 'interior',
+    previewGradient: 'linear-gradient(180deg, #facc15 0%, #dc2626 52%, #78350f 100%)',
+  },
+  {
+    id: 'bus-interior',
+    name: 'Village Bus Inside',
+    category: 'interior',
+    previewGradient: 'linear-gradient(180deg, #60a5fa 0%, #22c55e 45%, #1e293b 100%)',
+  },
   {
     id: 'kailash-peaks',
     name: 'Mount Kailash',
@@ -643,11 +662,23 @@ export const INTERACT_TOOL_OPTIONS: Array<{
   defaultPose?: CharacterPose;
 }> = [
   { id: 'none', name: 'None' },
-  { id: 'plough', name: 'Hal (Plough Field)', defaultPose: 'plough' },
-  { id: 'shovel', name: 'Phawda (Shovel Dig)', defaultPose: 'dig' },
-  { id: 'pickaxe', name: 'Kudali (Pickaxe Dig)', defaultPose: 'dig' },
+  { id: 'tractor-plough', name: 'Tractor + Hal Chalana (Ploughing)', defaultPose: 'tractor-plough' },
   { id: 'tractor', name: 'Kisan Tractor (Drive)', defaultPose: 'drive-tractor' },
   { id: 'car', name: 'Cartoon Car (Drive)', defaultPose: 'drive-car' },
+  { id: 'plough', name: 'Hal (Hand Plough Field)', defaultPose: 'plough' },
+  { id: 'shovel', name: 'Phawda (Shovel Dig)', defaultPose: 'dig' },
+  { id: 'pickaxe', name: 'Kudali (Pickaxe Dig)', defaultPose: 'dig' },
+  { id: 'harvest', name: 'Hansiya (Harvest Crops)', defaultPose: 'harvest' },
+  { id: 'carry-pot', name: 'Matka (Carry Water Pot)', defaultPose: 'carry-pot' },
+];
+
+export const CAMERA_MOTION_OPTIONS: Array<{ id: CameraMotionId; name: string }> = [
+  { id: 'auto-context', name: 'Auto Context (Smart Cinematic)' },
+  { id: 'vehicle-shake', name: 'Vehicle Ride Sway + Engine Vibration' },
+  { id: 'cinematic-pan', name: 'Cinematic Tracking Pan' },
+  { id: 'slow-push', name: 'Dramatic Push-In Zoom' },
+  { id: 'handheld', name: 'Handheld Action Cam' },
+  { id: 'static', name: 'Static / Locked' },
 ];
 
 export function getPoseForProp(

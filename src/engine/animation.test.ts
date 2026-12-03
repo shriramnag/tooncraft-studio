@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  computeDynamicCameraTransform,
   getCanvasDimensions,
   getProjectTotalDuration,
   interpolateLayerTransform,
@@ -18,6 +19,7 @@ import { CHARACTER_ANIMATION_PRESETS } from '../components/AnimationsPanel';
 import { evaluateReleaseUpdate, parseReleaseVersionCode } from './updater';
 import {
   BACKGROUND_CATALOG,
+  CAMERA_MOTION_OPTIONS,
   CC0_SPRITE_CATALOG,
   CHARACTER_CATALOG,
   CHARACTER_HEADWEAR_OPTIONS,
@@ -253,7 +255,15 @@ describe('animation engine', () => {
   it('supports village animations interacting with plough, tractor, car, shovel, and pickaxe', () => {
     const presetIds = CHARACTER_ANIMATION_PRESETS.map((p) => p.id);
     expect(presetIds).toEqual(
-      expect.arrayContaining(['plough', 'dig', 'drive-tractor', 'drive-car']),
+      expect.arrayContaining([
+        'plough',
+        'dig',
+        'drive-tractor',
+        'tractor-plough',
+        'drive-car',
+        'harvest',
+        'carry-pot',
+      ]),
     );
     expect(getPoseForProp('plough')).toEqual({ pose: 'plough', tool: 'plough' });
     expect(getPoseForProp('shovel')).toEqual({ pose: 'dig', tool: 'shovel' });
@@ -261,6 +271,26 @@ describe('animation engine', () => {
     expect(getPoseForProp('tractor')).toEqual({ pose: 'drive-tractor', tool: 'tractor' });
     expect(getPoseForProp('car')).toEqual({ pose: 'drive-car', tool: 'car' });
     expect(getPoseForProp('tree')).toBeNull();
+  });
+
+  it('provides vehicle interior scenes and contextual dynamic camera movements', () => {
+    ['car-interior', 'tractor-interior', 'bus-interior'].forEach((bgId) => {
+      expect(BACKGROUND_CATALOG.some((b) => b.category === 'interior' && b.id === bgId)).toBe(true);
+    });
+    expect(CAMERA_MOTION_OPTIONS.some((m) => m.id === 'vehicle-shake')).toBe(true);
+
+    const interiorScene = createEmptyScene(2);
+    interiorScene.background.presetId = 'car-interior';
+
+    const pausedCam = computeDynamicCameraTransform(interiorScene, 1.2, false);
+    expect(pausedCam.resolvedMotion).toBe('vehicle-shake');
+    expect(pausedCam.panX).toBe(0);
+
+    const playingCam = computeDynamicCameraTransform(interiorScene, 1.2, true);
+    expect(playingCam.resolvedMotion).toBe('vehicle-shake');
+    expect(playingCam.zoom).toBeGreaterThan(1);
+    expect(playingCam.panX).not.toBe(0);
+    expect(playingCam.tiltRad).not.toBe(0);
   });
 
   it('detects newer GitHub APK releases for 1-click auto-update', () => {
