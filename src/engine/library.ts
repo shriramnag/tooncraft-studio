@@ -15,6 +15,7 @@ import type {
   Scene,
   SfxPresetId,
   SpriteMotion,
+  SpriteSheetCrop,
   StickerLayer,
   StickerPresetId,
   StudioProject,
@@ -513,14 +514,21 @@ export const PROP_CATALOG: Array<{
 }> = [
   { id: 'sparrow', name: 'Chidiya (Sparrow)', category: 'birds', defaultTint: '#d97706' },
   { id: 'crow', name: 'Kauwa (Crow)', category: 'birds', defaultTint: '#1e293b' },
+  { id: 'owl', name: 'Night Owl', category: 'birds', defaultTint: '#92400e' },
+  { id: 'parrot', name: 'Green Parrot', category: 'birds', defaultTint: '#22c55e' },
+  { id: 'pigeon', name: 'Village Pigeon', category: 'birds', defaultTint: '#94a3b8' },
   { id: 'bird', name: 'Blue Bird', category: 'birds', defaultTint: '#38bdf8' },
   { id: 'tractor', name: 'Kisan Tractor', category: 'props', defaultTint: '#dc2626' },
   { id: 'plough', name: 'Hal (Plough)', category: 'props', defaultTint: '#92400e' },
   { id: 'shovel', name: 'Phawda (Shovel)', category: 'props', defaultTint: '#78350f' },
   { id: 'pickaxe', name: 'Kudali (Pickaxe)', category: 'props', defaultTint: '#475569' },
   { id: 'bicycle', name: 'Bicycle', category: 'props', defaultTint: '#0284c7' },
+  { id: 'scooter', name: 'Village Scooter', category: 'props', defaultTint: '#0284c7' },
   { id: 'auto', name: 'Auto Rickshaw', category: 'props', defaultTint: '#facc15' },
   { id: 'car', name: 'Cartoon Car', category: 'props', defaultTint: '#ec4899' },
+  { id: 'wooden-bench', name: 'Wooden Bench', category: 'props', defaultTint: '#b45309' },
+  { id: 'village-well', name: 'Village Well', category: 'props', defaultTint: '#94a3b8' },
+  { id: 'bus-stop', name: 'Bus Stop Sign', category: 'props', defaultTint: '#eab308' },
   { id: 'campfire', name: 'Campfire', category: 'props', defaultTint: '#f97316' },
   { id: 'palm-tree', name: 'Palm Tree', category: 'props', defaultTint: '#16a34a' },
   { id: 'tree', name: 'Banyan Tree', category: 'props', defaultTint: '#22c55e' },
@@ -552,6 +560,27 @@ export const BACKGROUND_CATALOG: Array<{
   previewImage?: string;
   previewGradient: string;
 }> = [
+  {
+    id: 'village-banyan-ref',
+    name: 'Village Banyan Chabutra (HD)',
+    category: 'village',
+    previewImage: '/assets/cinecode_studio/Library/Backgrounds/village_banyan_chabutra.jpg',
+    previewGradient: 'linear-gradient(180deg, #fef08a 0%, #65a30d 55%, #d99b52 100%)',
+  },
+  {
+    id: 'mud-houses-ref',
+    name: 'Mud Houses & Dirt Road',
+    category: 'village',
+    previewImage: '/assets/cinecode_studio/Library/Backgrounds/mud_houses.svg',
+    previewGradient: 'linear-gradient(180deg, #bae6fd 0%, #65a30d 55%, #d99b52 100%)',
+  },
+  {
+    id: 'night-haveli',
+    name: 'Night Haunted Haveli',
+    category: 'horror',
+    previewImage: '/assets/cinecode_studio/Library/Backgrounds/night_haveli.svg',
+    previewGradient: 'linear-gradient(180deg, #090d16 0%, #1e293b 55%, #020617 100%)',
+  },
   {
     id: 'gaon-chabutra-day',
     name: 'Gaon Chabutra & Banyan (Day)',
@@ -945,6 +974,8 @@ export function toggleDayNightBackgroundPreset(id: BackgroundPresetId): Backgrou
       return 'gaon-chabutra-night';
     case 'gaon-chabutra-night':
       return 'gaon-chabutra-day';
+    case 'village-banyan-ref':
+    case 'mud-houses-ref':
     case 'village-huts':
     case 'village-courtyard':
     case 'village-well':
@@ -953,11 +984,12 @@ export function toggleDayNightBackgroundPreset(id: BackgroundPresetId): Backgrou
     case 'village-harvest':
     case 'village-market':
       return 'gaon-chabutra-night';
+    case 'night-haveli':
     case 'haunted-mansion':
     case 'spooky-forest':
     case 'graveyard-fog':
     case 'night-city':
-      return 'gaon-chabutra-day';
+      return 'village-banyan-ref';
     case 'city-street':
     case 'sunny-park':
       return 'night-city';
@@ -976,6 +1008,7 @@ export function createImageLayer(
   spriteMotion: SpriteMotion = 'none',
   categoryHint?: CharacterCategory | 'prop',
   autoRig?: PuppetAutoRig,
+  spriteSheetCrop?: SpriteSheetCrop,
 ): ImageLayer {
   return {
     id: makeId('img'),
@@ -990,6 +1023,7 @@ export function createImageLayer(
     spriteMotion,
     categoryHint,
     autoRig,
+    spriteSheetCrop,
     baseTransform: { x, y, scale: 1, rotation: 0, opacity: 1 },
     keyframes: [],
   };

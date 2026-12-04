@@ -22,11 +22,16 @@ import type {
   CharacterExpression,
   CharacterLayer,
   CharacterPose,
+  HandPropAttachment,
+  HandPropId,
+  ImageLayer,
   InteractToolId,
   MocapClip,
+  SkeletalClipId,
   StudioLayer,
 } from '../types/studio';
 import { MOCAP_CATALOG, parseBvhToMocapClip } from '../engine/mocap';
+import { HAND_PROP_OPTIONS, SKELETAL_ANIMATION_CLIPS } from '../engine/studioAssets';
 
 export interface AnimationActionPreset {
   id: string;
@@ -218,6 +223,10 @@ interface AnimationsPanelProps {
       autoSyncMotion?: boolean;
     },
   ) => void;
+  onUpdateLayerSkeletalOrProp?: (
+    layerId: string,
+    patch: { skeletalClipId?: SkeletalClipId; handProps?: HandPropAttachment },
+  ) => void;
   onOpenCamTracker: (layerId: string) => void;
   onTogglePlay: () => void;
   onNotify: (msg: string) => void;
@@ -265,16 +274,22 @@ export const AnimationsPanel: React.FC<AnimationsPanelProps> = ({
   onSelectLayer,
   onApplyCharacterAnimation,
   onUpdateCharacterMocap,
+  onUpdateLayerSkeletalOrProp,
   onOpenCamTracker,
   onTogglePlay,
   onNotify,
 }) => {
   const bvhInputRef = useRef<HTMLInputElement | null>(null);
-  const characters = layers.filter((l): l is CharacterLayer => l.kind === 'character');
+  const rigTargets = layers.filter(
+    (l): l is CharacterLayer | ImageLayer =>
+      l.kind === 'character' || (l.kind === 'image' && Boolean(l.autoRig?.enabled)),
+  );
+  const activeTarget =
+    rigTargets.find((c) => c.id === selectedLayerId) ?? rigTargets[0] ?? null;
   const activeCharacter =
-    characters.find((c) => c.id === selectedLayerId) ?? characters[0] ?? null;
+    activeTarget && activeTarget.kind === 'character' ? activeTarget : null;
 
-  if (!activeCharacter) {
+  if (!activeTarget) {
     return (
       <div className="panel-scroll">
         <div className="empty-state">
@@ -285,6 +300,7 @@ export const AnimationsPanel: React.FC<AnimationsPanelProps> = ({
   }
 
   const isPresetActive = (preset: AnimationActionPreset) => {
+    if (!activeCharacter) return false;
     if (preset.id === 'talk') {
       return activeCharacter.pose === 'idle' && activeCharacter.expression === 'talking';
     }
@@ -300,16 +316,18 @@ export const AnimationsPanel: React.FC<AnimationsPanelProps> = ({
         <div className="section-between">
           <div className="section-title">
             <Sparkles size={16} />
-            <span>Target Character</span>
+            <span>Target Character / Puppet</span>
           </div>
           <div className="chip-row">
-            <button
-              type="button"
-              className="btn btn-secondary small"
-              onClick={() => onOpenCamTracker(activeCharacter.id)}
-            >
-              <Camera size={13} /> AI Cam Track
-            </button>
+            {activeCharacter && (
+              <button
+                type="button"
+                className="btn btn-secondary small"
+                onClick={() => onOpenCamTracker(activeCharacter.id)}
+              >
+                <Camera size={13} /> AI Cam Track
+              </button>
+            )}
             {!isPlaying && (
               <button type="button" className="btn btn-primary small" onClick={onTogglePlay}>
                 <Play size={13} /> Preview
@@ -318,16 +336,16 @@ export const AnimationsPanel: React.FC<AnimationsPanelProps> = ({
           </div>
         </div>
         <div className="scene-strip">
-          {characters.map((char) => (
+          {rigTargets.map((char) => (
             <button
               key={char.id}
               type="button"
-              className={`cat-pill ${char.id === activeCharacter.id ? 'active' : ''}`}
+              className={`cat-pill ${char.id === activeTarget.id ? 'active' : ''}`}
               onClick={() => onSelectLayer(char.id)}
             >
               <span
                 className="swatch-dot small"
-                style={{ background: char.primaryColor }}
+                style={{ background: char.kind === 'character' ? char.primaryColor : '#22d3ee' }}
               />
               <span>{char.name}</span>
             </button>
@@ -335,6 +353,95 @@ export const AnimationsPanel: React.FC<AnimationsPanelProps> = ({
         </div>
       </section>
 
+      {onUpdateLayerSkeletalOrProp && (
+        <section className="tool-section">
+          <div className="section-title">
+            <Footprints size={16} />
+            <span>Skeletal Animation Clips &amp; Hand-Prop Sockets</span>
+          </div>
+          <div className="asset-grid compact" style={{ marginBottom: 8 }}>
+            {SKELETAL_ANIMATION_CLIPS.map((clip) => {
+              const active = activeTarget.skeletalClipId === clip.id;
+              return (
+                <button
+                  key={clip.id}
+                  type="button"
+                  className={`asset-card compact ${active ? 'active' : ''}`}
+                  onClick={() => {
+                    const prevProps = activeTarget.handProps ?? {};
+                    const nextProps: HandPropAttachment = { ...prevProps };
+                    if (
+                      (clip.id === 'walk-left-prop' || clip.id === 'walk-both-prop') &&
+                      (!nextProps.left || nextProps.left === 'none')
+                    ) {
+                      nextProps.left = 'mashal';
+                    }
+                    if (
+                      (clip.id === 'walk-right-prop' || clip.id === 'walk-both-prop') &&
+                      (!nextProps.right || nextProps.right === 'none')
+                    ) {
+                      nextProps.right = 'lantern';
+                    }
+                    onUpdateLayerSkeletalOrProp(activeTarget.id, {
+                      skeletalClipId: clip.id,
+                      handProps: nextProps,
+                    });
+                    onNotify(`Clip "${clip.name}" (${clip.loopLabel}) applied`);
+                  }}
+                >
+                  <span className="asset-name">{clip.name}</span>
+                  <span className="asset-sub">{clip.loopLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="form-grid">
+            <label className="select-field">
+              <span>Left Hand Bone Prop</span>
+              <select
+                value={activeTarget.handProps?.left ?? 'none'}
+                onChange={(e) =>
+                  onUpdateLayerSkeletalOrProp(activeTarget.id, {
+                    handProps: {
+                      ...activeTarget.handProps,
+                      left: e.target.value as HandPropId,
+                    },
+                  })
+                }
+              >
+                {HAND_PROP_OPTIONS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="select-field">
+              <span>Right Hand Bone Prop</span>
+              <select
+                value={activeTarget.handProps?.right ?? 'none'}
+                onChange={(e) =>
+                  onUpdateLayerSkeletalOrProp(activeTarget.id, {
+                    handProps: {
+                      ...activeTarget.handProps,
+                      right: e.target.value as HandPropId,
+                    },
+                  })
+                }
+              >
+                {HAND_PROP_OPTIONS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </section>
+      )}
+
+      {activeCharacter && (
+      <>
       <section className="tool-section">
         <div className="section-between">
           <div className="section-title">
@@ -455,6 +562,8 @@ export const AnimationsPanel: React.FC<AnimationsPanelProps> = ({
           })}
         </div>
       </section>
+      </>
+      )}
     </div>
   );
 };

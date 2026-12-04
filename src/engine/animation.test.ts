@@ -44,7 +44,15 @@ import {
   SFX_CATALOG,
   toggleDayNightBackgroundPreset,
 } from './library';
+import { buildMasterHfPrompt, HF_PIPELINE_MODELS } from './hfPipeline';
 import { hitTestScene } from './renderer';
+import { generateCustomStudioSvgAsset } from './sheetSlicer';
+import {
+  HAND_PROP_OPTIONS,
+  SKELETAL_ANIMATION_CLIPS,
+  STUDIO_FOLDER_ITEMS,
+  STUDIO_SUBFOLDERS,
+} from './studioAssets';
 import { parseProjectJson } from './storage';
 
 describe('animation engine', () => {
@@ -487,5 +495,57 @@ describe('animation engine', () => {
     if (hit.type === 'joint') {
       expect(hit.jointKey).toBe('neck');
     }
+  });
+
+  it('builds CineCode-AI Studio folder architecture, sliced HD sheet sprites, skeletal clips, and AI SVG generator', () => {
+    expect(STUDIO_SUBFOLDERS.Characters).toEqual(['Humans', 'Animals', 'Birds', 'Creatures', 'Vehicles']);
+    expect(STUDIO_SUBFOLDERS.Library).toEqual([
+      'Backgrounds',
+      'Objects',
+      'Loopers',
+      'VFX',
+      'Overlays',
+      'Transitions',
+    ]);
+    expect(STUDIO_SUBFOLDERS.Props).toEqual(['Hand Props']);
+
+    const studioCatalogPath = join(process.cwd(), 'public/assets/cinecode_studio/studio_catalog.json');
+    expect(existsSync(studioCatalogPath)).toBe(true);
+    const catalog = JSON.parse(readFileSync(studioCatalogPath, 'utf-8'));
+    expect(catalog.brand).toBe('CineCode-AI');
+    expect(existsSync(join(process.cwd(), 'public/assets/cinecode_studio/Characters/_sheets/ref_characters_sheet.jpg'))).toBe(true);
+    expect(existsSync(join(process.cwd(), 'public/assets/cinecode_studio/Library/Backgrounds/village_banyan_chabutra.jpg'))).toBe(true);
+
+    // Check key sliced sprites and hand props exist cleanly in studio catalog
+    expect(STUDIO_FOLDER_ITEMS.some((i) => i.id === 'sheet-constable-front' && i.sheetCrop?.keyCheckerboard)).toBe(true);
+    expect(STUDIO_FOLDER_ITEMS.some((i) => i.id === 'sheet-villager-front')).toBe(true);
+    expect(STUDIO_FOLDER_ITEMS.some((i) => i.id === 'sheet-dog-side')).toBe(true);
+    expect(STUDIO_FOLDER_ITEMS.some((i) => i.id === 'sheet-chudail-front')).toBe(true);
+
+    const clipIds = SKELETAL_ANIMATION_CLIPS.map((c) => c.id);
+    expect(clipIds).toEqual([
+      'idle',
+      'walk',
+      'run',
+      'walk-with-talk',
+      'walk-left-prop',
+      'walk-right-prop',
+      'walk-both-prop',
+    ]);
+    expect(HAND_PROP_OPTIONS.map((p) => p.id)).toEqual(
+      expect.arrayContaining(['mashal', 'clay-matka', 'green-mug', 'axe-pickaxe', 'lantern']),
+    );
+
+    // Check Free In-App Cartoon SVG Generator output
+    const genChar = generateCustomStudioSvgAsset('character', 'Chacha Kisan', '#ea580c', '#facc15');
+    expect(genChar.src.startsWith('data:image/svg+xml;utf8,')).toBe(true);
+    expect(decodeURIComponent(genChar.src)).toContain('CineCode-AI');
+
+    // Check Hugging Face Master Style Pipeline wrapping
+    expect(HF_PIPELINE_MODELS.length).toBeGreaterThanOrEqual(3);
+    const hfPrompt = buildMasterHfPrompt('character', 'Gaon Constable');
+    expect(hfPrompt).toContain('Gaon Constable');
+    expect(hfPrompt).toContain('CineCode-AI');
+    expect(hfPrompt).toContain('dark ink outlines');
   });
 });

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" data-brand="CineCode-AI" data-collection="Gaon Story">
+
+  <rect width="320" height="180" fill="#bae6fd"/>
+  <rect y="98" width="320" height="82" fill="#65a30d"/>
+  <path d="M24 148 L296 160" stroke="#d99b52" stroke-width="26"/>
+  <polygon points="36,78 96,42 156,78" fill="#ea580c" stroke="#18181b" stroke-width="3"/>
+  <rect x="48" y="78" width="96" height="52" fill="#b48a64" stroke="#18181b" stroke-width="3"/>
+  <polygon points="172,72 234,38 296,72" fill="#c2410c" stroke="#18181b" stroke-width="3"/>
+  <rect x="184" y="72" width="100" height="56" fill="#a87c56" stroke="#18181b" stroke-width="3"/>
+
+</svg>

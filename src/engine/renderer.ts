@@ -8,6 +8,7 @@ import type {
   PuppetJointKey,
   Scene,
   SceneBackground,
+  SceneStudioEffects,
   StickerLayer,
   StudioLayer,
   TextLayer,
@@ -19,6 +20,8 @@ import { MODULAR_STORY_IDS } from './library';
 import { sampleMouthState, type MouthSample } from './lipsync';
 import { computeAutoSyncMotion } from './mocap';
 import { drawHorrorCameraFilters, drawModularNineLayerCharacter } from './modularRenderer';
+import { getSlicedSheetCanvas } from './sheetSlicer';
+import { drawHandPropAtSocket } from './studioAssets';
 
 const imageCache = new Map<string, HTMLImageElement>();
 
@@ -184,6 +187,48 @@ export function drawBackground(
   }
 
   switch (bg.presetId) {
+    case 'village-banyan-ref': {
+      const refImg = getCachedImage(
+        '/assets/cinecode_studio/Library/Backgrounds/village_banyan_chabutra.jpg',
+        onImageLoad,
+      );
+      if (refImg) {
+        // Slightly crop bottom edge margin cleanly and fill canvas aspect ratio
+        const cropW = refImg.naturalWidth;
+        const cropH = Math.round(refImg.naturalHeight * 0.96);
+        const scale = Math.max(width / cropW, height / cropH);
+        const dw = cropW * scale;
+        const dh = cropH * scale;
+        ctx.drawImage(refImg, 0, 0, cropW, cropH, (width - dw) / 2, (height - dh) / 2, dw, dh);
+        return;
+      }
+      // Fallback gradient while decoding
+      const sky = ctx.createLinearGradient(0, 0, 0, height);
+      sky.addColorStop(0, '#fef08a');
+      sky.addColorStop(0.55, '#65a30d');
+      sky.addColorStop(1, '#d99b52');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height);
+      return;
+    }
+    case 'mud-houses-ref':
+    case 'night-haveli': {
+      const svgUrl =
+        bg.presetId === 'night-haveli'
+          ? '/assets/cinecode_studio/Library/Backgrounds/night_haveli.svg'
+          : '/assets/cinecode_studio/Library/Backgrounds/mud_houses.svg';
+      const svgImg = getCachedImage(svgUrl, onImageLoad);
+      if (svgImg) {
+        const scale = Math.max(width / svgImg.naturalWidth, height / svgImg.naturalHeight);
+        const dw = svgImg.naturalWidth * scale;
+        const dh = svgImg.naturalHeight * scale;
+        ctx.drawImage(svgImg, (width - dw) / 2, (height - dh) / 2, dw, dh);
+        return;
+      }
+      ctx.fillStyle = bg.presetId === 'night-haveli' ? '#0f172a' : '#bae6fd';
+      ctx.fillRect(0, 0, width, height);
+      return;
+    }
     case 'gaon-chabutra-day':
     case 'gaon-chabutra-night': {
       const isNight = bg.presetId === 'gaon-chabutra-night';
@@ -3132,6 +3177,9 @@ function drawProp(
     }
     case 'sparrow':
     case 'crow':
+    case 'owl':
+    case 'parrot':
+    case 'pigeon':
     case 'bird': {
       const flap = isPlaying ? Math.sin(time * 12) * 24 : -10;
       const hover = isPlaying ? Math.sin(time * 5) * 6 : 0;
@@ -3139,9 +3187,15 @@ function drawProp(
       const bodyColor =
         layer.presetId === 'crow'
           ? '#1e293b'
-          : layer.presetId === 'sparrow'
-            ? '#b45309'
-            : layer.tintColor;
+          : layer.presetId === 'owl'
+            ? '#92400e'
+            : layer.presetId === 'parrot'
+              ? '#22c55e'
+              : layer.presetId === 'pigeon'
+                ? '#94a3b8'
+                : layer.presetId === 'sparrow'
+                  ? '#b45309'
+                  : layer.tintColor;
       // Wing back
       ctx.fillStyle = layer.presetId === 'sparrow' ? '#fde68a' : bodyColor;
       ctx.beginPath();
@@ -3177,6 +3231,81 @@ function drawProp(
       ctx.beginPath();
       ctx.arc(18, 2, 3.5, 0, Math.PI * 2);
       ctx.fill();
+      break;
+    }
+    case 'scooter': {
+      const wheelAngle = isPlaying ? time * 8 : 0;
+      ctx.fillStyle = '#1e293b';
+      [-48, 48].forEach((wx) => {
+        ctx.beginPath();
+        ctx.arc(wx, 34, 19, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        drawSpokedWheel(ctx, wx, 34, 12, wheelAngle);
+      });
+      ctx.strokeStyle = layer.tintColor;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(-48, 24);
+      ctx.quadraticCurveTo(-20, -10, 12, 22);
+      ctx.lineTo(36, 22);
+      ctx.lineTo(42, -32);
+      ctx.lineTo(24, -38);
+      ctx.stroke();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3.5;
+      break;
+    }
+    case 'wooden-bench': {
+      ctx.fillStyle = '#78350f';
+      drawRoundedRect(ctx, -64, 12, 12, 42, 3);
+      drawRoundedRect(ctx, 52, 12, 12, 42, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = layer.tintColor;
+      drawRoundedRect(ctx, -76, -24, 152, 18, 4);
+      drawRoundedRect(ctx, -76, 4, 152, 18, 4);
+      ctx.fill();
+      ctx.stroke();
+      break;
+    }
+    case 'village-well': {
+      ctx.fillStyle = layer.tintColor;
+      drawRoundedRect(ctx, -56, 6, 112, 54, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.ellipse(0, 6, 56, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-44, -48, 8, 54);
+      ctx.fillRect(36, -48, 8, 54);
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(-62, -46);
+      ctx.lineTo(0, -76);
+      ctx.lineTo(62, -46);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      break;
+    }
+    case 'bus-stop': {
+      ctx.fillStyle = '#475569';
+      drawRoundedRect(ctx, -6, -12, 12, 76, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = layer.tintColor;
+      drawRoundedRect(ctx, -46, -56, 92, 46, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 20px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('BUS', 0, -33);
       break;
     }
     case 'campfire': {
@@ -3451,7 +3580,9 @@ function drawImageLayer(
   onImageLoad?: () => void,
 ) {
   const bounds = getLayerLocalBounds(ctx, layer);
-  const img = getCachedImage(layer.src, onImageLoad);
+  const imgSource: CanvasImageSource | null = layer.spriteSheetCrop
+    ? getSlicedSheetCanvas(layer.src, layer.spriteSheetCrop, onImageLoad)
+    : getCachedImage(layer.src, onImageLoad);
   const offsetY =
     isPlaying && layer.spriteMotion === 'bounce'
       ? -Math.abs(Math.sin(time * 7)) * 10
@@ -3460,8 +3591,11 @@ function drawImageLayer(
         : 0;
   ctx.save();
   ctx.translate(0, offsetY);
-  if (img) {
+  if (imgSource) {
     const rig = layer.autoRig;
+    const clip = layer.skeletalClipId;
+    const leftProp = layer.handProps?.left;
+    const rightProp = layer.handProps?.right;
     if (rig?.enabled) {
       const bw = bounds.width;
       const bh = bounds.height;
@@ -3481,29 +3615,52 @@ function drawImageLayer(
       const hipSplitX = (lHipX + rHipX) / 2;
       const hipMaxY = Math.max(lHipY, rHipY);
 
+      const effectivePose =
+        clip === 'run'
+          ? 'run'
+          : clip && clip.startsWith('walk')
+            ? 'walk'
+            : clip === 'idle'
+              ? 'idle'
+              : rig.pose;
+
+      const holdLeft =
+        (leftProp && leftProp !== 'none') || clip === 'walk-left-prop' || clip === 'walk-both-prop';
+      const holdRight =
+        (rightProp && rightProp !== 'none') ||
+        clip === 'walk-right-prop' ||
+        clip === 'walk-both-prop';
+
       let bob = isPlaying ? Math.sin(t * 2.5) * 2.5 : 0;
       let shakeX = 0;
       let headAng = isPlaying ? Math.sin(t * 2.5) * 0.03 : 0;
-      let leftArmAng = 0;
-      let rightArmAng = 0;
+      let leftArmAng = holdLeft ? -0.45 : 0;
+      let rightArmAng = holdRight ? 0.45 : 0;
       let leftLegAng = 0;
       let rightLegAng = 0;
 
-      if (rig.pose === 'walk' && isPlaying) {
-        bob = -Math.abs(Math.sin(t * 7)) * 6;
-        headAng = Math.sin(t * 7) * 0.05;
-        leftArmAng = -Math.sin(t * 7) * 0.36;
-        rightArmAng = Math.sin(t * 7) * 0.36;
-        leftLegAng = Math.sin(t * 7) * 0.32;
-        rightLegAng = -Math.sin(t * 7) * 0.32;
-      } else if (rig.pose === 'wave') {
+      if (effectivePose === 'run' && isPlaying) {
+        bob = -Math.abs(Math.sin(t * 13)) * 10;
+        headAng = Math.sin(t * 13) * 0.07;
+        leftArmAng = holdLeft ? -0.48 + Math.sin(t * 13) * 0.14 : -Math.sin(t * 13) * 0.52;
+        rightArmAng = holdRight ? 0.48 - Math.sin(t * 13) * 0.14 : Math.sin(t * 13) * 0.52;
+        leftLegAng = Math.sin(t * 13) * 0.48;
+        rightLegAng = -Math.sin(t * 13) * 0.48;
+      } else if (effectivePose === 'walk' && isPlaying) {
+        bob = -Math.abs(Math.sin(t * 9.4)) * 6;
+        headAng = clip === 'walk-with-talk' ? Math.sin(t * 9.4) * 0.09 : Math.sin(t * 9.4) * 0.05;
+        leftArmAng = holdLeft ? -0.44 - Math.sin(t * 9.4) * 0.12 : -Math.sin(t * 9.4) * 0.36;
+        rightArmAng = holdRight ? 0.44 + Math.sin(t * 9.4) * 0.12 : Math.sin(t * 9.4) * 0.36;
+        leftLegAng = Math.sin(t * 9.4) * 0.32;
+        rightLegAng = -Math.sin(t * 9.4) * 0.32;
+      } else if (effectivePose === 'wave') {
         rightArmAng = -0.95 + (isPlaying ? Math.sin(t * 8) * 0.32 : 0);
-      } else if (rig.pose === 'scared' && isPlaying) {
+      } else if (effectivePose === 'scared' && isPlaying) {
         shakeX = Math.sin(t * 36) * 4;
         leftArmAng = 0.55 + Math.sin(t * 28) * 0.16;
         rightArmAng = -0.55 - Math.sin(t * 28) * 0.16;
         headAng = Math.sin(t * 24) * 0.08;
-      } else if (rig.pose === 'talk' && isPlaying) {
+      } else if (effectivePose === 'talk' && isPlaying) {
         headAng = Math.sin(t * 9) * 0.08;
         rightArmAng = -0.22 + Math.sin(t * 6) * 0.16;
       }
@@ -3526,7 +3683,7 @@ function drawImageLayer(
         ctx.beginPath();
         ctx.rect(rx, ry, rw, rh);
         ctx.clip();
-        ctx.drawImage(img, -bw / 2, -bh / 2, bw, bh);
+        ctx.drawImage(imgSource, -bw / 2, -bh / 2, bw, bh);
         ctx.restore();
       };
 
@@ -3537,8 +3694,30 @@ function drawImageLayer(
       drawClippedZone(rShX, neckY, bw / 2 - rShX, rHipY - neckY, rShX, rShY, rightArmAng);
       drawClippedZone(lShX, neckY, rShX - lShX, hipMaxY - neckY, 0, neckY, 0);
       drawClippedZone(-bw / 2, -bh / 2, bw, neckY - -bh / 2, neckX, neckY, headAng);
+
+      // Hand Prop Sockets attached to Left & Right Hand Bone Pivots
+      if (leftProp && leftProp !== 'none') {
+        const lHandX = (j.leftElbow.x - (j.leftShoulder.x - j.leftElbow.x) * 0.45) * bw;
+        const lHandY = (j.leftElbow.y + 0.1) * bh;
+        ctx.save();
+        ctx.translate(lShX, lShY);
+        ctx.rotate(leftArmAng);
+        ctx.translate(lHandX - lShX, lHandY - lShY);
+        drawHandPropAtSocket(ctx, leftProp, time, isPlaying, 1.05);
+        ctx.restore();
+      }
+      if (rightProp && rightProp !== 'none') {
+        const rHandX = (j.rightElbow.x - (j.rightShoulder.x - j.rightElbow.x) * 0.45) * bw;
+        const rHandY = (j.rightElbow.y + 0.1) * bh;
+        ctx.save();
+        ctx.translate(rShX, rShY);
+        ctx.rotate(rightArmAng);
+        ctx.translate(rHandX - rShX, rHandY - rShY);
+        drawHandPropAtSocket(ctx, rightProp, time, isPlaying, 1.05);
+        ctx.restore();
+      }
     } else {
-      ctx.drawImage(img, -bounds.width / 2, -bounds.height / 2, bounds.width, bounds.height);
+      ctx.drawImage(imgSource, -bounds.width / 2, -bounds.height / 2, bounds.width, bounds.height);
     }
   } else {
     ctx.fillStyle = '#334155';
@@ -3551,6 +3730,130 @@ function drawImageLayer(
     ctx.fillText('Loading image...', 0, 0);
   }
   ctx.restore();
+}
+
+function drawStudioEffects(
+  ctx: CanvasRenderingContext2D,
+  effects: SceneStudioEffects | undefined,
+  width: number,
+  height: number,
+  time: number,
+  isPlaying: boolean,
+  duration: number,
+) {
+  if (!effects) return;
+  const t = isPlaying ? time : 0;
+
+  if (effects.looper && effects.looper !== 'none') {
+    ctx.save();
+    if (effects.looper === 'spinning-fan') {
+      ctx.translate(width * 0.5, height * 0.12);
+      ctx.rotate(t * 7);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.strokeStyle = '#18181b';
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 4; i++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.beginPath();
+        ctx.ellipse(26, 0, 26, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (effects.looper === 'flying-birds') {
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 4; i++) {
+        const bx = ((t * (75 + i * 18) + i * 240) % (width + 120)) - 60;
+        const by = height * (0.14 + i * 0.04) + Math.sin(t * 5 + i) * 6;
+        const flap = Math.sin(t * 10 + i) * 7;
+        ctx.beginPath();
+        ctx.moveTo(bx - 16, by + flap);
+        ctx.quadraticCurveTo(bx - 6, by - 8, bx, by);
+        ctx.quadraticCurveTo(bx + 6, by - 8, bx + 16, by + flap);
+        ctx.stroke();
+      }
+    } else if (effects.looper === 'swaying-trees') {
+      const sway = Math.sin(t * 2.2) * 14;
+      ctx.fillStyle = 'rgba(21, 128, 61, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(width * 0.08 + sway, height * 0.18, 90, 38, -0.2, 0, Math.PI * 2);
+      ctx.ellipse(width * 0.92 - sway, height * 0.18, 90, 38, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  if (effects.vfx && effects.vfx !== 'none') {
+    ctx.save();
+    if (effects.vfx === 'fire-flame') {
+      for (let i = 0; i < 8; i++) {
+        const fx = width * 0.15 + i * (width * 0.1) + Math.sin(t * 6 + i) * 10;
+        const fy = height - ((t * 95 + i * 45) % (height * 0.28));
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(249,115,22,0.55)' : 'rgba(250,204,21,0.55)';
+        ctx.beginPath();
+        ctx.arc(fx, fy, 10 + Math.sin(t * 12 + i) * 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (effects.vfx === 'magic-glow') {
+      for (let i = 0; i < 12; i++) {
+        const mx = (width * ((i * 83) % 100)) / 100 + Math.sin(t * 3 + i) * 18;
+        const my = (height * ((i * 47) % 100)) / 100 + Math.cos(t * 2 + i) * 14;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.beginPath();
+        ctx.arc(mx, my, 6 + Math.sin(t * 6 + i) * 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (effects.vfx === 'smoke-puff') {
+      for (let i = 0; i < 6; i++) {
+        const sx = ((t * 42 + i * 210) % (width + 160)) - 80;
+        const sy = height * 0.78 - Math.abs(Math.sin(t * 1.4 + i)) * 60;
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.28)';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 36 + i * 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  if (effects.overlay && effects.overlay !== 'none') {
+    ctx.save();
+    if (effects.overlay === 'horror-fog') {
+      drawHorrorCameraFilters(ctx, { fogMist: true }, width, height, time);
+    } else if (effects.overlay === 'dark-vignette') {
+      drawHorrorCameraFilters(ctx, { darkVignette: true }, width, height, time);
+    } else if (effects.overlay === 'rain-streaks') {
+      drawWeatherEffect(ctx, 'rain', width, height, time);
+    } else if (effects.overlay === 'lightning-flash') {
+      const cycle = t % 2.8;
+      if (cycle < 0.14) {
+        ctx.fillStyle = 'rgba(254, 249, 195, 0.52)';
+        ctx.fillRect(0, 0, width, height);
+      }
+    }
+    ctx.restore();
+  }
+
+  if (effects.transition && effects.transition !== 'none' && duration > 0) {
+    const fadeWindow = 0.55;
+    const pIn = Math.min(1, time / fadeWindow);
+    const pOut = Math.min(1, Math.max(0, (duration - time) / fadeWindow));
+    const edgeStrength = 1 - Math.min(pIn, pOut);
+    if (edgeStrength > 0.01) {
+      ctx.save();
+      if (effects.transition === 'fade') {
+        ctx.fillStyle = `rgba(2, 6, 23, ${edgeStrength.toFixed(3)})`;
+        ctx.fillRect(0, 0, width, height);
+      } else if (effects.transition === 'wipe') {
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, width * edgeStrength, height);
+      } else if (effects.transition === 'zoom-blur') {
+        ctx.fillStyle = `rgba(15, 23, 42, ${(edgeStrength * 0.72).toFixed(3)})`;
+        ctx.fillRect(0, 0, width, height);
+      }
+      ctx.restore();
+    }
+  }
 }
 
 const AUTO_RIG_BONES: Array<[PuppetJointKey, PuppetJointKey]> = [
@@ -3741,6 +4044,15 @@ export function renderSceneToCanvas(
 
   ctx.restore();
   drawHorrorCameraFilters(ctx, scene.camera?.filters, width, height, options.time);
+  drawStudioEffects(
+    ctx,
+    scene.studioEffects,
+    width,
+    height,
+    options.time,
+    options.isPlaying,
+    scene.duration,
+  );
 }
 
 export type CanvasHitResult =

@@ -1,0 +1,79 @@
+{
+  "brand": "CineCode-AI",
+  "collection": "Gaon Story Studio Library",
+  "version": "1.0.17",
+  "root": "/assets/cinecode_studio",
+  "folders": {
+    "Characters": {
+      "Humans": [
+        "gaon_constable.svg",
+        "villager_man.svg",
+        "village_woman.svg",
+        "gaon_kid.svg",
+        "tantrik_baba.svg"
+      ],
+      "Animals": [
+        "village_dog.svg",
+        "village_cat.svg",
+        "cow_goat.svg"
+      ],
+      "Birds": [
+        "crow.svg",
+        "owl.svg",
+        "parrot.svg",
+        "pigeon.svg"
+      ],
+      "Creatures": [
+        "chudail_ghost.svg",
+        "shadow_monster.svg"
+      ],
+      "Vehicles": [
+        "bicycle.svg",
+        "car.svg",
+        "scooter.svg"
+      ]
+    },
+    "Library": {
+      "Backgrounds": [
+        "village_banyan_chabutra.jpg",
+        "mud_houses.svg",
+        "haunted_forest.svg",
+        "night_haveli.svg"
+      ],
+      "Objects": [
+        "wooden_bench.svg",
+        "village_well.svg",
+        "banyan_tree.svg",
+        "bus_stop.svg"
+      ],
+      "Loopers": [
+        "swaying_trees.svg",
+        "spinning_fan.svg",
+        "flying_birds_loop.svg"
+      ],
+      "VFX": [
+        "fire_flame.svg",
+        "magic_glow.svg",
+        "smoke_puff.svg"
+      ],
+      "Overlays": [
+        "horror_fog.svg",
+        "rain_streaks.svg",
+        "lightning_flash.svg",
+        "dark_vignette.svg"
+      ],
+      "Transitions": [
+        "fade_transition.svg",
+        "wipe_transition.svg",
+        "zoom_blur.svg"
+      ]
+    },
+    "Props": [
+      "mashal.svg",
+      "clay_matka.svg",
+      "green_mug.svg",
+      "axe_pickaxe.svg",
+      "lantern.svg"
+    ]
+  }
+}

@@ -4,11 +4,13 @@ import {
   BookOpen,
   CloudRain,
   Crown,
+  FolderOpen,
   ImagePlus,
   MessageSquare,
   Moon,
   Palette,
   PawPrint,
+  Plus,
   Skull,
   Sparkles,
   Sun,
@@ -19,8 +21,10 @@ import {
 import type {
   AspectRatio,
   BackgroundPresetId,
+  HandPropId,
   PropPresetId,
   SceneBackground,
+  SceneStudioEffects,
   StickerPresetId,
   StudioLayer,
   WeatherEffectId,
@@ -38,13 +42,34 @@ import {
   createPropLayer,
   createStickerLayer,
   createTextLayer,
+  makeId,
   PROP_CATALOG,
   STICKER_CATALOG,
   toggleDayNightBackgroundPreset,
   WEATHER_CATALOG,
 } from '../engine/library';
+import {
+  getStoredHfToken,
+  HF_PIPELINE_MODELS,
+  runHuggingFacePipeline,
+  saveStoredHfToken,
+} from '../engine/hfPipeline';
+import {
+  type CustomAssetKind,
+  type CustomGeneratedAsset,
+  generateCustomStudioSvgAsset,
+  loadCustomStudioAssets,
+  saveCustomStudioAsset,
+} from '../engine/sheetSlicer';
+import {
+  STUDIO_FOLDER_ITEMS,
+  STUDIO_SUBFOLDERS,
+  type StudioFolderItem,
+  type StudioTopFolder,
+} from '../engine/studioAssets';
 
 type GalleryCategory =
+  | 'studio'
   | 'men'
   | 'women'
   | 'animals'
@@ -59,9 +84,12 @@ interface AssetDrawerProps {
   aspectRatio: AspectRatio;
   background: SceneBackground;
   weather: WeatherEffectId;
+  studioEffects?: SceneStudioEffects;
   onAddLayer: (layer: StudioLayer) => void;
   onChangeBackground: (bg: SceneBackground) => void;
   onChangeWeather: (weather: WeatherEffectId) => void;
+  onChangeStudioEffects?: (patch: Partial<SceneStudioEffects>) => void;
+  onAttachHandProp?: (propId: HandPropId) => void;
   onNotify: (msg: string) => void;
 }
 
@@ -69,12 +97,27 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
   aspectRatio,
   background,
   weather,
+  studioEffects,
   onAddLayer,
   onChangeBackground,
   onChangeWeather,
+  onChangeStudioEffects,
+  onAttachHandProp,
   onNotify,
 }) => {
-  const [category, setCategory] = useState<GalleryCategory>('men');
+  const [category, setCategory] = useState<GalleryCategory>('studio');
+  const [topFolder, setTopFolder] = useState<StudioTopFolder>('Characters');
+  const [subFolder, setSubFolder] = useState<string>('Humans');
+  const [customAssets, setCustomAssets] = useState<CustomGeneratedAsset[]>(() =>
+    loadCustomStudioAssets(),
+  );
+  const [showAddNewBox, setShowAddNewBox] = useState(false);
+  const [genPrompt, setGenPrompt] = useState('');
+  const [genColor, setGenColor] = useState('#ea580c');
+  const [hfModelId, setHfModelId] = useState<string>(HF_PIPELINE_MODELS[0].id);
+  const [hfToken, setHfToken] = useState<string>(() => getStoredHfToken());
+  const [hfBusy, setHfBusy] = useState(false);
+  const folderImportRef = useRef<HTMLInputElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const autoRigInputRef = useRef<HTMLInputElement | null>(null);
   const bgInputRef = useRef<HTMLInputElement | null>(null);
@@ -198,6 +241,163 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
     });
   };
 
+  const activeFolderPath = `${topFolder}/${subFolder}`;
+  const supportsAddNew =
+    topFolder === 'Characters' || topFolder === 'Props' || activeFolderPath === 'Library/Backgrounds';
+  const activeCustomKind: CustomAssetKind =
+    activeFolderPath === 'Library/Backgrounds'
+      ? 'background'
+      : topFolder === 'Props'
+        ? 'prop'
+        : 'character';
+
+  const handleSelectStudioItem = (item: StudioFolderItem) => {
+    if (item.kind === 'sheet-character' && item.sheetSrc && item.sheetCrop) {
+      onAddLayer(
+        createImageLayer(
+          item.name,
+          item.sheetSrc,
+          item.sheetCrop.w,
+          item.sheetCrop.h,
+          centerX,
+          Math.round(height * 0.62),
+          'none',
+          'story',
+          createDefaultPuppetAutoRig(),
+          item.sheetCrop,
+        ),
+      );
+      onNotify(`Added rigged "${item.name}" with transparent Alpha`);
+    } else if (item.kind === 'character-preset' && item.characterPresetId) {
+      const preset = CHARACTER_CATALOG.find((c) => c.id === item.characterPresetId);
+      if (preset) handleAddCharacter(preset);
+    } else if (item.kind === 'prop-preset' && item.propPresetId) {
+      const prop = PROP_CATALOG.find((p) => p.id === item.propPresetId);
+      handleAddProp(item.propPresetId, item.name, prop?.defaultTint ?? '#d97706');
+    } else if (item.kind === 'background-preset' && item.backgroundPresetId) {
+      selectBgPreset(item.backgroundPresetId);
+      onNotify(`Applied Scene: ${item.name}`);
+    } else if (item.kind === 'hand-prop' && item.handPropId) {
+      if (onAttachHandProp) {
+        onAttachHandProp(item.handPropId);
+      } else {
+        onNotify(`Select a character first or assign "${item.name}" in Animations -> Hand Socket`);
+      }
+    } else if (item.kind === 'looper-fx' && item.looperEffectId && onChangeStudioEffects) {
+      const next = studioEffects?.looper === item.looperEffectId ? 'none' : item.looperEffectId;
+      onChangeStudioEffects({ looper: next });
+      onNotify(next === 'none' ? 'Cleared Looper FX' : `Enabled Looper: ${item.name}`);
+    } else if (item.kind === 'vfx-fx' && item.vfxEffectId && onChangeStudioEffects) {
+      const next = studioEffects?.vfx === item.vfxEffectId ? 'none' : item.vfxEffectId;
+      onChangeStudioEffects({ vfx: next });
+      onNotify(next === 'none' ? 'Cleared VFX' : `Enabled VFX: ${item.name}`);
+    } else if (item.kind === 'overlay-fx' && item.overlayEffectId && onChangeStudioEffects) {
+      const next = studioEffects?.overlay === item.overlayEffectId ? 'none' : item.overlayEffectId;
+      onChangeStudioEffects({ overlay: next });
+      onNotify(next === 'none' ? 'Cleared Overlay' : `Enabled Overlay: ${item.name}`);
+    } else if (item.kind === 'transition-fx' && item.transitionEffectId && onChangeStudioEffects) {
+      const next =
+        studioEffects?.transition === item.transitionEffectId ? 'none' : item.transitionEffectId;
+      onChangeStudioEffects({ transition: next });
+      onNotify(next === 'none' ? 'Cleared Transition' : `Enabled Transition: ${item.name}`);
+    }
+  };
+
+  const handleUseCustomAsset = (asset: CustomGeneratedAsset) => {
+    if (asset.kind === 'background') {
+      onChangeBackground({ ...background, customImageSrc: asset.src });
+      onNotify(`Applied custom background "${asset.name}"`);
+    } else {
+      onAddLayer(
+        createImageLayer(
+          asset.name,
+          asset.src,
+          asset.naturalWidth,
+          asset.naturalHeight,
+          centerX,
+          centerY,
+          'none',
+          asset.kind === 'prop' ? 'prop' : 'story',
+          asset.kind === 'character' ? createDefaultPuppetAutoRig() : undefined,
+        ),
+      );
+      onNotify(`Added "${asset.name}" to stage`);
+    }
+  };
+
+  const handleFolderImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    readFileAsImage(file, (src, nw, nh) => {
+      const cleanName = file.name.replace(/\.[^.]+$/, '');
+      const saved: CustomGeneratedAsset = {
+        id: makeId('cust'),
+        folderKey: activeFolderPath,
+        kind: activeCustomKind,
+        name: cleanName,
+        src,
+        naturalWidth: nw,
+        naturalHeight: nh,
+        autoRig: activeCustomKind === 'character',
+      };
+      setCustomAssets(saveCustomStudioAsset(saved));
+      handleUseCustomAsset(saved);
+      setShowAddNewBox(false);
+    });
+  };
+
+  const handleGenerateCustomSvg = () => {
+    const label = genPrompt.trim() || `New ${activeCustomKind}`;
+    const generated = generateCustomStudioSvgAsset(activeCustomKind, label, genColor, '#facc15');
+    const saved: CustomGeneratedAsset = {
+      id: makeId('gen'),
+      folderKey: activeFolderPath,
+      kind: activeCustomKind,
+      name: label,
+      src: generated.src,
+      naturalWidth: generated.width,
+      naturalHeight: generated.height,
+      autoRig: activeCustomKind === 'character',
+    };
+    setCustomAssets(saveCustomStudioAsset(saved));
+    handleUseCustomAsset(saved);
+    setGenPrompt('');
+    setShowAddNewBox(false);
+  };
+
+  const handleGenerateHuggingFace = async () => {
+    const label = genPrompt.trim() || `AI ${activeCustomKind}`;
+    setHfBusy(true);
+    try {
+      saveStoredHfToken(hfToken);
+      const res = await runHuggingFacePipeline({
+        kind: activeCustomKind,
+        userPrompt: label,
+        modelId: hfModelId,
+        token: hfToken,
+        primaryColor: genColor,
+      });
+      const saved: CustomGeneratedAsset = {
+        id: makeId('hf'),
+        folderKey: activeFolderPath,
+        kind: activeCustomKind,
+        name: label,
+        src: res.src,
+        naturalWidth: res.width,
+        naturalHeight: res.height,
+        autoRig: activeCustomKind === 'character',
+      };
+      setCustomAssets(saveCustomStudioAsset(saved));
+      handleUseCustomAsset(saved);
+      onNotify(res.message);
+      setGenPrompt('');
+      setShowAddNewBox(false);
+    } finally {
+      setHfBusy(false);
+    }
+  };
+
   const vectorCharsForCat = CHARACTER_CATALOG.filter((c) => c.category === category);
   const cc0SpritesForCat = CC0_SPRITE_CATALOG.filter((c) => c.category === category);
   const birdProps = PROP_CATALOG.filter((p) => p.category === 'birds');
@@ -206,6 +406,13 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
   return (
     <div className="panel-scroll">
       <div className="gallery-cat-bar" role="tablist" aria-label="Asset categories">
+        <button
+          type="button"
+          className={`cat-pill ${category === 'studio' ? 'active' : ''}`}
+          onClick={() => setCategory('studio')}
+        >
+          <FolderOpen size={13} /> Studio Folders
+        </button>
         <button
           type="button"
           className={`cat-pill ${category === 'men' ? 'active' : ''}`}
@@ -270,6 +477,217 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
           <Palette size={13} /> Scenes
         </button>
       </div>
+
+      {category === 'studio' && (
+        <>
+          <section className="tool-section">
+            <div className="section-between">
+              <div className="section-title">
+                <FolderOpen size={16} />
+                <span>CineCode-AI Studio Folders ({activeFolderPath})</span>
+              </div>
+              <div className="chip-row">
+                {(['Characters', 'Library', 'Props'] as const).map((tf) => (
+                  <button
+                    key={tf}
+                    type="button"
+                    className={`cat-pill ${topFolder === tf ? 'active' : ''}`}
+                    onClick={() => {
+                      setTopFolder(tf);
+                      setSubFolder(STUDIO_SUBFOLDERS[tf][0]);
+                      setShowAddNewBox(false);
+                    }}
+                  >
+                    {tf}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="scene-strip" style={{ marginTop: 6, marginBottom: 8 }}>
+              {STUDIO_SUBFOLDERS[topFolder].map((sf) => (
+                <button
+                  key={sf}
+                  type="button"
+                  className={`cat-pill ${subFolder === sf ? 'active' : ''}`}
+                  onClick={() => {
+                    setSubFolder(sf);
+                    setShowAddNewBox(false);
+                  }}
+                >
+                  {sf}
+                </button>
+              ))}
+            </div>
+
+            {showAddNewBox && supportsAddNew && (
+              <div
+                style={{
+                  background: '#0f172a',
+                  border: '1px solid #334155',
+                  borderRadius: 10,
+                  padding: 10,
+                  marginBottom: 10,
+                }}
+              >
+                <div className="section-between" style={{ marginBottom: 6 }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: '#38bdf8' }}>
+                    + Add New into {activeFolderPath}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-secondary small"
+                    onClick={() => folderImportRef.current?.click()}
+                  >
+                    <ImagePlus size={13} /> Import PNG/SVG (Auto-Rig)
+                  </button>
+                </div>
+                <div className="chip-row" style={{ marginBottom: 6 }}>
+                  <input
+                    type="text"
+                    placeholder={`Describe 2D ${activeCustomKind} (e.g. Kisan, Ghost, Kalash)`}
+                    value={genPrompt}
+                    onChange={(e) => setGenPrompt(e.target.value)}
+                    style={{
+                      flex: 1,
+                      minWidth: 150,
+                      background: '#1e293b',
+                      color: '#f8fafc',
+                      border: '1px solid #475569',
+                      borderRadius: 6,
+                      padding: '6px 8px',
+                      fontSize: 12,
+                    }}
+                  />
+                  <input
+                    type="color"
+                    value={genColor}
+                    onChange={(e) => setGenColor(e.target.value)}
+                    title="Primary color"
+                  />
+                </div>
+                <div className="chip-row" style={{ marginBottom: 6 }}>
+                  <select
+                    value={hfModelId}
+                    onChange={(e) => setHfModelId(e.target.value)}
+                    style={{
+                      flex: 1,
+                      minWidth: 140,
+                      background: '#1e293b',
+                      color: '#f8fafc',
+                      border: '1px solid #475569',
+                      borderRadius: 6,
+                      padding: '5px 6px',
+                      fontSize: 11,
+                    }}
+                  >
+                    {HF_PIPELINE_MODELS.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="password"
+                    placeholder="Optional HF Token (hf_...)"
+                    value={hfToken}
+                    onChange={(e) => setHfToken(e.target.value)}
+                    style={{
+                      width: 145,
+                      background: '#1e293b',
+                      color: '#f8fafc',
+                      border: '1px solid #475569',
+                      borderRadius: 6,
+                      padding: '5px 8px',
+                      fontSize: 11,
+                    }}
+                  />
+                </div>
+                <div className="chip-row">
+                  <button
+                    type="button"
+                    className="btn btn-primary small"
+                    disabled={hfBusy}
+                    onClick={handleGenerateHuggingFace}
+                  >
+                    <Sparkles size={13} /> {hfBusy ? 'HF Generating...' : 'HF AI Pipeline'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary small"
+                    onClick={handleGenerateCustomSvg}
+                  >
+                    Instant Vector SVG
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="asset-grid">
+              {supportsAddNew && (
+                <button
+                  type="button"
+                  className="asset-card"
+                  style={{ borderStyle: 'dashed', borderColor: '#38bdf8' }}
+                  onClick={() => setShowAddNewBox((v) => !v)}
+                >
+                  <Plus size={22} style={{ color: '#38bdf8' }} />
+                  <span className="asset-name">+ Add New</span>
+                  <span className="asset-sub">Import PNG / AI SVG</span>
+                </button>
+              )}
+
+              {customAssets
+                .filter((a) => a.folderKey === activeFolderPath)
+                .map((ca) => (
+                  <button
+                    key={ca.id}
+                    type="button"
+                    className="asset-card sprite-card"
+                    onClick={() => handleUseCustomAsset(ca)}
+                  >
+                    <img src={ca.src} alt={ca.name} className="sprite-thumb" />
+                    <div>
+                      <span className="asset-name">{ca.name}</span>
+                      <span className="asset-sub">Saved Custom</span>
+                    </div>
+                  </button>
+                ))}
+
+              {STUDIO_FOLDER_ITEMS.filter((it) => it.folder === activeFolderPath).map((item) => {
+                const isActiveFx =
+                  (item.looperEffectId && studioEffects?.looper === item.looperEffectId) ||
+                  (item.vfxEffectId && studioEffects?.vfx === item.vfxEffectId) ||
+                  (item.overlayEffectId && studioEffects?.overlay === item.overlayEffectId) ||
+                  (item.transitionEffectId && studioEffects?.transition === item.transitionEffectId) ||
+                  (item.backgroundPresetId &&
+                    background.presetId === item.backgroundPresetId &&
+                    !background.customImageSrc);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`asset-card sprite-card ${isActiveFx ? 'active' : ''}`}
+                    onClick={() => handleSelectStudioItem(item)}
+                  >
+                    <img src={item.iconPath} alt={item.name} className="sprite-thumb" />
+                    <div>
+                      <span className="asset-name">{item.name}</span>
+                      {item.badge && <span className="asset-sub">{item.badge}</span>}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+          <input
+            ref={folderImportRef}
+            type="file"
+            accept="image/png,image/svg+xml,image/webp,image/*"
+            hidden
+            onChange={handleFolderImportFile}
+          />
+        </>
+      )}
 
       {(category === 'men' ||
         category === 'women' ||

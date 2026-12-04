@@ -23,6 +23,8 @@ import type {
   CharacterLayer,
   CharacterRigOffsets,
   EasingMode,
+  HandPropAttachment,
+  HandPropId,
   LayerTransform,
   MocapClip,
   PuppetJointKey,
@@ -30,6 +32,8 @@ import type {
   Scene,
   SceneBackground,
   SceneCamera,
+  SceneStudioEffects,
+  SkeletalClipId,
   StudioLayer,
   StudioProject,
   WeatherEffectId,
@@ -344,6 +348,55 @@ export function App() {
 
   const handleChangeWeather = (weather: WeatherEffectId) => {
     updateActiveScene((scene) => ({ ...scene, weather }));
+  };
+
+  const handleChangeStudioEffects = (patch: Partial<SceneStudioEffects>) => {
+    updateActiveScene((scene) => ({
+      ...scene,
+      studioEffects: { ...(scene.studioEffects ?? {}), ...patch },
+    }));
+  };
+
+  const handleUpdateLayerSkeletalOrProp = (
+    layerId: string,
+    patch: { skeletalClipId?: SkeletalClipId; handProps?: HandPropAttachment },
+  ) => {
+    updateActiveScene((scene) => ({
+      ...scene,
+      layers: scene.layers.map((layer) => {
+        if (layer.id !== layerId) return layer;
+        if (layer.kind === 'character' || layer.kind === 'image') {
+          return {
+            ...layer,
+            ...(patch.skeletalClipId !== undefined ? { skeletalClipId: patch.skeletalClipId } : {}),
+            ...(patch.handProps !== undefined ? { handProps: patch.handProps } : {}),
+          };
+        }
+        return layer;
+      }),
+    }));
+  };
+
+  const handleAttachHandProp = (propId: HandPropId) => {
+    const target =
+      activeScene.layers.find(
+        (l) =>
+          l.id === selectedLayerId &&
+          (l.kind === 'character' || (l.kind === 'image' && Boolean(l.autoRig?.enabled))),
+      ) ??
+      activeScene.layers.find(
+        (l) => l.kind === 'character' || (l.kind === 'image' && Boolean(l.autoRig?.enabled)),
+      );
+    if (!target || (target.kind !== 'character' && target.kind !== 'image')) {
+      notify('Add a character first to attach a hand prop');
+      return;
+    }
+    setSelectedLayerId(target.id);
+    handleUpdateLayerSkeletalOrProp(target.id, {
+      handProps: { ...(target.handProps ?? {}), right: propId },
+      skeletalClipId: 'walk-right-prop',
+    });
+    notify(`Attached ${propId} to ${target.name}'s right hand socket`);
   };
 
   const handleChangeCamera = (camera: SceneCamera) => {
@@ -924,9 +977,12 @@ export function App() {
                 aspectRatio={project.aspectRatio}
                 background={activeScene.background}
                 weather={activeScene.weather ?? 'none'}
+                studioEffects={activeScene.studioEffects}
                 onAddLayer={handleAddLayer}
                 onChangeBackground={handleChangeBackground}
                 onChangeWeather={handleChangeWeather}
+                onChangeStudioEffects={handleChangeStudioEffects}
+                onAttachHandProp={handleAttachHandProp}
                 onNotify={notify}
               />
             )}
@@ -939,6 +995,7 @@ export function App() {
                 onSelectLayer={(id) => setSelectedLayerId(id)}
                 onApplyCharacterAnimation={handleApplyCharacterAnimation}
                 onUpdateCharacterMocap={handleUpdateCharacterMocap}
+                onUpdateLayerSkeletalOrProp={handleUpdateLayerSkeletalOrProp}
                 onOpenCamTracker={(id) => {
                   setIsPlaying(false);
                   setCamTrackerLayerId(id);

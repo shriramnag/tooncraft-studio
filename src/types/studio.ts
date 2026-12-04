@@ -153,7 +153,44 @@ export type PropPresetId =
   | 'campfire'
   | 'mic'
   | 'book'
-  | 'star';
+  | 'star'
+  | 'scooter'
+  | 'wooden-bench'
+  | 'village-well'
+  | 'bus-stop'
+  | 'owl'
+  | 'parrot'
+  | 'pigeon';
+
+export type HandPropId =
+  | 'none'
+  | 'mashal'
+  | 'clay-matka'
+  | 'green-mug'
+  | 'axe-pickaxe'
+  | 'lantern';
+
+export interface HandPropAttachment {
+  left?: HandPropId;
+  right?: HandPropId;
+}
+
+export type SkeletalClipId =
+  | 'idle'
+  | 'walk'
+  | 'run'
+  | 'walk-with-talk'
+  | 'walk-left-prop'
+  | 'walk-right-prop'
+  | 'walk-both-prop';
+
+export interface SpriteSheetCrop {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  keyCheckerboard?: boolean;
+}
 export type StickerPresetId = 'wow' | 'boom' | 'heart' | 'sparkle' | 'music' | 'bolt';
 export type BubbleStyle = 'none' | 'speech' | 'thought' | 'shout';
 export type TailDirection = 'bottom-left' | 'bottom-right' | 'top-left' | 'none';
@@ -191,6 +228,8 @@ export interface CharacterLayer extends BaseLayer {
   horrorReactive?: boolean;
   linkedAudioClipId?: string | null;
   rigOffsets?: CharacterRigOffsets;
+  handProps?: HandPropAttachment;
+  skeletalClipId?: SkeletalClipId;
 }
 
 export interface PropLayer extends BaseLayer {
@@ -251,6 +290,9 @@ export interface ImageLayer extends BaseLayer {
   spriteMotion?: SpriteMotion;
   categoryHint?: CharacterCategory | 'prop';
   autoRig?: PuppetAutoRig;
+  spriteSheetCrop?: SpriteSheetCrop;
+  handProps?: HandPropAttachment;
+  skeletalClipId?: SkeletalClipId;
 }
 
 export type StudioLayer =
@@ -261,6 +303,9 @@ export type StudioLayer =
   | ImageLayer;
 
 export type BackgroundPresetId =
+  | 'village-banyan-ref'
+  | 'mud-houses-ref'
+  | 'night-haveli'
   | 'gaon-chabutra-day'
   | 'gaon-chabutra-night'
   | 'village-huts'
@@ -327,6 +372,23 @@ export interface SceneBackground {
   customImageSrc?: string;
 }
 
+export type LooperEffectId = 'none' | 'swaying-trees' | 'spinning-fan' | 'flying-birds';
+export type VfxEffectId = 'none' | 'fire-flame' | 'magic-glow' | 'smoke-puff';
+export type OverlayEffectId =
+  | 'none'
+  | 'horror-fog'
+  | 'rain-streaks'
+  | 'lightning-flash'
+  | 'dark-vignette';
+export type TransitionEffectId = 'none' | 'fade' | 'wipe' | 'zoom-blur';
+
+export interface SceneStudioEffects {
+  looper?: LooperEffectId;
+  vfx?: VfxEffectId;
+  overlay?: OverlayEffectId;
+  transition?: TransitionEffectId;
+}
+
 export interface Scene {
   id: string;
   name: string;
@@ -334,6 +396,7 @@ export interface Scene {
   background: SceneBackground;
   weather?: WeatherEffectId;
   camera?: SceneCamera;
+  studioEffects?: SceneStudioEffects;
   layers: StudioLayer[];
 }
 

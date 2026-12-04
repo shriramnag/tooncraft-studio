@@ -1,0 +1,10 @@
+{
+  "brand": "CineCode-AI",
+  "folder": "Library/Overlays",
+  "files": [
+    "horror_fog.svg",
+    "rain_streaks.svg",
+    "lightning_flash.svg",
+    "dark_vignette.svg"
+  ]
+}

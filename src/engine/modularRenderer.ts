@@ -1,6 +1,12 @@
-import type { CharacterLayer, HorrorCameraFilters, VisemeShape } from '../types/studio';
+import type {
+  CharacterLayer,
+  HandPropId,
+  HorrorCameraFilters,
+  VisemeShape,
+} from '../types/studio';
 import type { MouthSample } from './lipsync';
 import { computeAutoSyncMotion } from './mocap';
+import { drawHandPropAtSocket } from './studioAssets';
 
 export type ModularMouthShape = 'A' | 'E' | 'I' | 'O' | 'U' | 'Neutral' | 'Scared' | 'Angry';
 
@@ -138,8 +144,11 @@ function drawModularVillageDog(
   time: number,
   isPlaying: boolean,
 ): void {
-  const isRun = layer.pose === 'run';
-  const isWalk = layer.pose === 'walk' || isRun;
+  const isRun = layer.pose === 'run' || layer.skeletalClipId === 'run';
+  const isWalk =
+    layer.pose === 'walk' ||
+    isRun ||
+    Boolean(layer.skeletalClipId && layer.skeletalClipId.startsWith('walk'));
   const isScared = layer.pose === 'scared-shake' || layer.expression === 'scared';
   const isHorror = layer.horrorReactive || layer.expression === 'spooky';
   const freq = isRun ? 15 : isWalk ? 9 : 0;
@@ -343,10 +352,27 @@ export function drawModularNineLayerCharacter(
   const mocap = computeAutoSyncMotion(time, isPlaying, lipSample?.openness ?? 0, layer);
   const mocapActive = mocap.hasActiveMotion;
 
-  const isRun = layer.pose === 'run';
-  const isWalk = layer.pose === 'walk';
+  const clip = layer.skeletalClipId;
+  const isRun = layer.pose === 'run' || clip === 'run';
+  const isWalk =
+    layer.pose === 'walk' ||
+    clip === 'walk' ||
+    clip === 'walk-with-talk' ||
+    clip === 'walk-left-prop' ||
+    clip === 'walk-right-prop' ||
+    clip === 'walk-both-prop';
   const isHaunt = layer.pose === 'haunt';
-  const strideFreq = isRun ? 14 : isWalk ? 8 : 0;
+  const leftHandProp = layer.handProps?.left;
+  const rightHandProp = layer.handProps?.right;
+  const holdLeftProp =
+    (leftHandProp && leftHandProp !== 'none') ||
+    clip === 'walk-left-prop' ||
+    clip === 'walk-both-prop';
+  const holdRightProp =
+    (rightHandProp && rightHandProp !== 'none') ||
+    clip === 'walk-right-prop' ||
+    clip === 'walk-both-prop';
+  const strideFreq = isRun ? 13 : isWalk ? 9.4 : 0; // 0.67s walk cycle ~9.4 rad/s
   const strideAmp = isRun ? 0.85 : isWalk ? 0.5 : 0;
 
   const shakeX = isScaredPose && isPlaying ? Math.sin(time * 42) * 3.5 : 0;
@@ -376,27 +402,31 @@ export function drawModularNineLayerCharacter(
       : 0;
 
   const backArmRad =
-    (isHaunt
-      ? -1.1
-      : isScaredPose
-        ? -2.2
-        : layer.pose === 'wave'
-          ? -1.1 + (isPlaying ? Math.sin(time * 9) * 0.4 : 0)
-          : strideFreq > 0 && isPlaying
-            ? Math.sin(time * strideFreq) * strideAmp
-            : 0.22) +
+    (holdRightProp
+      ? -0.62 + (isWalk && isPlaying ? Math.sin(time * strideFreq) * 0.14 : 0)
+      : isHaunt
+        ? -1.1
+        : isScaredPose
+          ? -2.2
+          : layer.pose === 'wave'
+            ? -1.1 + (isPlaying ? Math.sin(time * 9) * 0.4 : 0)
+            : strideFreq > 0 && isPlaying
+              ? Math.sin(time * strideFreq) * strideAmp
+              : 0.22) +
     horrorArmJitter +
     rightRigRad +
     (mocapActive ? (mocap.rightArmDeg * Math.PI) / 180 : 0);
 
   const frontArmRad =
-    (isHaunt
-      ? 1.05
-      : isScaredPose
-        ? 2.2
-        : strideFreq > 0 && isPlaying
-          ? -Math.sin(time * strideFreq) * strideAmp
-          : -0.25) -
+    (holdLeftProp
+      ? -0.58 + (isWalk && isPlaying ? -Math.sin(time * strideFreq) * 0.14 : 0)
+      : isHaunt
+        ? 1.05
+        : isScaredPose
+          ? 2.2
+          : strideFreq > 0 && isPlaying
+            ? -Math.sin(time * strideFreq) * strideAmp
+            : -0.25) -
     horrorArmJitter +
     leftRigRad +
     (mocapActive ? (mocap.leftArmDeg * Math.PI) / 180 : 0);
@@ -438,6 +468,7 @@ export function drawModularNineLayerCharacter(
     w: number,
     len: number,
     isLeg: boolean,
+    attachedProp?: HandPropId,
   ) => {
     const upperLen = len * 0.52;
     const lowerLen = len * 0.5;
@@ -478,6 +509,13 @@ export function drawModularNineLayerCharacter(
       ctx.arc(0, lowerLen + 2, 7.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      if (attachedProp && attachedProp !== 'none') {
+        ctx.save();
+        ctx.translate(0, lowerLen + 2);
+        ctx.rotate(-ang * 0.55);
+        drawHandPropAtSocket(ctx, attachedProp, time, isPlaying, 1.05);
+        ctx.restore();
+      }
     }
     ctx.restore();
   };
@@ -500,8 +538,8 @@ export function drawModularNineLayerCharacter(
     drawLimb(10, 74, backLegRad * 0.45, skinShade, skinTone, 12, 26, true);
   }
 
-  // LAYER 2: Back Arm (articulated Upper + Forearm)
-  drawLimb(24, 4, backArmRad, armSleeveColor, forearmColor, 14, 46, false);
+  // LAYER 2: Back Arm (articulated Upper + Forearm + Right Hand Socket Prop)
+  drawLimb(24, 4, backArmRad, armSleeveColor, forearmColor, 14, 46, false, rightHandProp);
 
   // Upper torso hierarchy tilt
   ctx.save();
@@ -760,7 +798,9 @@ export function drawModularNineLayerCharacter(
       ? rig.liveViseme
       : lipSample
         ? lipSample.viseme
-        : layer.expression === 'talking' || (isPlaying && layer.animateTalk)
+        : layer.expression === 'talking' ||
+            clip === 'walk-with-talk' ||
+            (isPlaying && layer.animateTalk)
           ? (['A', 'E', 'O', 'I', 'U'][Math.floor(time * 10) % 5] as VisemeShape)
           : null;
   const mouthShape = resolveModularMouth(layer, activeViseme);
@@ -878,8 +918,8 @@ export function drawModularNineLayerCharacter(
     drawLimb(-10, 74, frontLegRad * 0.45, skinTone, skinTone, 12, 26, true);
   }
 
-  // LAYER 9: Front Arm (articulated Upper + Forearm, plus Tantrik staff / Constable baton)
-  drawLimb(-26, 4, frontArmRad, armSleeveColor, forearmColor, 14, 46, false);
+  // LAYER 9: Front Arm (articulated Upper + Forearm + Left Hand Socket Prop)
+  drawLimb(-26, 4, frontArmRad, armSleeveColor, forearmColor, 14, 46, false, leftHandProp);
   if (isBaba) {
     ctx.strokeStyle = '#92400e';
     ctx.lineWidth = 5;

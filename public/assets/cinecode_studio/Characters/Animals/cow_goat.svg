@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" data-brand="CineCode-AI" data-collection="Gaon Story">
+
+  <ellipse cx="116" cy="140" rx="50" ry="28" fill="#f8fafc" stroke="#18181b" stroke-width="4"/>
+  <rect x="78" y="160" width="14" height="46" rx="5" fill="#cbd5e1" stroke="#18181b" stroke-width="4"/>
+  <rect x="140" y="160" width="14" height="46" rx="5" fill="#cbd5e1" stroke="#18181b" stroke-width="4"/>
+  <circle cx="164" cy="104" r="24" fill="#f8fafc" stroke="#18181b" stroke-width="4"/>
+  <path d="M150 84 Q142 66 156 76 M178 84 Q186 66 172 76" fill="#d97706" stroke="#18181b" stroke-width="3"/>
+
+</svg>
