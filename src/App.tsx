@@ -33,6 +33,7 @@ import type {
   SceneBackground,
   SceneCamera,
   SceneStudioEffects,
+  SkeletalBoneId,
   SkeletalClipId,
   StudioLayer,
   StudioProject,
@@ -420,6 +421,33 @@ export function App() {
               joints: {
                 ...layer.autoRig.joints,
                 [jointKey]: next,
+              },
+            },
+          };
+        }),
+      }),
+      false,
+    );
+  };
+
+  const handleChangeLayerBoneRotation = (
+    layerId: string,
+    boneId: SkeletalBoneId,
+    deltaDeg: number,
+  ) => {
+    updateActiveScene(
+      (scene) => ({
+        ...scene,
+        layers: scene.layers.map((layer) => {
+          if (layer.id !== layerId || layer.kind !== 'image' || !layer.autoRig) return layer;
+          return {
+            ...layer,
+            autoRig: {
+              ...layer.autoRig,
+              selectedBoneId: boneId,
+              boneOverrides: {
+                ...(layer.autoRig.boneOverrides ?? {}),
+                [boneId]: deltaDeg,
               },
             },
           };
@@ -850,6 +878,7 @@ export function App() {
             }}
             onChangeLayerTransform={handleLayerTransformChange}
             onChangeLayerAutoRigJoint={handleChangeAutoRigJoint}
+            onChangeLayerBoneRotation={handleChangeLayerBoneRotation}
           />
 
           <div className="transport-bar">

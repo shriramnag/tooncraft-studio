@@ -9,6 +9,7 @@ import type {
   Scene,
   SceneBackground,
   SceneStudioEffects,
+  SkeletalBoneId,
   StickerLayer,
   StudioLayer,
   TextLayer,
@@ -21,6 +22,7 @@ import { sampleMouthState, type MouthSample } from './lipsync';
 import { computeAutoSyncMotion } from './mocap';
 import { drawHorrorCameraFilters, drawModularNineLayerCharacter } from './modularRenderer';
 import { getSlicedSheetCanvas } from './sheetSlicer';
+import { BONE_DRAW_ORDER, solveSkeletalPose } from './skeletalRig';
 import { drawHandPropAtSocket } from './studioAssets';
 
 const imageCache = new Map<string, HTMLImageElement>();
@@ -3578,11 +3580,13 @@ function drawImageLayer(
   time: number,
   isPlaying: boolean,
   onImageLoad?: () => void,
+  lipSample: MouthSample | null = null,
 ) {
   const bounds = getLayerLocalBounds(ctx, layer);
-  const imgSource: CanvasImageSource | null = layer.spriteSheetCrop
-    ? getSlicedSheetCanvas(layer.src, layer.spriteSheetCrop, onImageLoad)
-    : getCachedImage(layer.src, onImageLoad);
+  const rig = layer.autoRig;
+  const clip = layer.skeletalClipId;
+  const leftProp = layer.handProps?.left;
+  const rightProp = layer.handProps?.right;
   const offsetY =
     isPlaying && layer.spriteMotion === 'bounce'
       ? -Math.abs(Math.sin(time * 7)) * 10
@@ -3591,91 +3595,105 @@ function drawImageLayer(
         : 0;
   ctx.save();
   ctx.translate(0, offsetY);
+
+  const bw = bounds.width;
+  const bh = bounds.height;
+
+  // Determine active Lip-Sync Viseme for talk clips & multi-part mouth swapping
+  const activeViseme: VisemeShape =
+    lipSample?.viseme && lipSample.viseme !== 'rest'
+      ? lipSample.viseme
+      : (clip === 'walk-with-talk' || rig?.pose === 'talk') && isPlaying
+        ? (['A', 'E', 'O', 'I', 'U'][Math.floor(time * 10) % 5] as VisemeShape)
+        : 'rest';
+
+  if (rig?.enabled && rig.slots && rig.slots.length > 0) {
+    // True Multi-Part HD Cut-Out Skeletal Renderer (DragonBones / Spine Bone Tree)
+    const worldBones = solveSkeletalPose(rig, time, isPlaying, bh, {
+      clipId: clip,
+      handProps: layer.handProps,
+    });
+    for (const boneId of BONE_DRAW_ORDER) {
+      const wb = worldBones.get(boneId);
+      if (!wb) continue;
+      for (const slot of rig.slots) {
+        if (slot.boneId !== boneId) continue;
+        const partSrc = (slot.mouthSprites?.[activeViseme] ?? slot.src) || layer.src;
+        const partImg: CanvasImageSource | null = slot.crop
+          ? getSlicedSheetCanvas(partSrc, slot.crop, onImageLoad)
+          : getCachedImage(partSrc, onImageLoad);
+        if (!partImg) continue;
+        ctx.save();
+        ctx.translate(wb.headX, wb.headY);
+        ctx.rotate(wb.worldAngleRad - wb.bindAngleRad);
+        ctx.drawImage(partImg, slot.x, slot.y, slot.width, slot.height);
+        ctx.restore();
+      }
+    }
+    const lHand = worldBones.get('leftHand');
+    if (leftProp && leftProp !== 'none' && lHand) {
+      ctx.save();
+      ctx.translate(lHand.headX, lHand.headY);
+      ctx.rotate(lHand.worldAngleRad - lHand.bindAngleRad);
+      drawHandPropAtSocket(ctx, leftProp, time, isPlaying, 1.05);
+      ctx.restore();
+    }
+    const rHand = worldBones.get('rightHand');
+    if (rightProp && rightProp !== 'none' && rHand) {
+      ctx.save();
+      ctx.translate(rHand.headX, rHand.headY);
+      ctx.rotate(rHand.worldAngleRad - rHand.bindAngleRad);
+      drawHandPropAtSocket(ctx, rightProp, time, isPlaying, 1.05);
+      ctx.restore();
+    }
+    ctx.restore();
+    return;
+  }
+
+  const imgSource: CanvasImageSource | null = layer.spriteSheetCrop
+    ? getSlicedSheetCanvas(layer.src, layer.spriteSheetCrop, onImageLoad)
+    : getCachedImage(layer.src, onImageLoad);
+
   if (imgSource) {
-    const rig = layer.autoRig;
-    const clip = layer.skeletalClipId;
-    const leftProp = layer.handProps?.left;
-    const rightProp = layer.handProps?.right;
     if (rig?.enabled) {
-      const bw = bounds.width;
-      const bh = bounds.height;
-      const t = isPlaying ? time : 0;
       const j = rig.joints;
+      const worldBones = solveSkeletalPose(rig, time, isPlaying, bh, {
+        clipId: clip,
+        handProps: layer.handProps,
+      });
 
       const neckX = j.neck.x * bw;
       const neckY = j.neck.y * bh;
       const lShX = j.leftShoulder.x * bw;
-      const lShY = j.leftShoulder.y * bh;
       const rShX = j.rightShoulder.x * bw;
-      const rShY = j.rightShoulder.y * bh;
-      const lHipX = j.leftHip.x * bw;
       const lHipY = j.leftHip.y * bh;
-      const rHipX = j.rightHip.x * bw;
       const rHipY = j.rightHip.y * bh;
-      const hipSplitX = (lHipX + rHipX) / 2;
+      const hipSplitX = ((j.leftHip.x + j.rightHip.x) / 2) * bw;
       const hipMaxY = Math.max(lHipY, rHipY);
 
-      const effectivePose =
-        clip === 'run'
-          ? 'run'
-          : clip && clip.startsWith('walk')
-            ? 'walk'
-            : clip === 'idle'
-              ? 'idle'
-              : rig.pose;
+      const getDeltaRad = (id: SkeletalBoneId) => {
+        const b = worldBones.get(id);
+        return b ? b.worldAngleRad - b.bindAngleRad : 0;
+      };
+      const shakeX = rig.pose === 'scared' && isPlaying ? Math.sin(time * 36) * 4 : 0;
+      const rootBone = worldBones.get('root');
+      const rootBobY = rootBone ? rootBone.headY : 0;
 
-      const holdLeft =
-        (leftProp && leftProp !== 'none') || clip === 'walk-left-prop' || clip === 'walk-both-prop';
-      const holdRight =
-        (rightProp && rightProp !== 'none') ||
-        clip === 'walk-right-prop' ||
-        clip === 'walk-both-prop';
-
-      let bob = isPlaying ? Math.sin(t * 2.5) * 2.5 : 0;
-      let shakeX = 0;
-      let headAng = isPlaying ? Math.sin(t * 2.5) * 0.03 : 0;
-      let leftArmAng = holdLeft ? -0.45 : 0;
-      let rightArmAng = holdRight ? 0.45 : 0;
-      let leftLegAng = 0;
-      let rightLegAng = 0;
-
-      if (effectivePose === 'run' && isPlaying) {
-        bob = -Math.abs(Math.sin(t * 13)) * 10;
-        headAng = Math.sin(t * 13) * 0.07;
-        leftArmAng = holdLeft ? -0.48 + Math.sin(t * 13) * 0.14 : -Math.sin(t * 13) * 0.52;
-        rightArmAng = holdRight ? 0.48 - Math.sin(t * 13) * 0.14 : Math.sin(t * 13) * 0.52;
-        leftLegAng = Math.sin(t * 13) * 0.48;
-        rightLegAng = -Math.sin(t * 13) * 0.48;
-      } else if (effectivePose === 'walk' && isPlaying) {
-        bob = -Math.abs(Math.sin(t * 9.4)) * 6;
-        headAng = clip === 'walk-with-talk' ? Math.sin(t * 9.4) * 0.09 : Math.sin(t * 9.4) * 0.05;
-        leftArmAng = holdLeft ? -0.44 - Math.sin(t * 9.4) * 0.12 : -Math.sin(t * 9.4) * 0.36;
-        rightArmAng = holdRight ? 0.44 + Math.sin(t * 9.4) * 0.12 : Math.sin(t * 9.4) * 0.36;
-        leftLegAng = Math.sin(t * 9.4) * 0.32;
-        rightLegAng = -Math.sin(t * 9.4) * 0.32;
-      } else if (effectivePose === 'wave') {
-        rightArmAng = -0.95 + (isPlaying ? Math.sin(t * 8) * 0.32 : 0);
-      } else if (effectivePose === 'scared' && isPlaying) {
-        shakeX = Math.sin(t * 36) * 4;
-        leftArmAng = 0.55 + Math.sin(t * 28) * 0.16;
-        rightArmAng = -0.55 - Math.sin(t * 28) * 0.16;
-        headAng = Math.sin(t * 24) * 0.08;
-      } else if (effectivePose === 'talk' && isPlaying) {
-        headAng = Math.sin(t * 9) * 0.08;
-        rightArmAng = -0.22 + Math.sin(t * 6) * 0.16;
-      }
-
-      ctx.translate(shakeX, bob);
-      const drawClippedZone = (
+      ctx.translate(shakeX, rootBobY);
+      const drawHierarchicalZone = (
         rx: number,
         ry: number,
         rw: number,
         rh: number,
-        px: number,
-        py: number,
-        ang: number,
+        boneId: SkeletalBoneId,
+        fallbackPx: number,
+        fallbackPy: number,
       ) => {
         if (rw <= 1 || rh <= 1) return;
+        const wb = worldBones.get(boneId);
+        const px = wb ? wb.headX : fallbackPx;
+        const py = wb ? wb.headY : fallbackPy;
+        const ang = wb ? wb.worldAngleRad - wb.bindAngleRad : 0;
         ctx.save();
         ctx.translate(px, py);
         ctx.rotate(ang);
@@ -3687,32 +3705,58 @@ function drawImageLayer(
         ctx.restore();
       };
 
-      // Left Leg, Right Leg, Left Arm, Right Arm, Torso, Head
-      drawClippedZone(-bw / 2, lHipY, hipSplitX - -bw / 2, bh / 2 - lHipY, lHipX, lHipY, leftLegAng);
-      drawClippedZone(hipSplitX, rHipY, bw / 2 - hipSplitX, bh / 2 - rHipY, rHipX, rHipY, rightLegAng);
-      drawClippedZone(-bw / 2, neckY, lShX - -bw / 2, lHipY - neckY, lShX, lShY, leftArmAng);
-      drawClippedZone(rShX, neckY, bw / 2 - rShX, rHipY - neckY, rShX, rShY, rightArmAng);
-      drawClippedZone(lShX, neckY, rShX - lShX, hipMaxY - neckY, 0, neckY, 0);
-      drawClippedZone(-bw / 2, -bh / 2, bw, neckY - -bh / 2, neckX, neckY, headAng);
+      const lKneeY = j.leftKnee.y * bh;
+      const rKneeY = j.rightKnee.y * bh;
+      const lElbY = j.leftElbow.y * bh;
+      const rElbY = j.rightElbow.y * bh;
 
-      // Hand Prop Sockets attached to Left & Right Hand Bone Pivots
-      if (leftProp && leftProp !== 'none') {
-        const lHandX = (j.leftElbow.x - (j.leftShoulder.x - j.leftElbow.x) * 0.45) * bw;
-        const lHandY = (j.leftElbow.y + 0.1) * bh;
+      // Right Leg (Thigh + Calf), Left Leg (Thigh + Calf)
+      drawHierarchicalZone(-bw / 2, lHipY, hipSplitX - -bw / 2, lKneeY - lHipY + 6, 'leftThigh', j.leftHip.x * bw, lHipY);
+      drawHierarchicalZone(-bw / 2, lKneeY, hipSplitX - -bw / 2, bh / 2 - lKneeY, 'leftCalf', j.leftKnee.x * bw, lKneeY);
+      drawHierarchicalZone(hipSplitX, rHipY, bw / 2 - hipSplitX, rKneeY - rHipY + 6, 'rightThigh', j.rightHip.x * bw, rHipY);
+      drawHierarchicalZone(hipSplitX, rKneeY, bw / 2 - hipSplitX, bh / 2 - rKneeY, 'rightCalf', j.rightKnee.x * bw, rKneeY);
+
+      // Right Arm (UpperArm + Forearm), Torso, Left Arm (UpperArm + Forearm), Head
+      drawHierarchicalZone(rShX, neckY, bw / 2 - rShX, lElbY - neckY + 6, 'rightUpperArm', rShX, j.rightShoulder.y * bh);
+      drawHierarchicalZone(rShX, rElbY, bw / 2 - rShX, rHipY - rElbY + 12, 'rightForearm', j.rightElbow.x * bw, rElbY);
+      drawHierarchicalZone(lShX, neckY, rShX - lShX, hipMaxY - neckY, 'torso', 0, neckY);
+      drawHierarchicalZone(-bw / 2, neckY, lShX - -bw / 2, lElbY - neckY + 6, 'leftUpperArm', lShX, j.leftShoulder.y * bh);
+      drawHierarchicalZone(-bw / 2, lElbY, lShX - -bw / 2, lHipY - lElbY + 12, 'leftForearm', j.leftElbow.x * bw, lElbY);
+      drawHierarchicalZone(-bw / 2, -bh / 2, bw, neckY - -bh / 2, 'head', neckX, neckY);
+
+      // Lip-Sync Mouth Overlay when talking with walk-with-talk or audio track
+      if (activeViseme !== 'rest') {
+        const headWb = worldBones.get('head');
+        const hx = headWb ? headWb.headX : neckX;
+        const hy = headWb ? headWb.headY : neckY;
         ctx.save();
-        ctx.translate(lShX, lShY);
-        ctx.rotate(leftArmAng);
-        ctx.translate(lHandX - lShX, lHandY - lShY);
+        ctx.translate(hx, hy);
+        ctx.rotate(getDeltaRad('head'));
+        ctx.fillStyle = '#450a0a';
+        ctx.strokeStyle = '#18181b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        const openR = activeViseme === 'A' ? 7 : activeViseme === 'O' ? 5.5 : 3.5;
+        ctx.ellipse(0, -bh * 0.09, 7, openR, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Hand Prop Sockets anchored dynamically to Left & Right Hand Bone Pivots
+      const lHand = worldBones.get('leftHand');
+      if (leftProp && leftProp !== 'none' && lHand) {
+        ctx.save();
+        ctx.translate(lHand.headX, lHand.headY);
+        ctx.rotate(lHand.worldAngleRad - lHand.bindAngleRad);
         drawHandPropAtSocket(ctx, leftProp, time, isPlaying, 1.05);
         ctx.restore();
       }
-      if (rightProp && rightProp !== 'none') {
-        const rHandX = (j.rightElbow.x - (j.rightShoulder.x - j.rightElbow.x) * 0.45) * bw;
-        const rHandY = (j.rightElbow.y + 0.1) * bh;
+      const rHand = worldBones.get('rightHand');
+      if (rightProp && rightProp !== 'none' && rHand) {
         ctx.save();
-        ctx.translate(rShX, rShY);
-        ctx.rotate(rightArmAng);
-        ctx.translate(rHandX - rShX, rHandY - rShY);
+        ctx.translate(rHand.headX, rHand.headY);
+        ctx.rotate(rHand.worldAngleRad - rHand.bindAngleRad);
         drawHandPropAtSocket(ctx, rightProp, time, isPlaying, 1.05);
         ctx.restore();
       }
@@ -3856,18 +3900,6 @@ function drawStudioEffects(
   }
 }
 
-const AUTO_RIG_BONES: Array<[PuppetJointKey, PuppetJointKey]> = [
-  ['neck', 'leftShoulder'],
-  ['neck', 'rightShoulder'],
-  ['leftShoulder', 'leftElbow'],
-  ['rightShoulder', 'rightElbow'],
-  ['leftShoulder', 'leftHip'],
-  ['rightShoulder', 'rightHip'],
-  ['leftHip', 'rightHip'],
-  ['leftHip', 'leftKnee'],
-  ['rightHip', 'rightKnee'],
-];
-
 function drawAutoRigGizmo(
   ctx: CanvasRenderingContext2D,
   rig: PuppetAutoRig,
@@ -3875,28 +3907,86 @@ function drawAutoRigGizmo(
   bh: number,
   invS: number,
   flipX: boolean,
+  time = 0,
+  isPlaying = false,
+  clipId?: ImageLayer['skeletalClipId'],
+  handProps?: ImageLayer['handProps'],
 ) {
   const sx = flipX ? -1 : 1;
   ctx.save();
-  ctx.strokeStyle = '#22d3ee';
-  ctx.lineWidth = 3 * invS;
-  for (const [a, b] of AUTO_RIG_BONES) {
-    const pa = rig.joints[a];
-    const pb = rig.joints[b];
+
+  // Draw True Hierarchical Spine/DragonBones Bone Diamonds + Active Bone Rotation Ring
+  const worldBones = solveSkeletalPose(rig, time, isPlaying, bh, { clipId, handProps });
+  const selectedId = rig.selectedBoneId ?? 'rightForearm';
+
+  worldBones.forEach((wb, boneId) => {
+    const x1 = wb.headX * sx;
+    const y1 = wb.headY;
+    const x2 = wb.tailX * sx;
+    const y2 = wb.tailY;
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 2) return;
+    const isSel = boneId === selectedId;
+    const nx = (-dy / len) * 5 * invS;
+    const ny = (dx / len) * 5 * invS;
+    const mx = x1 + dx * 0.25;
+    const my = y1 + dy * 0.25;
+
+    ctx.fillStyle = isSel ? 'rgba(245, 158, 11, 0.35)' : 'rgba(34, 211, 238, 0.22)';
+    ctx.strokeStyle = isSel ? '#f59e0b' : '#22d3ee';
+    ctx.lineWidth = (isSel ? 2.6 : 1.8) * invS;
     ctx.beginPath();
-    ctx.moveTo(pa.x * bw * sx, pa.y * bh);
-    ctx.lineTo(pb.x * bw * sx, pb.y * bh);
-    ctx.stroke();
-  }
-  for (const key of Object.keys(rig.joints) as PuppetJointKey[]) {
-    const pt = rig.joints[key];
-    ctx.fillStyle = key === 'neck' ? '#f8fafc' : '#22d3ee';
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 2 * invS;
-    ctx.beginPath();
-    ctx.arc(pt.x * bw * sx, pt.y * bh, 7.5 * invS, 0, Math.PI * 2);
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(mx + nx, my + ny);
+    ctx.lineTo(x2, y2);
+    ctx.lineTo(mx - nx, my - ny);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
+
+    // Joint dot at bone head
+    ctx.fillStyle = isSel ? '#f59e0b' : '#f8fafc';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.6 * invS;
+    ctx.beginPath();
+    ctx.arc(x1, y1, (isSel ? 6 : 4.2) * invS, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Active Bone Rotation Ring + Tip Drag Handle
+    if (isSel) {
+      ctx.save();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2 * invS;
+      ctx.setLineDash([4 * invS, 4 * invS]);
+      ctx.beginPath();
+      ctx.arc(x1, y1, Math.max(22 * invS, len * 0.72), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(x2, y2, 6.5 * invS, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  });
+
+  // Also keep subtle cyan calibration dots if no full bones array is overridden
+  if (!rig.bones?.length) {
+    for (const key of Object.keys(rig.joints) as PuppetJointKey[]) {
+      const pt = rig.joints[key];
+      ctx.fillStyle = key === 'neck' ? '#f8fafc' : '#22d3ee';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2 * invS;
+      ctx.beginPath();
+      ctx.arc(pt.x * bw * sx, pt.y * bh, 7.5 * invS, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
   }
   ctx.restore();
 }
@@ -3983,9 +4073,27 @@ export function renderSceneToCanvas(
       case 'text':
         drawTextLayer(ctx, layer);
         break;
-      case 'image':
-        drawImageLayer(ctx, layer, options.time, options.isPlaying, options.onAssetLoad);
+      case 'image': {
+        const imgLip =
+          layer.autoRig?.animateTalk && options.audioClips
+            ? sampleMouthState(
+                options.audioClips,
+                scene.id,
+                options.time,
+                options.sceneGlobalOffset ?? 0,
+                layer.autoRig.linkedAudioClipId ?? 'auto',
+              )
+            : null;
+        drawImageLayer(
+          ctx,
+          layer,
+          options.time,
+          options.isPlaying,
+          options.onAssetLoad,
+          imgLip,
+        );
         break;
+      }
     }
 
     ctx.restore();
@@ -4036,7 +4144,18 @@ export function renderSceneToCanvas(
       selLayer.autoRig?.enabled &&
       selLayer.autoRig.showGizmo !== false
     ) {
-      drawAutoRigGizmo(ctx, selLayer.autoRig, bw, bh, invS, selLayer.flipX);
+      drawAutoRigGizmo(
+        ctx,
+        selLayer.autoRig,
+        bw,
+        bh,
+        invS,
+        selLayer.flipX,
+        options.time,
+        options.isPlaying,
+        selLayer.skeletalClipId,
+        selLayer.handProps,
+      );
     }
 
     ctx.restore();
@@ -4060,6 +4179,14 @@ export type CanvasHitResult =
   | { type: 'rotate'; layerId: string }
   | { type: 'scale'; layerId: string }
   | { type: 'joint'; layerId: string; jointKey: PuppetJointKey; width: number; height: number }
+  | {
+      type: 'bone-rotate';
+      layerId: string;
+      boneId: SkeletalBoneId;
+      headX: number;
+      headY: number;
+      bindDeltaDeg: number;
+    }
   | { type: 'move'; layerId: string };
 
 export function hitTestScene(
@@ -4098,6 +4225,41 @@ export function hitTestScene(
       }
       if (sel.kind === 'image' && sel.autoRig?.enabled && sel.autoRig.showGizmo !== false) {
         const sx = sel.flipX ? -1 : 1;
+        if (sel.autoRig.bones && sel.autoRig.bones.length > 0) {
+          const worldBones = solveSkeletalPose(sel.autoRig, time, false, bh, {
+            clipId: sel.skeletalClipId,
+            handProps: sel.handProps,
+          });
+          // Prioritize active bone tail handle first
+          const activeId = sel.autoRig.selectedBoneId;
+          if (activeId) {
+            const ab = worldBones.get(activeId);
+            if (ab && Math.hypot(lx - ab.tailX * sx, ly - ab.tailY) <= 20 * invS) {
+              return {
+                type: 'bone-rotate',
+                layerId: sel.id,
+                boneId: activeId,
+                headX: ab.headX * sx,
+                headY: ab.headY,
+                bindDeltaDeg: sel.autoRig.boneOverrides?.[activeId] ?? 0,
+              };
+            }
+          }
+          // Otherwise check any limb bone tail / joint dot
+          for (const [boneId, wb] of worldBones.entries()) {
+            if (boneId === 'root') continue;
+            if (Math.hypot(lx - wb.tailX * sx, ly - wb.tailY) <= 18 * invS) {
+              return {
+                type: 'bone-rotate',
+                layerId: sel.id,
+                boneId,
+                headX: wb.headX * sx,
+                headY: wb.headY,
+                bindDeltaDeg: sel.autoRig.boneOverrides?.[boneId] ?? 0,
+              };
+            }
+          }
+        }
         for (const jointKey of Object.keys(sel.autoRig.joints) as PuppetJointKey[]) {
           const pt = sel.autoRig.joints[jointKey];
           if (Math.hypot(lx - pt.x * bw * sx, ly - pt.y * bh) <= 18 * invS) {

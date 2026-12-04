@@ -6,9 +6,23 @@ import type {
   PuppetJointKey,
   PuppetJointPoint,
   Scene,
+  SkeletalBoneId,
 } from '../types/studio';
 import { getCanvasDimensions, interpolateLayerTransform } from '../engine/animation';
 import { hitTestScene, renderSceneToCanvas } from '../engine/renderer';
+
+function worldToLayerLocal(
+  wpt: { x: number; y: number },
+  tr: LayerTransform,
+): { lx: number; ly: number } {
+  const rad = (-tr.rotation * Math.PI) / 180;
+  const dx = wpt.x - tr.x;
+  const dy = wpt.y - tr.y;
+  return {
+    lx: (dx * Math.cos(rad) - dy * Math.sin(rad)) / tr.scale,
+    ly: (dx * Math.sin(rad) + dy * Math.cos(rad)) / tr.scale,
+  };
+}
 
 interface StageCanvasProps {
   scene: Scene;
@@ -25,6 +39,11 @@ interface StageCanvasProps {
     layerId: string,
     jointKey: PuppetJointKey,
     next: PuppetJointPoint,
+  ) => void;
+  onChangeLayerBoneRotation?: (
+    layerId: string,
+    boneId: SkeletalBoneId,
+    deltaDeg: number,
   ) => void;
 }
 
@@ -61,6 +80,17 @@ type DragState =
       height: number;
       originTransform: LayerTransform;
       flipX: boolean;
+    }
+  | {
+      mode: 'bone-rotate';
+      layerId: string;
+      boneId: SkeletalBoneId;
+      headX: number;
+      headY: number;
+      startAngleDeg: number;
+      bindDeltaDeg: number;
+      originTransform: LayerTransform;
+      flipX: boolean;
     };
 
 export const StageCanvas: React.FC<StageCanvasProps> = ({
@@ -75,6 +105,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
   onSelectLayer,
   onChangeLayerTransform,
   onChangeLayerAutoRigJoint,
+  onChangeLayerBoneRotation,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dragRef = useRef<DragState>({ mode: 'none' });
@@ -193,6 +224,21 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
         originTransform: tr,
         flipX: layer.flipX,
       };
+    } else if (hit.type === 'bone-rotate') {
+      const { lx, ly } = worldToLayerLocal(wpt, tr);
+      const startAngleDeg = (Math.atan2(ly - hit.headY, lx - hit.headX) * 180) / Math.PI;
+      dragRef.current = {
+        mode: 'bone-rotate',
+        layerId: layer.id,
+        boneId: hit.boneId,
+        headX: hit.headX,
+        headY: hit.headY,
+        startAngleDeg,
+        bindDeltaDeg: hit.bindDeltaDeg,
+        originTransform: tr,
+        flipX: layer.flipX,
+      };
+      onChangeLayerBoneRotation?.(layer.id, hit.boneId, hit.bindDeltaDeg);
     }
   };
 
@@ -226,16 +272,18 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
         rotation: Math.round(drag.originTransform.rotation + delta),
       });
     } else if (drag.mode === 'joint' && onChangeLayerAutoRigJoint) {
-      const tr = drag.originTransform;
-      const rad = (-tr.rotation * Math.PI) / 180;
-      const dx = wpt.x - tr.x;
-      const dy = wpt.y - tr.y;
-      const lx = (dx * Math.cos(rad) - dy * Math.sin(rad)) / tr.scale;
-      const ly = (dx * Math.sin(rad) + dy * Math.cos(rad)) / tr.scale;
+      const { lx, ly } = worldToLayerLocal(wpt, drag.originTransform);
       const sx = drag.flipX ? -1 : 1;
       const nx = Math.max(-0.48, Math.min(0.48, Math.round((lx / (drag.width * sx)) * 1000) / 1000));
       const ny = Math.max(-0.48, Math.min(0.48, Math.round((ly / drag.height) * 1000) / 1000));
       onChangeLayerAutoRigJoint(drag.layerId, drag.jointKey, { x: nx, y: ny });
+    } else if (drag.mode === 'bone-rotate' && onChangeLayerBoneRotation) {
+      const { lx, ly } = worldToLayerLocal(wpt, drag.originTransform);
+      const angleDeg = (Math.atan2(ly - drag.headY, lx - drag.headX) * 180) / Math.PI;
+      const rawDelta = ((angleDeg - drag.startAngleDeg + 540) % 360) - 180;
+      const signed = drag.flipX ? -rawDelta : rawDelta;
+      const clamped = Math.max(-175, Math.min(175, Math.round(drag.bindDeltaDeg + signed)));
+      onChangeLayerBoneRotation(drag.layerId, drag.boneId, clamped);
     }
   };
 

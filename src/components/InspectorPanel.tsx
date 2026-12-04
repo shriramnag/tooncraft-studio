@@ -28,6 +28,7 @@ import type {
   PuppetAutoRig,
   SceneBackground,
   SceneCamera,
+  SkeletalBoneId,
   SpriteMotion,
   StudioLayer,
   TailDirection,
@@ -40,8 +41,10 @@ import {
   createDefaultPuppetAutoRig,
   getPoseForProp,
   INTERACT_TOOL_OPTIONS,
+  makeId,
   toggleDayNightBackgroundPreset,
 } from '../engine/library';
+import { BONE_DISPLAY_NAMES } from '../engine/skeletalRig';
 
 interface InspectorPanelProps {
   layer: StudioLayer | null;
@@ -918,67 +921,219 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             </button>
           </div>
           {layer.autoRig?.enabled && (
-            <div className="form-grid" style={{ marginTop: 8 }}>
-              <label className="select-field">
-                <span>Puppet Animation</span>
-                <select
-                  value={layer.autoRig.pose}
-                  onChange={(e) =>
-                    onUpdateLayer((prev) =>
-                      prev.kind === 'image' && prev.autoRig
-                        ? {
-                            ...prev,
-                            autoRig: {
-                              ...prev.autoRig,
-                              pose: e.target.value as PuppetAutoRig['pose'],
-                            },
-                          }
-                        : prev,
-                    )
-                  }
-                >
-                  <option value="idle">Idle Breath</option>
-                  <option value="walk">Walk Cycle</option>
-                  <option value="wave">Wave Arm</option>
-                  <option value="talk">Talk Nod</option>
-                  <option value="scared">Scared Shake</option>
-                </select>
-              </label>
-              <div className="chip-row" style={{ alignItems: 'flex-end' }}>
-                <button
-                  type="button"
-                  className={`cat-pill ${layer.autoRig.showGizmo !== false ? 'active' : ''}`}
-                  onClick={() =>
-                    onUpdateLayer((prev) =>
-                      prev.kind === 'image' && prev.autoRig
-                        ? {
-                            ...prev,
-                            autoRig: {
-                              ...prev.autoRig,
-                              showGizmo: layer.autoRig?.showGizmo === false,
-                            },
-                          }
-                        : prev,
-                    )
-                  }
-                >
-                  {layer.autoRig.showGizmo !== false ? 'Hide Gizmo' : 'Show Gizmo'}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary small"
-                  onClick={() =>
-                    onUpdateLayer((prev) =>
-                      prev.kind === 'image'
-                        ? { ...prev, autoRig: createDefaultPuppetAutoRig() }
-                        : prev,
-                    )
-                  }
-                >
-                  Reset Joints
-                </button>
+            <>
+              <div className="form-grid" style={{ marginTop: 8 }}>
+                <label className="select-field">
+                  <span>Puppet Animation</span>
+                  <select
+                    value={layer.autoRig.pose}
+                    onChange={(e) =>
+                      onUpdateLayer((prev) =>
+                        prev.kind === 'image' && prev.autoRig
+                          ? {
+                              ...prev,
+                              autoRig: {
+                                ...prev.autoRig,
+                                pose: e.target.value as PuppetAutoRig['pose'],
+                              },
+                            }
+                          : prev,
+                      )
+                    }
+                  >
+                    <option value="idle">Idle Breath</option>
+                    <option value="walk">Walk Cycle</option>
+                    <option value="wave">Wave Arm</option>
+                    <option value="talk">Talk Nod</option>
+                    <option value="scared">Scared Shake</option>
+                  </select>
+                </label>
+                <label className="select-field">
+                  <span>Active Bone</span>
+                  <select
+                    value={layer.autoRig.selectedBoneId ?? 'rightForearm'}
+                    onChange={(e) =>
+                      onUpdateLayer((prev) =>
+                        prev.kind === 'image' && prev.autoRig
+                          ? {
+                              ...prev,
+                              autoRig: {
+                                ...prev.autoRig,
+                                selectedBoneId: e.target.value as SkeletalBoneId,
+                              },
+                            }
+                          : prev,
+                      )
+                    }
+                  >
+                    {(Object.keys(BONE_DISPLAY_NAMES) as SkeletalBoneId[]).map((bid) => (
+                      <option key={bid} value={bid}>
+                        {BONE_DISPLAY_NAMES[bid]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="slider-field">
+                  <span>
+                    Bone Angle (
+                    {Math.round(
+                      layer.autoRig.boneOverrides?.[
+                        layer.autoRig.selectedBoneId ?? 'rightForearm'
+                      ] ?? 0,
+                    )}
+                    °)
+                  </span>
+                  <input
+                    type="range"
+                    min="-175"
+                    max="175"
+                    step="1"
+                    value={
+                      layer.autoRig.boneOverrides?.[
+                        layer.autoRig.selectedBoneId ?? 'rightForearm'
+                      ] ?? 0
+                    }
+                    onChange={(e) => {
+                      const bid = (layer.autoRig?.selectedBoneId ??
+                        'rightForearm') as SkeletalBoneId;
+                      const deg = parseInt(e.target.value, 10);
+                      onUpdateLayer((prev) =>
+                        prev.kind === 'image' && prev.autoRig
+                          ? {
+                              ...prev,
+                              autoRig: {
+                                ...prev.autoRig,
+                                boneOverrides: {
+                                  ...(prev.autoRig.boneOverrides ?? {}),
+                                  [bid]: deg,
+                                },
+                              },
+                            }
+                          : prev,
+                      );
+                    }}
+                  />
+                </label>
+                <div className="chip-row" style={{ alignItems: 'flex-end' }}>
+                  <button
+                    type="button"
+                    className={`cat-pill ${layer.autoRig.showGizmo !== false ? 'active' : ''}`}
+                    onClick={() =>
+                      onUpdateLayer((prev) =>
+                        prev.kind === 'image' && prev.autoRig
+                          ? {
+                              ...prev,
+                              autoRig: {
+                                ...prev.autoRig,
+                                showGizmo: layer.autoRig?.showGizmo === false,
+                              },
+                            }
+                          : prev,
+                      )
+                    }
+                  >
+                    {layer.autoRig.showGizmo !== false ? 'Hide Gizmo' : 'Show Gizmo'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary small"
+                    onClick={() =>
+                      onUpdateLayer((prev) =>
+                        prev.kind === 'image' && prev.autoRig
+                          ? {
+                              ...prev,
+                              autoRig: {
+                                ...prev.autoRig,
+                                boneOverrides: {},
+                              },
+                            }
+                          : prev,
+                      )
+                    }
+                  >
+                    Reset Pose
+                  </button>
+                </div>
               </div>
-            </div>
+              <div className="chip-row" style={{ marginTop: 8 }}>
+                <button
+                  type="button"
+                  className="btn btn-primary small"
+                  onClick={() =>
+                    onUpdateLayer((prev) => {
+                      if (prev.kind !== 'image' || !prev.autoRig) return prev;
+                      const snapTime = Math.round(currentTime * 100) / 100;
+                      const existing = (prev.autoRig.boneKeyframes ?? []).filter(
+                        (kf) => Math.abs(kf.time - snapTime) > 0.05,
+                      );
+                      return {
+                        ...prev,
+                        autoRig: {
+                          ...prev.autoRig,
+                          boneKeyframes: [
+                            ...existing,
+                            {
+                              id: makeId('bkf'),
+                              time: snapTime,
+                              bezier: [0.42, 0, 0.58, 1] as [number, number, number, number],
+                              boneRotations: { ...(prev.autoRig.boneOverrides ?? {}) },
+                            },
+                          ].sort((a, b) => a.time - b.time),
+                        },
+                      };
+                    })
+                  }
+                >
+                  <KeyRound size={13} /> Record Bone Keyframe @ {currentTime.toFixed(2)}s
+                </button>
+                <label className="checkbox-row" style={{ margin: 0 }}>
+                  <input
+                    type="checkbox"
+                    checked={layer.autoRig.animateTalk ?? true}
+                    onChange={(e) =>
+                      onUpdateLayer((prev) =>
+                        prev.kind === 'image' && prev.autoRig
+                          ? {
+                              ...prev,
+                              autoRig: { ...prev.autoRig, animateTalk: e.target.checked },
+                            }
+                          : prev,
+                      )
+                    }
+                  />
+                  <span>Lip-Sync</span>
+                </label>
+              </div>
+              {(layer.autoRig.boneKeyframes?.length ?? 0) > 0 && (
+                <div className="scene-strip" style={{ marginTop: 6 }}>
+                  {layer.autoRig.boneKeyframes!.map((bkf) => (
+                    <button
+                      key={bkf.id}
+                      type="button"
+                      className="cat-pill"
+                      title="Click to remove bone keyframe"
+                      onClick={() =>
+                        onUpdateLayer((prev) =>
+                          prev.kind === 'image' && prev.autoRig
+                            ? {
+                                ...prev,
+                                autoRig: {
+                                  ...prev.autoRig,
+                                  boneKeyframes: (prev.autoRig.boneKeyframes ?? []).filter(
+                                    (k) => k.id !== bkf.id,
+                                  ),
+                                },
+                              }
+                            : prev,
+                        )
+                      }
+                    >
+                      Bone {bkf.time.toFixed(2)}s ×
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </section>
       )}

@@ -57,10 +57,10 @@ import {
 import {
   type CustomAssetKind,
   type CustomGeneratedAsset,
-  generateCustomStudioSvgAsset,
   loadCustomStudioAssets,
   saveCustomStudioAsset,
 } from '../engine/sheetSlicer';
+import { parseExternalCutOutPack } from '../engine/skeletalRig';
 import {
   STUDIO_FOLDER_ITEMS,
   STUDIO_SUBFOLDERS,
@@ -113,7 +113,6 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
   );
   const [showAddNewBox, setShowAddNewBox] = useState(false);
   const [genPrompt, setGenPrompt] = useState('');
-  const [genColor, setGenColor] = useState('#ea580c');
   const [hfModelId, setHfModelId] = useState<string>(HF_PIPELINE_MODELS[0].id);
   const [hfToken, setHfToken] = useState<string>(() => getStoredHfToken());
   const [hfBusy, setHfBusy] = useState(false);
@@ -308,6 +307,14 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
       onChangeBackground({ ...background, customImageSrc: asset.src });
       onNotify(`Applied custom background "${asset.name}"`);
     } else {
+      const rig =
+        asset.kind === 'character'
+          ? {
+              ...createDefaultPuppetAutoRig(),
+              ...(asset.bones ? { bones: asset.bones } : {}),
+              ...(asset.slots ? { slots: asset.slots } : {}),
+            }
+          : undefined;
       onAddLayer(
         createImageLayer(
           asset.name,
@@ -318,19 +325,62 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
           centerY,
           'none',
           asset.kind === 'prop' ? 'prop' : 'story',
-          asset.kind === 'character' ? createDefaultPuppetAutoRig() : undefined,
+          rig,
         ),
       );
       onNotify(`Added "${asset.name}" to stage`);
     }
   };
 
-  const handleFolderImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleFolderImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = e.target.files ? Array.from(e.target.files) : [];
     e.target.value = '';
-    if (!file) return;
-    readFileAsImage(file, (src, nw, nh) => {
-      const cleanName = file.name.replace(/\.[^.]+$/, '');
+    if (fileList.length === 0) return;
+
+    const jsonFile = fileList.find((f) => f.name.toLowerCase().endsWith('.json'));
+    const imgFiles = fileList.filter((f) => !f.name.toLowerCase().endsWith('.json'));
+
+    const loadImgPart = (file: File) =>
+      new Promise<{ name: string; src: string; width: number; height: number }>((resolve, reject) => {
+        readFileAsImage(file, (src, nw, nh) =>
+          resolve({ name: file.name, src, width: nw, height: nh }),
+        );
+        setTimeout(() => reject(new Error('Image decode timeout')), 8000);
+      });
+
+    if (jsonFile || imgFiles.length > 1) {
+      try {
+        const jsonText = jsonFile ? await jsonFile.text() : null;
+        const loadedParts = await Promise.all(imgFiles.map(loadImgPart));
+        const pack = parseExternalCutOutPack(jsonText, loadedParts);
+        const saved: CustomGeneratedAsset = {
+          id: makeId('pack'),
+          folderKey: activeFolderPath,
+          kind: activeCustomKind,
+          name: pack.name,
+          src: pack.previewSrc,
+          naturalWidth: pack.width,
+          naturalHeight: pack.height,
+          autoRig: activeCustomKind === 'character',
+          bones: pack.bones,
+          slots: pack.slots,
+        };
+        setCustomAssets(saveCustomStudioAsset(saved));
+        handleUseCustomAsset(saved);
+        onNotify(
+          `Imported Cut-Out Rig "${pack.name}" (${pack.slots.length} textured parts -> 17 bones)`,
+        );
+        setShowAddNewBox(false);
+      } catch (err) {
+        onNotify(err instanceof Error ? err.message : 'Failed to import cut-out pack');
+      }
+      return;
+    }
+
+    const single = imgFiles[0];
+    if (!single) return;
+    readFileAsImage(single, (src, nw, nh) => {
+      const cleanName = single.name.replace(/\.[^.]+$/, '');
       const saved: CustomGeneratedAsset = {
         id: makeId('cust'),
         folderKey: activeFolderPath,
@@ -347,25 +397,6 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
     });
   };
 
-  const handleGenerateCustomSvg = () => {
-    const label = genPrompt.trim() || `New ${activeCustomKind}`;
-    const generated = generateCustomStudioSvgAsset(activeCustomKind, label, genColor, '#facc15');
-    const saved: CustomGeneratedAsset = {
-      id: makeId('gen'),
-      folderKey: activeFolderPath,
-      kind: activeCustomKind,
-      name: label,
-      src: generated.src,
-      naturalWidth: generated.width,
-      naturalHeight: generated.height,
-      autoRig: activeCustomKind === 'character',
-    };
-    setCustomAssets(saveCustomStudioAsset(saved));
-    handleUseCustomAsset(saved);
-    setGenPrompt('');
-    setShowAddNewBox(false);
-  };
-
   const handleGenerateHuggingFace = async () => {
     const label = genPrompt.trim() || `AI ${activeCustomKind}`;
     setHfBusy(true);
@@ -376,8 +407,11 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
         userPrompt: label,
         modelId: hfModelId,
         token: hfToken,
-        primaryColor: genColor,
       });
+      if (!res.ok || !res.src) {
+        onNotify(res.message);
+        return;
+      }
       const saved: CustomGeneratedAsset = {
         id: makeId('hf'),
         folderKey: activeFolderPath,
@@ -531,20 +565,20 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
               >
                 <div className="section-between" style={{ marginBottom: 6 }}>
                   <span style={{ fontSize: 12, fontWeight: 700, color: '#38bdf8' }}>
-                    + Add New into {activeFolderPath}
+                    + Import / AI Asset into {activeFolderPath}
                   </span>
                   <button
                     type="button"
                     className="btn btn-secondary small"
                     onClick={() => folderImportRef.current?.click()}
                   >
-                    <ImagePlus size={13} /> Import PNG/SVG (Auto-Rig)
+                    <ImagePlus size={13} /> Import HD Pack (JSON + PNGs)
                   </button>
                 </div>
                 <div className="chip-row" style={{ marginBottom: 6 }}>
                   <input
                     type="text"
-                    placeholder={`Describe 2D ${activeCustomKind} (e.g. Kisan, Ghost, Kalash)`}
+                    placeholder={`Describe 2D HD ${activeCustomKind} (Hugging Face AI)`}
                     value={genPrompt}
                     onChange={(e) => setGenPrompt(e.target.value)}
                     style={{
@@ -557,12 +591,6 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
                       padding: '6px 8px',
                       fontSize: 12,
                     }}
-                  />
-                  <input
-                    type="color"
-                    value={genColor}
-                    onChange={(e) => setGenColor(e.target.value)}
-                    title="Primary color"
                   />
                 </div>
                 <div className="chip-row" style={{ marginBottom: 6 }}>
@@ -609,14 +637,7 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
                     disabled={hfBusy}
                     onClick={handleGenerateHuggingFace}
                   >
-                    <Sparkles size={13} /> {hfBusy ? 'HF Generating...' : 'HF AI Pipeline'}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary small"
-                    onClick={handleGenerateCustomSvg}
-                  >
-                    Instant Vector SVG
+                    <Sparkles size={13} /> {hfBusy ? 'HF Generating...' : 'HF AI Generate HD PNG'}
                   </button>
                 </div>
               </div>
@@ -632,7 +653,7 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
                 >
                   <Plus size={22} style={{ color: '#38bdf8' }} />
                   <span className="asset-name">+ Add New</span>
-                  <span className="asset-sub">Import PNG / AI SVG</span>
+                  <span className="asset-sub">HD Pack / PNG / HF AI</span>
                 </button>
               )}
 
@@ -682,7 +703,8 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
           <input
             ref={folderImportRef}
             type="file"
-            accept="image/png,image/svg+xml,image/webp,image/*"
+            multiple
+            accept=".json,application/json,image/png,image/svg+xml,image/webp,image/*"
             hidden
             onChange={handleFolderImportFile}
           />

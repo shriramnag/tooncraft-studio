@@ -1,4 +1,4 @@
-import { type CustomAssetKind, generateCustomStudioSvgAsset } from './sheetSlicer';
+import type { CustomAssetKind } from './sheetSlicer';
 
 export interface HfPipelineModelOption {
   id: string;
@@ -136,25 +136,24 @@ function removeUniformBorderBackground(dataUrl: string): Promise<{ src: string; 
 }
 
 export interface HfPipelineResult {
-  src: string;
+  ok: boolean;
+  src?: string;
   width: number;
   height: number;
   masterPrompt: string;
-  source: 'huggingface' | 'vector-fallback';
+  source: 'huggingface' | 'error';
   message: string;
 }
 
 /**
  * Executes the Hugging Face Inference Pipeline with the CineCode-AI Master Style prompt.
- * Automatically keys character/prop backdrops into transparent PNGs, and falls back
- * gracefully to local Vector SVG generation if offline or rate-limited.
+ * Automatically keys character/prop backdrops into transparent HD PNGs without geometric SVG fallback.
  */
 export async function runHuggingFacePipeline(options: {
   kind: CustomAssetKind;
   userPrompt: string;
   modelId?: string;
   token?: string;
-  primaryColor?: string;
   timeoutMs?: number;
 }): Promise<HfPipelineResult> {
   const modelId = options.modelId || HF_PIPELINE_MODELS[0].id;
@@ -204,38 +203,34 @@ export async function runHuggingFacePipeline(options: {
     if (options.kind !== 'background') {
       const keyed = await removeUniformBorderBackground(rawUrl);
       return {
+        ok: true,
         src: keyed.src,
         width: keyed.width,
         height: keyed.height,
         masterPrompt,
         source: 'huggingface',
-        message: `Generated via Hugging Face (${modelId.split('/').pop()}) + Auto Chroma-Key`,
+        message: `Generated HD PNG via Hugging Face (${modelId.split('/').pop()}) + Auto Chroma-Key`,
       };
     }
 
     return {
+      ok: true,
       src: rawUrl,
       width: 1024,
       height: 576,
       masterPrompt,
       source: 'huggingface',
-      message: `Generated scene via Hugging Face (${modelId.split('/').pop()})`,
+      message: `Generated HD scene via Hugging Face (${modelId.split('/').pop()})`,
     };
   } catch (err) {
-    const svg = generateCustomStudioSvgAsset(
-      options.kind,
-      options.userPrompt,
-      options.primaryColor ?? '#ea580c',
-      '#facc15',
-    );
     const reason = err instanceof Error ? err.message : 'Network unavailable';
     return {
-      src: svg.src,
-      width: svg.width,
-      height: svg.height,
+      ok: false,
+      width: options.kind === 'background' ? 1024 : 512,
+      height: options.kind === 'background' ? 576 : 640,
       masterPrompt,
-      source: 'vector-fallback',
-      message: `HF fallback (${reason}) -> Saved CineCode-AI Vector SVG`,
+      source: 'error',
+      message: `Hugging Face error (${reason}). Add your free HF token or import high-res PNG/Cut-Out JSON pack.`,
     };
   } finally {
     if (timer) clearTimeout(timer);

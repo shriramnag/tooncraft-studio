@@ -275,11 +275,69 @@ export interface PuppetJointPoint {
   y: number; // normalized relative to layer height (-0.5..0.5)
 }
 
+export type SkeletalBoneId =
+  | 'root'
+  | 'pelvis'
+  | 'torso'
+  | 'neck'
+  | 'head'
+  | 'leftUpperArm'
+  | 'leftForearm'
+  | 'leftHand'
+  | 'rightUpperArm'
+  | 'rightForearm'
+  | 'rightHand'
+  | 'leftThigh'
+  | 'leftCalf'
+  | 'leftFoot'
+  | 'rightThigh'
+  | 'rightCalf'
+  | 'rightFoot';
+
+export interface SkeletalBoneNode {
+  id: SkeletalBoneId;
+  parentId: SkeletalBoneId | null;
+  /** Local offset from parent bone tail/joint in normalized layer coords */
+  x: number;
+  y: number;
+  length: number;
+  /** Default bind angle in degrees */
+  rotation: number;
+}
+
+export interface SkeletalSlotTexture {
+  boneId: SkeletalBoneId;
+  src: string;
+  /** Optional crop rect inside `src` if pulling parts from an HD cut-out atlas */
+  crop?: SpriteSheetCrop;
+  /** Texture draw rect relative to bone origin (pixels at reference scale 1) */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Lip-sync mouth sprite replacement URLs mapped per VisemeShape */
+  mouthSprites?: Partial<Record<VisemeShape, string>>;
+}
+
+export interface SkeletalBoneKeyframe {
+  id: string;
+  time: number;
+  bezier?: [number, number, number, number];
+  boneRotations: Partial<Record<SkeletalBoneId, number>>;
+}
+
 export interface PuppetAutoRig {
   enabled: boolean;
   showGizmo: boolean;
   pose: 'idle' | 'walk' | 'wave' | 'scared' | 'talk';
   joints: Record<PuppetJointKey, PuppetJointPoint>;
+  bones?: SkeletalBoneNode[];
+  slots?: SkeletalSlotTexture[];
+  boneOverrides?: Partial<Record<SkeletalBoneId, number>>;
+  boneKeyframes?: SkeletalBoneKeyframe[];
+  selectedBoneId?: SkeletalBoneId | null;
+  animateTalk?: boolean;
+  linkedAudioClipId?: string | null;
 }
 
 export interface ImageLayer extends BaseLayer {

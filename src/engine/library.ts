@@ -22,6 +22,7 @@ import type {
   TextLayer,
   WeatherEffectId,
 } from '../types/studio';
+import { createDefaultHumanoidBoneTree } from './skeletalRig';
 
 let uidCounter = 1;
 export function makeId(prefix = 'id'): string {
@@ -954,6 +955,11 @@ export function createDefaultPuppetAutoRig(): PuppetAutoRig {
     enabled: true,
     showGizmo: true,
     pose: 'idle',
+    animateTalk: true,
+    selectedBoneId: 'rightForearm',
+    bones: createDefaultHumanoidBoneTree(),
+    boneOverrides: {},
+    boneKeyframes: [],
     joints: {
       neck: { x: 0, y: -0.26 },
       leftShoulder: { x: -0.14, y: -0.18 },

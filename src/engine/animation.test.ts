@@ -46,7 +46,12 @@ import {
 } from './library';
 import { buildMasterHfPrompt, HF_PIPELINE_MODELS, runHuggingFacePipeline } from './hfPipeline';
 import { hitTestScene } from './renderer';
-import { generateCustomStudioSvgAsset } from './sheetSlicer';
+import {
+  createDefaultHumanoidBoneTree,
+  cubicBezierEase,
+  parseExternalCutOutPack,
+  solveSkeletalPose,
+} from './skeletalRig';
 import {
   HAND_PROP_OPTIONS,
   SKELETAL_ANIMATION_CLIPS,
@@ -489,15 +494,65 @@ describe('animation engine', () => {
     );
     const scene = createEmptyScene(4);
     scene.layers = [imgLayer];
-    // Bounds for 260x360 image are scaled to fit 280x280 box -> 202.22 x 280; neck is (0, -0.26) -> (640, 360 - 72.8)
-    const hit = hitTestScene(null, scene, 640, 360 - 0.26 * 280, 0, imgLayer.id, 1280, 720);
-    expect(hit.type).toBe('joint');
-    if (hit.type === 'joint') {
-      expect(hit.jointKey).toBe('neck');
+    // Bounds for 260x360 image fit 280 -> torso(-0.18) + neck(-0.24) tail matches (640, 360 - 0.24*280)
+    const hit = hitTestScene(null, scene, 640, 360 - 0.24 * 280, 0, imgLayer.id, 1280, 720);
+    expect(hit.type).toBe('bone-rotate');
+    if (hit.type === 'bone-rotate') {
+      expect(hit.boneId).toBe('neck');
     }
   });
 
-  it('builds CineCode-AI Studio folder architecture, sliced HD sheet sprites, skeletal clips, and AI SVG generator', () => {
+  it('supports hierarchical 17-bone FK solver, Cubic Bezier keyframes, and external DragonBones cut-out packs', () => {
+    const bones = createDefaultHumanoidBoneTree();
+    expect(bones).toHaveLength(17);
+    expect(cubicBezierEase(0)).toBe(0);
+    expect(cubicBezierEase(1)).toBe(1);
+    expect(cubicBezierEase(0.5)).toBeCloseTo(0.5, 2);
+
+    const rig = createDefaultPuppetAutoRig();
+    rig.boneKeyframes = [
+      { id: 'k1', time: 0, bezier: [0.42, 0, 0.58, 1], boneRotations: { rightForearm: 0 } },
+      { id: 'k2', time: 1, bezier: [0.42, 0, 0.58, 1], boneRotations: { rightForearm: 90 } },
+    ];
+    const midPose = solveSkeletalPose(rig, 0.5, false, 280);
+    const forearm = midPose.get('rightForearm');
+    expect(forearm).toBeDefined();
+    expect(forearm!.deltaDeg).toBeCloseTo(45, 0);
+
+    // Rotating parent torso propagates world angle to child head
+    const baseHead = solveSkeletalPose(createDefaultPuppetAutoRig(), 0, false, 280).get('head')!;
+    const tiltedRig = createDefaultPuppetAutoRig();
+    tiltedRig.boneOverrides = { torso: 30 };
+    const tiltedHead = solveSkeletalPose(tiltedRig, 0, false, 280).get('head')!;
+    expect(tiltedHead.worldAngleRad - baseHead.worldAngleRad).toBeCloseTo((30 * Math.PI) / 180, 4);
+
+    // DragonBones JSON + multi-part PNG mouth sprite importer
+    const dbJson = JSON.stringify({
+      armature: [
+        {
+          name: 'Inspector HD CutOut',
+          bone: [
+            { name: 'root' },
+            { name: 'torso', parent: 'root', length: 120, transform: { skX: -90 } },
+            { name: 'head', parent: 'torso', length: 90 },
+          ],
+        },
+      ],
+    });
+    const pack = parseExternalCutOutPack(dbJson, [
+      { name: 'head.png', src: 'data:image/png;base64,AAA', width: 200, height: 200 },
+      { name: 'torso.png', src: 'data:image/png;base64,BBB', width: 200, height: 260 },
+      { name: 'mouth_A.png', src: 'data:image/png;base64,CCC', width: 64, height: 48 },
+      { name: 'mouth_O.png', src: 'data:image/png;base64,DDD', width: 64, height: 48 },
+    ]);
+    expect(pack.name).toBe('Inspector HD CutOut');
+    expect(pack.slots.some((s) => s.boneId === 'torso')).toBe(true);
+    const headSlot = pack.slots.find((s) => s.boneId === 'head');
+    expect(headSlot?.mouthSprites?.A).toBe('data:image/png;base64,CCC');
+    expect(headSlot?.mouthSprites?.O).toBe('data:image/png;base64,DDD');
+  });
+
+  it('builds CineCode-AI Studio folder architecture, sliced HD sheet sprites, and skeletal rig JSON', () => {
     expect(STUDIO_SUBFOLDERS.Characters).toEqual(['Humans', 'Animals', 'Birds', 'Creatures', 'Vehicles']);
     expect(STUDIO_SUBFOLDERS.Library).toEqual([
       'Backgrounds',
@@ -513,6 +568,7 @@ describe('animation engine', () => {
     expect(existsSync(studioCatalogPath)).toBe(true);
     const catalog = JSON.parse(readFileSync(studioCatalogPath, 'utf-8'));
     expect(catalog.brand).toBe('CineCode-AI');
+    expect(existsSync(join(process.cwd(), 'public/assets/cinecode_studio/Characters/gaon_cutout_rig.json'))).toBe(true);
     expect(existsSync(join(process.cwd(), 'public/assets/cinecode_studio/Characters/_sheets/ref_characters_sheet.jpg'))).toBe(true);
     expect(existsSync(join(process.cwd(), 'public/assets/cinecode_studio/Library/Backgrounds/village_banyan_chabutra.jpg'))).toBe(true);
 
@@ -536,11 +592,6 @@ describe('animation engine', () => {
       expect.arrayContaining(['mashal', 'clay-matka', 'green-mug', 'axe-pickaxe', 'lantern']),
     );
 
-    // Check Free In-App Cartoon SVG Generator output
-    const genChar = generateCustomStudioSvgAsset('character', 'Chacha Kisan', '#ea580c', '#facc15');
-    expect(genChar.src.startsWith('data:image/svg+xml;utf8,')).toBe(true);
-    expect(decodeURIComponent(genChar.src)).toContain('CineCode-AI');
-
     // Check Hugging Face Master Style Pipeline wrapping
     expect(HF_PIPELINE_MODELS.length).toBeGreaterThanOrEqual(3);
     const hfPrompt = buildMasterHfPrompt('character', 'Gaon Constable');
@@ -549,7 +600,7 @@ describe('animation engine', () => {
     expect(hfPrompt).toContain('dark ink outlines');
   });
 
-  it('wraps every user prompt with CineCode-AI Master Style in Hugging Face pipeline and falls back robustly', async () => {
+  it('wraps every user prompt with CineCode-AI Master Style in Hugging Face pipeline and avoids SVG doodles on error', async () => {
     const origFetch = globalThis.fetch;
     let capturedUrl = '';
     let capturedBody = '';
@@ -568,8 +619,9 @@ describe('animation engine', () => {
       expect(capturedUrl).toContain('router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell');
       expect(capturedBody).toContain('Sacred Kalash Pot');
       expect(capturedBody).toContain('CineCode-AI Gaon Story');
-      expect(result.source).toBe('vector-fallback');
-      expect(result.src.startsWith('data:image/svg+xml;utf8,')).toBe(true);
+      expect(result.ok).toBe(false);
+      expect(result.source).toBe('error');
+      expect(result.src).toBeUndefined();
       expect(result.message).toContain('HF HTTP 429');
     } finally {
       globalThis.fetch = origFetch;
