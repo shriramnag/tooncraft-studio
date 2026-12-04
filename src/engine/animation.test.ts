@@ -44,7 +44,7 @@ import {
   SFX_CATALOG,
   toggleDayNightBackgroundPreset,
 } from './library';
-import { buildMasterHfPrompt, HF_PIPELINE_MODELS } from './hfPipeline';
+import { buildMasterHfPrompt, HF_PIPELINE_MODELS, runHuggingFacePipeline } from './hfPipeline';
 import { hitTestScene } from './renderer';
 import { generateCustomStudioSvgAsset } from './sheetSlicer';
 import {
@@ -547,5 +547,32 @@ describe('animation engine', () => {
     expect(hfPrompt).toContain('Gaon Constable');
     expect(hfPrompt).toContain('CineCode-AI');
     expect(hfPrompt).toContain('dark ink outlines');
+  });
+
+  it('wraps every user prompt with CineCode-AI Master Style in Hugging Face pipeline and falls back robustly', async () => {
+    const origFetch = globalThis.fetch;
+    let capturedUrl = '';
+    let capturedBody = '';
+    globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      capturedUrl = String(url);
+      capturedBody = String(init?.body ?? '');
+      return new Response('rate limit', { status: 429 });
+    }) as typeof fetch;
+
+    try {
+      const result = await runHuggingFacePipeline({
+        kind: 'prop',
+        userPrompt: 'Sacred Kalash Pot',
+        modelId: 'black-forest-labs/FLUX.1-schnell',
+      });
+      expect(capturedUrl).toContain('router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell');
+      expect(capturedBody).toContain('Sacred Kalash Pot');
+      expect(capturedBody).toContain('CineCode-AI Gaon Story');
+      expect(result.source).toBe('vector-fallback');
+      expect(result.src.startsWith('data:image/svg+xml;utf8,')).toBe(true);
+      expect(result.message).toContain('HF HTTP 429');
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   });
 });

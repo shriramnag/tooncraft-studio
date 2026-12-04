@@ -155,14 +155,22 @@ export async function runHuggingFacePipeline(options: {
   modelId?: string;
   token?: string;
   primaryColor?: string;
+  timeoutMs?: number;
 }): Promise<HfPipelineResult> {
   const modelId = options.modelId || HF_PIPELINE_MODELS[0].id;
   const masterPrompt = buildMasterHfPrompt(options.kind, options.userPrompt);
   const token = (options.token ?? getStoredHfToken()).trim();
+  const timeoutMs = options.timeoutMs ?? 25000;
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer =
+    controller && timeoutMs > 0
+      ? setTimeout(() => controller.abort(new Error('HF request timed out')), timeoutMs)
+      : null;
 
   try {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
+      'x-wait-for-model': 'true',
     };
     if (token) {
       headers.Authorization = `Bearer ${token}`;
@@ -171,6 +179,7 @@ export async function runHuggingFacePipeline(options: {
     const res = await fetch(`https://router.huggingface.co/hf-inference/models/${modelId}`, {
       method: 'POST',
       headers,
+      signal: controller?.signal,
       body: JSON.stringify({
         inputs: masterPrompt,
         parameters: {
@@ -228,5 +237,7 @@ export async function runHuggingFacePipeline(options: {
       source: 'vector-fallback',
       message: `HF fallback (${reason}) -> Saved CineCode-AI Vector SVG`,
     };
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
