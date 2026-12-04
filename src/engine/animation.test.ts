@@ -58,6 +58,20 @@ import {
   STUDIO_FOLDER_ITEMS,
   STUDIO_SUBFOLDERS,
 } from './studioAssets';
+import {
+  applyLayerMaskClip,
+  CHARACTER_ANGLE_OPTIONS,
+  computeParallaxOffset,
+  EYE_STYLE_OPTIONS,
+  FACIAL_HAIR_OPTIONS,
+  getAngleVisualParams,
+  getExportDimensions1080p,
+  getProxyScaleForMode,
+  MASK_SHAPE_OPTIONS,
+  resolveAngleAtTime,
+  resolveEmotionAtTime,
+  SKIN_TONE_SWATCHES,
+} from './studioPro';
 import { parseProjectJson } from './storage';
 
 describe('animation engine', () => {
@@ -626,5 +640,80 @@ describe('animation engine', () => {
     } finally {
       globalThis.fetch = origFetch;
     }
+  });
+
+  it('supports Pro Studio Multi-Angle keyframes, Actor Customizer, Masking, 2.5D Parallax, and Proxy/1080p Export', () => {
+    expect(CHARACTER_ANGLE_OPTIONS.map((o) => o.id)).toEqual([
+      'front',
+      'three-quarter',
+      'side',
+      'back',
+    ]);
+    expect(getAngleVisualParams('three-quarter').scaleX).toBe(0.9);
+    expect(getAngleVisualParams('back').isBack).toBe(true);
+
+    const actor = createCharacterLayer(CHARACTER_CATALOG[0]);
+    actor.angleKeyframes = [
+      { id: 'a1', time: 0, angle: 'front' },
+      { id: 'a2', time: 1.5, angle: 'three-quarter' },
+      { id: 'a3', time: 3.0, angle: 'back' },
+    ];
+    expect(resolveAngleAtTime(actor, 0.5)).toBe('front');
+    expect(resolveAngleAtTime(actor, 2.0)).toBe('three-quarter');
+    expect(resolveAngleAtTime(actor, 3.5)).toBe('back');
+
+    actor.emotionKeyframes = [
+      { id: 'e1', time: 0, expression: 'happy' },
+      { id: 'e2', time: 1.0, expression: 'scared' },
+      { id: 'e3', time: 2.0, expression: 'spooky' },
+    ];
+    expect(resolveEmotionAtTime(actor, 0.4)).toBe('happy');
+    expect(resolveEmotionAtTime(actor, 1.2)).toBe('scared');
+    expect(resolveEmotionAtTime(actor, 2.5)).toBe('spooky');
+
+    expect(EYE_STYLE_OPTIONS.some((e) => e.id === 'glowing-ghost')).toBe(true);
+    expect(FACIAL_HAIR_OPTIONS.some((f) => f.id === 'handlebar')).toBe(true);
+    expect(SKIN_TONE_SWATCHES.length).toBeGreaterThanOrEqual(5);
+    expect(CHARACTER_HEADWEAR_OPTIONS.some((h) => h.id === 'constable-cap')).toBe(true);
+    expect(CHARACTER_OUTFIT_OPTIONS.some((o) => o.id === 'constable-khaki')).toBe(true);
+
+    expect(MASK_SHAPE_OPTIONS.map((m) => m.id)).toEqual(['none', 'rect', 'circle', 'doorway']);
+    let clipRule = '';
+    const mockCtx = {
+      beginPath: () => {},
+      rect: () => {},
+      ellipse: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      arc: () => {},
+      closePath: () => {},
+      clip: (rule?: string) => {
+        clipRule = rule ?? 'nonzero';
+      },
+    } as unknown as CanvasRenderingContext2D;
+    expect(
+      applyLayerMaskClip(
+        mockCtx,
+        { shape: 'doorway', x: 0, y: 0, width: 0.8, height: 0.9, invert: true },
+        200,
+        300,
+      ),
+    ).toBe(true);
+    expect(clipRule).toBe('evenodd');
+
+    const farP = computeParallaxOffset(0.2, 0, 1280, 720, -0.5);
+    const fgP = computeParallaxOffset(0.2, 0, 1280, 720, 0.5);
+    expect(farP.dx).toBeGreaterThan(0);
+    expect(fgP.dx).toBeLessThan(0);
+
+    expect(getProxyScaleForMode('fast-preview')).toBe(0.55);
+    expect(getProxyScaleForMode('hd-1080p')).toBe(1);
+    expect(getExportDimensions1080p('16:9')).toEqual({
+      width: 1920,
+      height: 1080,
+      logicalWidth: 1280,
+      logicalHeight: 720,
+      renderScale: 1.5,
+    });
   });
 });

@@ -24,6 +24,12 @@ import { drawHorrorCameraFilters, drawModularNineLayerCharacter } from './modula
 import { getSlicedSheetCanvas } from './sheetSlicer';
 import { BONE_DRAW_ORDER, solveSkeletalPose } from './skeletalRig';
 import { drawHandPropAtSocket } from './studioAssets';
+import {
+  applyLayerMaskClip,
+  computeParallaxOffset,
+  getAngleVisualParams,
+  resolveAngleAtTime,
+} from './studioPro';
 
 const imageCache = new Map<string, HTMLImageElement>();
 
@@ -195,13 +201,23 @@ export function drawBackground(
         onImageLoad,
       );
       if (refImg) {
-        // Slightly crop bottom edge margin cleanly and fill canvas aspect ratio
         const cropW = refImg.naturalWidth;
         const cropH = Math.round(refImg.naturalHeight * 0.96);
-        const scale = Math.max(width / cropW, height / cropH);
+        const scale = Math.max((width * 1.06) / cropW, (height * 1.06) / cropH);
         const dw = cropW * scale;
         const dh = cropH * scale;
-        ctx.drawImage(refImg, 0, 0, cropW, cropH, (width - dw) / 2, (height - dh) / 2, dw, dh);
+        const driftX = isPlaying ? Math.sin(time * 0.45) * 6 : 0;
+        ctx.drawImage(
+          refImg,
+          0,
+          0,
+          cropW,
+          cropH,
+          (width - dw) / 2 + driftX,
+          (height - dh) / 2,
+          dw,
+          dh,
+        );
         return;
       }
       // Fallback gradient while decoding
@@ -4042,12 +4058,25 @@ export function renderSceneToCanvas(
   for (const layer of scene.layers) {
     if (!layer.visible) continue;
     const transform = interpolateLayerTransform(layer, options.time);
+    const bounds = getLayerLocalBounds(ctx, layer);
+    const parallax = computeParallaxOffset(
+      cam.panX,
+      cam.panY,
+      width,
+      height,
+      layer.parallaxDepth ?? 0,
+    );
+    const angleScaleX =
+      layer.kind === 'image' ? getAngleVisualParams(resolveAngleAtTime(layer, options.time)).scaleX : 1;
 
     ctx.save();
-    ctx.translate(transform.x, transform.y);
+    ctx.translate(transform.x + parallax.dx, transform.y + parallax.dy);
     ctx.rotate((transform.rotation * Math.PI) / 180);
-    ctx.scale(transform.scale * (layer.flipX ? -1 : 1), transform.scale);
+    ctx.scale(transform.scale * (layer.flipX ? -1 : 1) * angleScaleX, transform.scale);
     ctx.globalAlpha = transform.opacity;
+    if (layer.mask && layer.mask.shape !== 'none') {
+      applyLayerMaskClip(ctx, layer.mask, bounds.width, bounds.height);
+    }
 
     switch (layer.kind) {
       case 'character': {
@@ -4099,7 +4128,6 @@ export function renderSceneToCanvas(
     ctx.restore();
 
     if (options.showSelection && options.selectedLayerId === layer.id) {
-      const bounds = getLayerLocalBounds(ctx, layer);
       selectedOverlay = { layer, transform, width: bounds.width, height: bounds.height };
     }
   }

@@ -27,6 +27,7 @@ import type {
   HandPropId,
   LayerTransform,
   MocapClip,
+  PerformanceProxyMode,
   PuppetJointKey,
   PuppetJointPoint,
   Scene,
@@ -88,6 +89,7 @@ export function App() {
   const [loopPlayback, setLoopPlayback] = useState(true);
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
   const [showGrid, setShowGrid] = useState(false);
+  const [proxyMode, setProxyMode] = useState<PerformanceProxyMode>('fast-preview');
   const [activeTab, setActiveTab] = useState<ToolTab>('add');
   const [showExport, setShowExport] = useState(false);
   const [camTrackerLayerId, setCamTrackerLayerId] = useState<string | null>(null);
@@ -850,6 +852,23 @@ export function App() {
           </button>
           <button
             type="button"
+            className="btn btn-secondary small"
+            title="Toggle Fast Proxy Preview vs 1080p HD Preview (Exports always render at 1080p HD)"
+            onClick={() => {
+              const next: PerformanceProxyMode =
+                proxyMode === 'fast-preview' ? 'hd-1080p' : 'fast-preview';
+              setProxyMode(next);
+              notify(
+                next === 'fast-preview'
+                  ? 'Proxy Mode: Fast Preview (Optimized for 4GB Android RAM)'
+                  : 'Proxy Mode: Sharp HD Preview',
+              );
+            }}
+          >
+            {proxyMode === 'fast-preview' ? 'Proxy: Fast' : 'Proxy: HD'}
+          </button>
+          <button
+            type="button"
             className="btn btn-primary small"
             onClick={() => {
               setIsPlaying(false);
@@ -870,6 +889,7 @@ export function App() {
             isPlaying={isPlaying}
             selectedLayerId={selectedLayerId}
             showGrid={showGrid}
+            proxyMode={proxyMode}
             audioClips={project.audioClips}
             sceneGlobalOffset={sceneGlobalOffset}
             onSelectLayer={(id) => {

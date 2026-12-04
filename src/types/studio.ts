@@ -51,13 +51,15 @@ export type InteractToolId =
   | 'car'
   | 'harvest'
   | 'carry-pot';
-export type CharacterAngle = 'front' | 'side' | 'back';
+export type CharacterAngle = 'front' | 'three-quarter' | 'side' | 'back';
 export type VisemeShape = 'rest' | 'A' | 'E' | 'I' | 'O' | 'U' | 'M';
 export type CharacterHeadwear =
   | 'default'
   | 'pagdi-rajasthani'
   | 'pagdi-white'
   | 'gamcha'
+  | 'constable-cap'
+  | 'long-horror-hair'
   | 'bald'
   | 'spiky'
   | 'parted'
@@ -66,10 +68,39 @@ export type CharacterHeadwear =
 export type CharacterOutfit =
   | 'default'
   | 'kurta-dhoti'
+  | 'constable-khaki'
+  | 'chudail-horror'
   | 'kurta-pajama'
   | 'shirt-pant'
   | 'saree'
   | 'salwar-suit';
+export type ActorEyeStyle = 'normal' | 'wide-scared' | 'angry-brows' | 'glowing-ghost';
+export type ActorFacialHair = 'none' | 'handlebar' | 'villager-stubble' | 'elder-beard';
+
+export interface AngleKeyframe {
+  id: string;
+  time: number;
+  angle: CharacterAngle;
+}
+
+export interface EmotionKeyframe {
+  id: string;
+  time: number;
+  expression: CharacterExpression;
+}
+
+export interface LayerMask {
+  shape: 'none' | 'rect' | 'circle' | 'doorway';
+  /** Normalized offset (-0.5..0.5) inside layer local bounds */
+  x: number;
+  y: number;
+  /** Normalized mask size (0.1..2.0 relative to layer width/height) */
+  width: number;
+  height: number;
+  invert?: boolean;
+}
+
+export type PerformanceProxyMode = 'fast-preview' | 'hd-1080p';
 
 export interface CharacterRigOffsets {
   headAngle: number; // degrees (-45..45)
@@ -204,6 +235,10 @@ interface BaseLayer {
   visible: boolean;
   locked: boolean;
   flipX: boolean;
+  mask?: LayerMask;
+  parallaxDepth?: number; // -1 (Far BG) .. 0 (Stage) .. +1 (Foreground)
+  angle?: CharacterAngle;
+  angleKeyframes?: AngleKeyframe[];
   baseTransform: LayerTransform;
   keyframes: Keyframe[];
 }
@@ -213,9 +248,12 @@ export interface CharacterLayer extends BaseLayer {
   presetId: CharacterPresetId;
   primaryColor: string;
   secondaryColor: string;
+  skinColor?: string;
+  eyeStyle?: ActorEyeStyle;
+  facialHair?: ActorFacialHair;
   expression: CharacterExpression;
+  emotionKeyframes?: EmotionKeyframe[];
   pose: CharacterPose;
-  angle?: CharacterAngle;
   headwear?: CharacterHeadwear;
   outfit?: CharacterOutfit;
   interactTool?: InteractToolId;

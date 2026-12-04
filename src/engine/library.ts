@@ -778,9 +778,11 @@ export const SFX_CATALOG: Array<{
 
 export const CHARACTER_HEADWEAR_OPTIONS: Array<{ id: CharacterHeadwear; name: string }> = [
   { id: 'default', name: 'Default (Preset)' },
+  { id: 'constable-cap', name: 'Police Constable Cap' },
   { id: 'pagdi-rajasthani', name: 'Rajasthani Pagdi (पगड़ी)' },
   { id: 'pagdi-white', name: 'White Safa / Pagdi' },
   { id: 'gamcha', name: 'Gamcha Band (गमछा)' },
+  { id: 'long-horror-hair', name: 'Horror Chudail Hair' },
   { id: 'bald', name: 'Bald / Takla (टक्ला)' },
   { id: 'spiky', name: 'Spiky Hair' },
   { id: 'parted', name: 'Side-Parted Hair' },
@@ -790,10 +792,12 @@ export const CHARACTER_HEADWEAR_OPTIONS: Array<{ id: CharacterHeadwear; name: st
 
 export const CHARACTER_OUTFIT_OPTIONS: Array<{ id: CharacterOutfit; name: string }> = [
   { id: 'default', name: 'Default (Preset)' },
-  { id: 'kurta-dhoti', name: 'Kurta & Dhoti (कुर्ता-धोती)' },
+  { id: 'constable-khaki', name: 'Khaki Constable Uniform' },
+  { id: 'kurta-dhoti', name: 'Villager Kurta & Dhoti' },
+  { id: 'saree', name: 'Traditional Saree (साड़ी)' },
+  { id: 'chudail-horror', name: 'Chudail Horror Outfit' },
   { id: 'kurta-pajama', name: 'Kurta & Pajama' },
   { id: 'shirt-pant', name: 'Shirt & Pant' },
-  { id: 'saree', name: 'Traditional Saree (साड़ी)' },
   { id: 'salwar-suit', name: 'Salwar Kameez (सूट)' },
 ];
 

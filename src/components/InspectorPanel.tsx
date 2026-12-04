@@ -13,6 +13,8 @@ import {
   Unlock,
 } from 'lucide-react';
 import type {
+  ActorEyeStyle,
+  ActorFacialHair,
   AudioClip,
   BubbleStyle,
   CameraMotionId,
@@ -24,6 +26,7 @@ import type {
   EasingMode,
   HorrorCameraFilters,
   InteractToolId,
+  LayerMask,
   LayerTransform,
   PuppetAutoRig,
   SceneBackground,
@@ -45,6 +48,14 @@ import {
   toggleDayNightBackgroundPreset,
 } from '../engine/library';
 import { BONE_DISPLAY_NAMES } from '../engine/skeletalRig';
+import {
+  CHARACTER_ANGLE_OPTIONS,
+  EMOTION_KEYFRAME_PRESETS,
+  EYE_STYLE_OPTIONS,
+  FACIAL_HAIR_OPTIONS,
+  MASK_SHAPE_OPTIONS,
+  SKIN_TONE_SWATCHES,
+} from '../engine/studioPro';
 
 interface InspectorPanelProps {
   layer: StudioLayer | null;
@@ -373,6 +384,151 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         </div>
       </section>
 
+      <section className="tool-section">
+        <div className="section-title">
+          <span>2.5D Parallax Depth, Masking &amp; Multi-Angle</span>
+        </div>
+        <div className="form-grid">
+          <label className="slider-field">
+            <span>Parallax Depth ({(layer.parallaxDepth ?? 0).toFixed(2)})</span>
+            <input
+              type="range"
+              min="-1"
+              max="1"
+              step="0.1"
+              value={layer.parallaxDepth ?? 0}
+              onChange={(e) => {
+                const depth = parseFloat(e.target.value);
+                onUpdateLayer((prev) => ({ ...prev, parallaxDepth: depth }));
+              }}
+            />
+          </label>
+          <label className="select-field">
+            <span>Canvas Mask Shape</span>
+            <select
+              value={layer.mask?.shape ?? 'none'}
+              onChange={(e) => {
+                const shape = e.target.value as LayerMask['shape'];
+                onUpdateLayer((prev) => ({
+                  ...prev,
+                  mask: {
+                    x: prev.mask?.x ?? 0,
+                    y: prev.mask?.y ?? 0,
+                    width: prev.mask?.width ?? 0.85,
+                    height: prev.mask?.height ?? 0.85,
+                    invert: prev.mask?.invert ?? false,
+                    shape,
+                  },
+                }));
+              }}
+            >
+              {MASK_SHAPE_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {layer.mask && layer.mask.shape !== 'none' && (
+          <div className="slider-grid" style={{ marginTop: 6 }}>
+            <label className="slider-field">
+              <span>Mask X ({Math.round(layer.mask.x * 100)}%)</span>
+              <input
+                type="range"
+                min="-0.5"
+                max="0.5"
+                step="0.02"
+                value={layer.mask.x}
+                onChange={(e) => {
+                  const val = parseFloat(e.target.value);
+                  onUpdateLayer((prev) =>
+                    prev.mask ? { ...prev, mask: { ...prev.mask, x: val } } : prev,
+                  );
+                }}
+              />
+            </label>
+            <label className="slider-field">
+              <span>Mask W ({Math.round(layer.mask.width * 100)}%)</span>
+              <input
+                type="range"
+                min="0.15"
+                max="1.5"
+                step="0.05"
+                value={layer.mask.width}
+                onChange={(e) => {
+                  const val = parseFloat(e.target.value);
+                  onUpdateLayer((prev) =>
+                    prev.mask ? { ...prev, mask: { ...prev.mask, width: val } } : prev,
+                  );
+                }}
+              />
+            </label>
+            <label className="checkbox-row" style={{ gridColumn: '1 / -1' }}>
+              <input
+                type="checkbox"
+                checked={Boolean(layer.mask.invert)}
+                onChange={(e) => {
+                  const invert = e.target.checked;
+                  onUpdateLayer((prev) =>
+                    prev.mask ? { ...prev, mask: { ...prev.mask, invert } } : prev,
+                  );
+                }}
+              />
+              <span>Invert Mask (Hide behind wall / door cutout)</span>
+            </label>
+          </div>
+        )}
+        {(layer.kind === 'character' || layer.kind === 'image') && (
+          <div style={{ marginTop: 8 }}>
+            <div className="section-between">
+              <span style={{ fontSize: 12, color: '#94a3b8' }}>Multi-Angle Switcher</span>
+              <div className="chip-row">
+                {CHARACTER_ANGLE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className={`cat-pill ${(layer.angle ?? 'front') === opt.id ? 'active' : ''}`}
+                    onClick={() => {
+                      const snap = Math.round(currentTime * 100) / 100;
+                      onUpdateLayer((prev) => ({
+                        ...prev,
+                        angle: opt.id,
+                        angleKeyframes: [
+                          ...(prev.angleKeyframes ?? []).filter((k) => Math.abs(k.time - snap) > 0.05),
+                          { id: makeId('ang'), time: snap, angle: opt.id },
+                        ].sort((a, b) => a.time - b.time),
+                      }));
+                    }}
+                  >
+                    {opt.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {(layer.angleKeyframes?.length ?? 0) > 0 && (
+              <div className="scene-strip" style={{ marginTop: 6 }}>
+                {layer.angleKeyframes!.map((akf) => (
+                  <button
+                    key={akf.id}
+                    type="button"
+                    className="cat-pill"
+                    onClick={() =>
+                      onUpdateLayer((prev) => ({
+                        ...prev,
+                        angleKeyframes: (prev.angleKeyframes ?? []).filter((k) => k.id !== akf.id),
+                      }))
+                    }
+                  >
+                    {akf.angle} @ {akf.time.toFixed(1)}s ×
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
       {layer.kind === 'character' && (
         <section className="tool-section">
           <div className="section-title">
@@ -450,7 +606,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               </select>
             </label>
             <label className="select-field">
-              <span>Camera Angle</span>
+              <span>View Angle</span>
               <select
                 value={layer.angle ?? 'front'}
                 onChange={(e) =>
@@ -461,9 +617,49 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   )
                 }
               >
-                <option value="front">Front View</option>
-                <option value="side">Side View</option>
-                <option value="back">Back View</option>
+                {CHARACTER_ANGLE_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="select-field">
+              <span>Eyes &amp; Eyebrows</span>
+              <select
+                value={layer.eyeStyle ?? 'normal'}
+                onChange={(e) =>
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character'
+                      ? { ...prev, eyeStyle: e.target.value as ActorEyeStyle }
+                      : prev,
+                  )
+                }
+              >
+                {EYE_STYLE_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="select-field">
+              <span>Mustache / Beard</span>
+              <select
+                value={layer.facialHair ?? 'none'}
+                onChange={(e) =>
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character'
+                      ? { ...prev, facialHair: e.target.value as ActorFacialHair }
+                      : prev,
+                  )
+                }
+              >
+                {FACIAL_HAIR_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.name}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="select-field">
@@ -578,7 +774,95 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 }
               />
             </label>
+            <label className="inline-control">
+              <span>Skin</span>
+              <input
+                type="color"
+                value={layer.skinColor ?? '#cf8d63'}
+                onChange={(e) =>
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character' ? { ...prev, skinColor: e.target.value } : prev,
+                  )
+                }
+              />
+            </label>
           </div>
+          <div className="scene-strip" style={{ marginTop: 6 }}>
+            {SKIN_TONE_SWATCHES.map((sw) => (
+              <button
+                key={sw.hex}
+                type="button"
+                className="cat-pill"
+                title={sw.name}
+                onClick={() =>
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character' ? { ...prev, skinColor: sw.hex } : prev,
+                  )
+                }
+              >
+                <span className="swatch-dot small" style={{ background: sw.hex }} />
+                <span>{sw.name}</span>
+              </button>
+            ))}
+          </div>
+          <div className="section-between" style={{ marginTop: 8 }}>
+            <span style={{ fontSize: 12, color: '#94a3b8' }}>
+              1-Click Emotion Keyframe @ {currentTime.toFixed(1)}s
+            </span>
+            <div className="chip-row">
+              {EMOTION_KEYFRAME_PRESETS.map((em) => (
+                <button
+                  key={em.expression}
+                  type="button"
+                  className={`cat-pill ${layer.expression === em.expression ? 'active' : ''}`}
+                  onClick={() => {
+                    const snap = Math.round(currentTime * 100) / 100;
+                    onUpdateLayer((prev) =>
+                      prev.kind === 'character'
+                        ? {
+                            ...prev,
+                            expression: em.expression,
+                            emotionKeyframes: [
+                              ...(prev.emotionKeyframes ?? []).filter(
+                                (k) => Math.abs(k.time - snap) > 0.05,
+                              ),
+                              { id: makeId('emo'), time: snap, expression: em.expression },
+                            ].sort((a, b) => a.time - b.time),
+                          }
+                        : prev,
+                    );
+                  }}
+                >
+                  {em.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {(layer.emotionKeyframes?.length ?? 0) > 0 && (
+            <div className="scene-strip" style={{ marginTop: 4 }}>
+              {layer.emotionKeyframes!.map((ekf) => (
+                <button
+                  key={ekf.id}
+                  type="button"
+                  className="cat-pill"
+                  onClick={() =>
+                    onUpdateLayer((prev) =>
+                      prev.kind === 'character'
+                        ? {
+                            ...prev,
+                            emotionKeyframes: (prev.emotionKeyframes ?? []).filter(
+                              (k) => k.id !== ekf.id,
+                            ),
+                          }
+                        : prev,
+                    )
+                  }
+                >
+                  {ekf.expression} @ {ekf.time.toFixed(1)}s ×
+                </button>
+              ))}
+            </div>
+          )}
           <label className="checkbox-row">
             <input
               type="checkbox"

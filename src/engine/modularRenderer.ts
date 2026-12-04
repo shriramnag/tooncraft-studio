@@ -7,6 +7,11 @@ import type {
 import type { MouthSample } from './lipsync';
 import { computeAutoSyncMotion } from './mocap';
 import { drawHandPropAtSocket } from './studioAssets';
+import {
+  getAngleVisualParams,
+  resolveAngleAtTime,
+  resolveEmotionAtTime,
+} from './studioPro';
 
 export type ModularMouthShape = 'A' | 'E' | 'I' | 'O' | 'U' | 'Neutral' | 'Scared' | 'Angry';
 
@@ -332,17 +337,23 @@ export function drawModularNineLayerCharacter(
     return;
   }
 
-  const isConstable = id === 'gaon-constable';
-  const isWoman = id === 'gaon-woman';
+  const activeExpression = resolveEmotionAtTime(layer, time);
+  const activeAngle = resolveAngleAtTime(layer, time);
+  const angleParams = getAngleVisualParams(activeAngle);
+
+  const isConstable = id === 'gaon-constable' || layer.outfit === 'constable-khaki';
+  const isWoman = id === 'gaon-woman' || layer.outfit === 'saree';
   const isWomanHorror =
-    isWoman && (layer.expression === 'spooky' || layer.pose === 'haunt' || layer.horrorReactive);
+    layer.outfit === 'chudail-horror' ||
+    (isWoman &&
+      (activeExpression === 'spooky' || layer.pose === 'haunt' || layer.horrorReactive));
   const isGhost = id === 'chudail-ghost' || isWomanHorror;
   const isShadow = id === 'shadow-entity';
   const isKid = id === 'gaon-kid';
   const isElder = id === 'gaon-elder';
   const isBaba = id === 'tantrik-baba';
-  const isVillager = id === 'gaon-villager';
-  const isScaredPose = layer.pose === 'scared-shake' || layer.expression === 'scared';
+  const isVillager = id === 'gaon-villager' || layer.outfit === 'kurta-dhoti';
+  const isScaredPose = layer.pose === 'scared-shake' || activeExpression === 'scared';
 
   const rig = layer.rigOffsets;
   const leftRigRad = ((rig?.leftArmAngle ?? 0) * Math.PI) / 180;
@@ -431,7 +442,7 @@ export function drawModularNineLayerCharacter(
     leftRigRad +
     (mocapActive ? (mocap.leftArmDeg * Math.PI) / 180 : 0);
 
-  const skinTone = isShadow
+  const defaultSkinTone = isShadow
     ? '#090d16'
     : isGhost
       ? '#dce6f2'
@@ -440,6 +451,7 @@ export function drawModularNineLayerCharacter(
         : isWoman
           ? '#eab08a'
           : '#f1c29b';
+  const skinTone = layer.skinColor || defaultSkinTone;
   const skinShade = isShadow ? '#020617' : isGhost ? '#94a3b8' : '#b26e48';
   const charScale = isKid ? 0.84 : 1;
   const torsoTilt =
@@ -447,7 +459,7 @@ export function drawModularNineLayerCharacter(
 
   ctx.save();
   ctx.translate(shakeX + (mocapActive ? mocap.swayPx : 0), bob + (mocapActive ? mocap.bobPx : 0));
-  ctx.scale(charScale, charScale);
+  ctx.scale(charScale * angleParams.scaleX, charScale);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.strokeStyle = isShadow ? '#334155' : '#0f172a';
@@ -689,126 +701,159 @@ export function drawModularNineLayerCharacter(
   ctx.fill();
   ctx.stroke();
 
-  if (isConstable) {
-    // Classic Gaon Constable thick handlebar mustache
-    ctx.fillStyle = '#1e293b';
-    ctx.beginPath();
-    ctx.moveTo(0, -34);
-    ctx.quadraticCurveTo(-14, -40, -24, -27);
-    ctx.quadraticCurveTo(-12, -26, 0, -30);
-    ctx.quadraticCurveTo(12, -26, 24, -27);
-    ctx.quadraticCurveTo(14, -40, 0, -34);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  } else if (isWoman && !isGhost) {
-    // Traditional bindi
-    ctx.fillStyle = '#dc2626';
-    ctx.beginPath();
-    ctx.arc(0, -64, 3.2, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  const faceShiftX = angleParams.isSide ? 11 : angleParams.isThreeQuarter ? 5.5 : 0;
 
-  // Optional extracted Open-Peeps facial beard SVG / custom beard
-  if (isElder || isBaba) {
-    ctx.fillStyle = isElder ? '#e2e8f0' : '#0f172a';
-    ctx.beginPath();
-    ctx.moveTo(-24, -24);
-    ctx.quadraticCurveTo(0, 10, 24, -24);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
+  // Actor Facial Hair (Mustache / Beard Customizer)
+  const fh = layer.facialHair;
+  const drawHandlebar = fh === 'handlebar' || (!fh && isConstable) || fh === 'villager-stubble';
+  const drawBeard = fh === 'elder-beard' || (!fh && (isElder || isBaba));
 
-  // LAYER 5: Eyes & Eyebrows
-  const eyeY = -54;
-  const blink = Boolean(rig?.blink) || (isPlaying && Math.sin(time * 2.1) > 0.96);
-  const glowingHorrorEyes = isGhost || isShadow || layer.expression === 'spooky';
+  if (!angleParams.isBack) {
+    if (drawHandlebar) {
+      ctx.fillStyle = fh === 'villager-stubble' ? '#475569' : '#1e293b';
+      ctx.beginPath();
+      ctx.moveTo(faceShiftX, -34);
+      ctx.quadraticCurveTo(faceShiftX - 14, -40, faceShiftX - 24, -27);
+      ctx.quadraticCurveTo(faceShiftX - 12, -26, faceShiftX, -30);
+      ctx.quadraticCurveTo(faceShiftX + 12, -26, faceShiftX + 24, -27);
+      ctx.quadraticCurveTo(faceShiftX + 14, -40, faceShiftX, -34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (isWoman && !isGhost) {
+      // Traditional bindi
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(faceShiftX, -64, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
-  if (glowingHorrorEyes) {
-    ctx.save();
-    ctx.fillStyle = isGhost ? '#ffffff' : '#ef4444';
-    ctx.shadowColor = isGhost ? '#38bdf8' : '#ef4444';
-    ctx.shadowBlur = 14;
-    ctx.beginPath();
-    ctx.arc(-14, eyeY, 6.5, 0, Math.PI * 2);
-    ctx.arc(14, eyeY, 6.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  } else if (blink) {
-    ctx.strokeStyle = '#0f172a';
+    if (drawBeard) {
+      ctx.fillStyle = isElder ? '#e2e8f0' : '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(faceShiftX - 24, -24);
+      ctx.quadraticCurveTo(faceShiftX, 10, faceShiftX + 24, -24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // LAYER 5: Eyes & Eyebrows
+    const eyeY = -54;
+    const blink = Boolean(rig?.blink) || (isPlaying && Math.sin(time * 2.1) > 0.96);
+    const glowingHorrorEyes =
+      layer.eyeStyle === 'glowing-ghost' ||
+      isGhost ||
+      isShadow ||
+      activeExpression === 'spooky';
+    const scaredEyes = isScaredPose || layer.eyeStyle === 'wide-scared';
+
+    if (glowingHorrorEyes) {
+      ctx.save();
+      ctx.fillStyle = isShadow ? '#ef4444' : '#ffffff';
+      ctx.shadowColor = isShadow ? '#ef4444' : '#38bdf8';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(faceShiftX - 14, eyeY, 6.5, 0, Math.PI * 2);
+      ctx.arc(faceShiftX + 14, eyeY, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (blink) {
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(faceShiftX - 20, eyeY);
+      ctx.lineTo(faceShiftX - 8, eyeY);
+      ctx.moveTo(faceShiftX + 8, eyeY);
+      ctx.lineTo(faceShiftX + 20, eyeY);
+      ctx.stroke();
+    } else {
+      const r = scaredEyes ? 8 : 5.5;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(faceShiftX - 14, eyeY, r + 2, 0, Math.PI * 2);
+      ctx.arc(faceShiftX + 14, eyeY, r + 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(
+        faceShiftX - 14 + (scaredEyes ? Math.sin(time * 25) * 1.5 : 0),
+        eyeY,
+        scaredEyes ? 3.2 : 4,
+        0,
+        Math.PI * 2,
+      );
+      ctx.arc(
+        faceShiftX + 14 + (scaredEyes ? Math.sin(time * 25) * 1.5 : 0),
+        eyeY,
+        scaredEyes ? 3.2 : 4,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+
+    // Eyebrows & Tilak
+    ctx.strokeStyle = isShadow ? '#ef4444' : isElder ? '#94a3b8' : '#0f172a';
     ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.moveTo(-20, eyeY);
-    ctx.lineTo(-8, eyeY);
-    ctx.moveTo(8, eyeY);
-    ctx.lineTo(20, eyeY);
+    if (activeExpression === 'angry' || layer.eyeStyle === 'angry-brows' || isBaba) {
+      ctx.moveTo(faceShiftX - 22, eyeY - 14);
+      ctx.lineTo(faceShiftX - 6, eyeY - 9);
+      ctx.moveTo(faceShiftX + 22, eyeY - 14);
+      ctx.lineTo(faceShiftX + 6, eyeY - 9);
+    } else if (scaredEyes) {
+      ctx.moveTo(faceShiftX - 22, eyeY - 12);
+      ctx.quadraticCurveTo(faceShiftX - 14, eyeY - 20, faceShiftX - 6, eyeY - 12);
+      ctx.moveTo(faceShiftX + 6, eyeY - 12);
+      ctx.quadraticCurveTo(faceShiftX + 14, eyeY - 20, faceShiftX + 22, eyeY - 12);
+    } else {
+      ctx.moveTo(faceShiftX - 21, eyeY - 11);
+      ctx.lineTo(faceShiftX - 7, eyeY - 11);
+      ctx.moveTo(faceShiftX + 7, eyeY - 11);
+      ctx.lineTo(faceShiftX + 21, eyeY - 11);
+    }
     ctx.stroke();
+
+    if (isBaba) {
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(faceShiftX - 10, -70);
+      ctx.lineTo(faceShiftX + 10, -70);
+      ctx.moveTo(faceShiftX - 8, -65);
+      ctx.lineTo(faceShiftX + 8, -65);
+      ctx.stroke();
+    }
+
+    // LAYER 6: Dynamic Mouth Shapes (A, E, I, O, U, Neutral, Scared, Angry)
+    const activeViseme: VisemeShape | null =
+      rig?.liveViseme && rig.liveViseme !== 'rest'
+        ? rig.liveViseme
+        : lipSample
+          ? lipSample.viseme
+          : activeExpression === 'talking' ||
+              clip === 'walk-with-talk' ||
+              (isPlaying && layer.animateTalk)
+            ? (['A', 'E', 'O', 'I', 'U'][Math.floor(time * 10) % 5] as VisemeShape)
+            : null;
+    const mouthShape = resolveModularMouth(
+      { ...layer, expression: activeExpression },
+      activeViseme,
+    );
+    getSvgPartImage(`/assets/cinecode_characters/mouths/mouth_${mouthShape}.svg`);
+    drawModularMouth(ctx, mouthShape, lipSample?.openness ?? 0.65, faceShiftX, -28, isShadow);
   } else {
-    const r = isScaredPose ? 8 : 5.5;
-    ctx.fillStyle = '#ffffff';
+    // Full Back-of-Head Silhouette when character turns to Back View
+    ctx.fillStyle = isElder ? '#cbd5e1' : isGhost ? '#090d16' : '#1e293b';
     ctx.beginPath();
-    ctx.arc(-14, eyeY, r + 2, 0, Math.PI * 2);
-    ctx.arc(14, eyeY, r + 2, 0, Math.PI * 2);
+    ctx.arc(0, -48, 41, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.arc(-14 + (isScaredPose ? Math.sin(time * 25) * 1.5 : 0), eyeY, isScaredPose ? 3.2 : 4, 0, Math.PI * 2);
-    ctx.arc(14 + (isScaredPose ? Math.sin(time * 25) * 1.5 : 0), eyeY, isScaredPose ? 3.2 : 4, 0, Math.PI * 2);
-    ctx.fill();
   }
 
-  // Eyebrows & Tilak
-  ctx.strokeStyle = isShadow ? '#ef4444' : isElder ? '#94a3b8' : '#0f172a';
-  ctx.lineWidth = 3.2;
-  ctx.beginPath();
-  if (layer.expression === 'angry' || isBaba) {
-    ctx.moveTo(-22, eyeY - 14);
-    ctx.lineTo(-6, eyeY - 9);
-    ctx.moveTo(22, eyeY - 14);
-    ctx.lineTo(6, eyeY - 9);
-  } else if (isScaredPose) {
-    ctx.moveTo(-22, eyeY - 12);
-    ctx.quadraticCurveTo(-14, eyeY - 20, -6, eyeY - 12);
-    ctx.moveTo(6, eyeY - 12);
-    ctx.quadraticCurveTo(14, eyeY - 20, 22, eyeY - 12);
-  } else {
-    ctx.moveTo(-21, eyeY - 11);
-    ctx.lineTo(-7, eyeY - 11);
-    ctx.moveTo(7, eyeY - 11);
-    ctx.lineTo(21, eyeY - 11);
-  }
-  ctx.stroke();
-
-  if (isBaba) {
-    ctx.strokeStyle = '#f8fafc';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(-10, -70);
-    ctx.lineTo(10, -70);
-    ctx.moveTo(-8, -65);
-    ctx.lineTo(8, -65);
-    ctx.stroke();
-  }
-
-  // LAYER 6: Dynamic Mouth Shapes (A, E, I, O, U, Neutral, Scared, Angry)
-  const activeViseme: VisemeShape | null =
-    rig?.liveViseme && rig.liveViseme !== 'rest'
-      ? rig.liveViseme
-      : lipSample
-        ? lipSample.viseme
-        : layer.expression === 'talking' ||
-            clip === 'walk-with-talk' ||
-            (isPlaying && layer.animateTalk)
-          ? (['A', 'E', 'O', 'I', 'U'][Math.floor(time * 10) % 5] as VisemeShape)
-          : null;
-  const mouthShape = resolveModularMouth(layer, activeViseme);
-  // Preload extracted SVG mouth cache gently for offline sprite asset verification
-  getSvgPartImage(`/assets/cinecode_characters/mouths/mouth_${mouthShape}.svg`);
-  drawModularMouth(ctx, mouthShape, lipSample?.openness ?? 0.65, 0, -28, isShadow);
-
-  // LAYER 7: Hair & Headgear (with CineCode-AI SVG hair preload & horror flowing locks)
+  // LAYER 7: Hair & Headgear (supports Actor Customizer Constable Cap & Long Horror Hair)
   const hw = layer.headwear ?? 'default';
   if (hw === 'bald') {
     ctx.fillStyle = 'rgba(255,255,255,0.5)';
@@ -826,7 +871,7 @@ export function drawModularNineLayerCharacter(
     ctx.ellipse(0, -86, 34, 14, -0.1, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-  } else if (isConstable && hw === 'default') {
+  } else if (hw === 'constable-cap' || (isConstable && hw === 'default')) {
     // Khaki Constable peaked cap with red band, visor & brass badge
     ctx.fillStyle = '#c29b61';
     ctx.beginPath();
@@ -846,7 +891,20 @@ export function drawModularNineLayerCharacter(
     ctx.arc(0, -82, 6, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-  } else if (isVillager && hw === 'default') {
+  } else if (hw === 'long-horror-hair' || (isGhost && hw === 'default')) {
+    getSvgPartImage('/assets/cinecode_characters/hair/hair_long_horror.svg');
+    const wind = isPlaying ? Math.sin(time * 6) * 8 : 0;
+    ctx.fillStyle = '#090d16';
+    ctx.beginPath();
+    ctx.arc(0, -56, 43, Math.PI, Math.PI * 2);
+    ctx.lineTo(48 + wind, 12);
+    ctx.lineTo(30, -20);
+    ctx.lineTo(-30, -20);
+    ctx.lineTo(-48 + wind, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (hw === 'gamcha' || (isVillager && hw === 'default')) {
     // Farmer Gamcha Headband
     ctx.fillStyle = '#1e293b';
     ctx.beginPath();

@@ -3,6 +3,7 @@ import type {
   AspectRatio,
   AudioClip,
   LayerTransform,
+  PerformanceProxyMode,
   PuppetJointKey,
   PuppetJointPoint,
   Scene,
@@ -10,6 +11,7 @@ import type {
 } from '../types/studio';
 import { getCanvasDimensions, interpolateLayerTransform } from '../engine/animation';
 import { hitTestScene, renderSceneToCanvas } from '../engine/renderer';
+import { getProxyScaleForMode } from '../engine/studioPro';
 
 function worldToLayerLocal(
   wpt: { x: number; y: number },
@@ -31,6 +33,7 @@ interface StageCanvasProps {
   isPlaying: boolean;
   selectedLayerId: string | null;
   showGrid: boolean;
+  proxyMode?: PerformanceProxyMode;
   audioClips: AudioClip[];
   sceneGlobalOffset: number;
   onSelectLayer: (layerId: string | null) => void;
@@ -100,6 +103,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
   isPlaying,
   selectedLayerId,
   showGrid,
+  proxyMode = 'fast-preview',
   audioClips,
   sceneGlobalOffset,
   onSelectLayer,
@@ -111,6 +115,9 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
   const dragRef = useRef<DragState>({ mode: 'none' });
   const [redrawTick, setRedrawTick] = useState(0);
   const { width, height } = getCanvasDimensions(aspectRatio);
+  const proxyScale = getProxyScaleForMode(proxyMode);
+  const bufferWidth = Math.round(width * proxyScale);
+  const bufferHeight = Math.round(height * proxyScale);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -118,6 +125,8 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
 
+    ctx.save();
+    ctx.scale(proxyScale, proxyScale);
     renderSceneToCanvas(ctx, scene, width, height, {
       time: currentTime,
       isPlaying,
@@ -145,7 +154,20 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
       }
       ctx.restore();
     }
-  }, [scene, width, height, currentTime, isPlaying, selectedLayerId, showGrid, audioClips, sceneGlobalOffset, redrawTick]);
+    ctx.restore();
+  }, [
+    scene,
+    width,
+    height,
+    proxyScale,
+    currentTime,
+    isPlaying,
+    selectedLayerId,
+    showGrid,
+    audioClips,
+    sceneGlobalOffset,
+    redrawTick,
+  ]);
 
   const clientToCanvas = (clientX: number, clientY: number) => {
     const canvas = canvasRef.current;
@@ -302,8 +324,8 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
     <div className="stage-wrapper">
       <canvas
         ref={canvasRef}
-        width={width}
-        height={height}
+        width={bufferWidth}
+        height={bufferHeight}
         className="stage-canvas"
         style={{ aspectRatio: `${width} / ${height}` }}
         onPointerDown={handlePointerDown}

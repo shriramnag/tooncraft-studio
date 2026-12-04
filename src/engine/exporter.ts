@@ -6,6 +6,7 @@ import {
 } from './animation';
 import { decodeDataUrlAudio, playSynthSfx } from './audio';
 import { renderSceneToCanvas } from './renderer';
+import { getExportDimensions1080p } from './studioPro';
 
 export function triggerBlobDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
@@ -84,14 +85,26 @@ export async function exportProjectWebmVideo(
   if (typeof MediaRecorder === 'undefined') {
     throw new Error('MediaRecorder is not supported in this browser.');
   }
-  const { width, height } = getCanvasDimensions(project.aspectRatio);
+  const hd = getExportDimensions1080p(project.aspectRatio);
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = hd.width;
+  canvas.height = hd.height;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     throw new Error('Canvas 2D context unavailable.');
   }
+  const renderExportFrame = (targetScene: Scene, localTime: number, sceneGlobalOffset: number) => {
+    ctx.save();
+    ctx.scale(hd.renderScale, hd.renderScale);
+    renderSceneToCanvas(ctx, targetScene, hd.logicalWidth, hd.logicalHeight, {
+      time: localTime,
+      isPlaying: true,
+      showSelection: false,
+      audioClips: project.audioClips,
+      sceneGlobalOffset,
+    });
+    ctx.restore();
+  };
 
   const totalDuration = Math.max(0.5, getProjectTotalDuration(project.scenes));
   const fps = Math.max(15, Math.min(30, project.fps || 30));
@@ -214,16 +227,10 @@ export async function exportProjectWebmVideo(
       resolve({ blob, mimeType: finalMime, duration: totalDuration });
     };
 
-    // Draw initial frame before starting recorder
+    // Draw initial frame before starting recorder at native 1080p HD resolution
     const firstFrame = resolveSceneAtGlobalTime(project.scenes, 0);
     if (firstFrame) {
-      renderSceneToCanvas(ctx, firstFrame.scene, width, height, {
-        time: firstFrame.localTime,
-        isPlaying: true,
-        showSelection: false,
-        audioClips: project.audioClips,
-        sceneGlobalOffset: 0,
-      });
+      renderExportFrame(firstFrame.scene, firstFrame.localTime, 0);
     }
 
     recorder.start(200);
@@ -241,13 +248,11 @@ export async function exportProjectWebmVideo(
       if (elapsedSec >= totalDuration) {
         const lastFrame = resolveSceneAtGlobalTime(project.scenes, totalDuration);
         if (lastFrame) {
-          renderSceneToCanvas(ctx, lastFrame.scene, width, height, {
-            time: lastFrame.localTime,
-            isPlaying: true,
-            showSelection: false,
-            audioClips: project.audioClips,
-            sceneGlobalOffset: getSceneOffset(lastFrame.sceneIndex),
-          });
+          renderExportFrame(
+            lastFrame.scene,
+            lastFrame.localTime,
+            getSceneOffset(lastFrame.sceneIndex),
+          );
         }
         onProgress(99);
         if (recorder.state !== 'inactive') {
@@ -258,13 +263,11 @@ export async function exportProjectWebmVideo(
 
       const resolved = resolveSceneAtGlobalTime(project.scenes, elapsedSec);
       if (resolved) {
-        renderSceneToCanvas(ctx, resolved.scene, width, height, {
-          time: resolved.localTime,
-          isPlaying: true,
-          showSelection: false,
-          audioClips: project.audioClips,
-          sceneGlobalOffset: getSceneOffset(resolved.sceneIndex),
-        });
+        renderExportFrame(
+          resolved.scene,
+          resolved.localTime,
+          getSceneOffset(resolved.sceneIndex),
+        );
       }
       onProgress(Math.min(98, Math.round((elapsedSec / totalDuration) * 100)));
       rafId = requestAnimationFrame(step);
