@@ -1,5 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { AspectRatio, AudioClip, LayerTransform, Scene } from '../types/studio';
+import type {
+  AspectRatio,
+  AudioClip,
+  LayerTransform,
+  PuppetJointKey,
+  PuppetJointPoint,
+  Scene,
+} from '../types/studio';
 import { getCanvasDimensions, interpolateLayerTransform } from '../engine/animation';
 import { hitTestScene, renderSceneToCanvas } from '../engine/renderer';
 
@@ -14,6 +21,11 @@ interface StageCanvasProps {
   sceneGlobalOffset: number;
   onSelectLayer: (layerId: string | null) => void;
   onChangeLayerTransform: (layerId: string, next: LayerTransform) => void;
+  onChangeLayerAutoRigJoint?: (
+    layerId: string,
+    jointKey: PuppetJointKey,
+    next: PuppetJointPoint,
+  ) => void;
 }
 
 type DragState =
@@ -40,6 +52,15 @@ type DragState =
       centerY: number;
       startAngle: number;
       originTransform: LayerTransform;
+    }
+  | {
+      mode: 'joint';
+      layerId: string;
+      jointKey: PuppetJointKey;
+      width: number;
+      height: number;
+      originTransform: LayerTransform;
+      flipX: boolean;
     };
 
 export const StageCanvas: React.FC<StageCanvasProps> = ({
@@ -53,6 +74,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
   sceneGlobalOffset,
   onSelectLayer,
   onChangeLayerTransform,
+  onChangeLayerAutoRigJoint,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dragRef = useRef<DragState>({ mode: 'none' });
@@ -161,6 +183,16 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
         startAngle: (Math.atan2(wpt.y - tr.y, wpt.x - tr.x) * 180) / Math.PI,
         originTransform: tr,
       };
+    } else if (hit.type === 'joint') {
+      dragRef.current = {
+        mode: 'joint',
+        layerId: layer.id,
+        jointKey: hit.jointKey,
+        width: hit.width,
+        height: hit.height,
+        originTransform: tr,
+        flipX: layer.flipX,
+      };
     }
   };
 
@@ -193,6 +225,17 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
         ...drag.originTransform,
         rotation: Math.round(drag.originTransform.rotation + delta),
       });
+    } else if (drag.mode === 'joint' && onChangeLayerAutoRigJoint) {
+      const tr = drag.originTransform;
+      const rad = (-tr.rotation * Math.PI) / 180;
+      const dx = wpt.x - tr.x;
+      const dy = wpt.y - tr.y;
+      const lx = (dx * Math.cos(rad) - dy * Math.sin(rad)) / tr.scale;
+      const ly = (dx * Math.sin(rad) + dy * Math.cos(rad)) / tr.scale;
+      const sx = drag.flipX ? -1 : 1;
+      const nx = Math.max(-0.48, Math.min(0.48, Math.round((lx / (drag.width * sx)) * 1000) / 1000));
+      const ny = Math.max(-0.48, Math.min(0.48, Math.round((ly / drag.height) * 1000) / 1000));
+      onChangeLayerAutoRigJoint(drag.layerId, drag.jointKey, { x: nx, y: ny });
     }
   };
 

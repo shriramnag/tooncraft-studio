@@ -4,6 +4,8 @@ import type {
   ImageLayer,
   LayerTransform,
   PropLayer,
+  PuppetAutoRig,
+  PuppetJointKey,
   Scene,
   SceneBackground,
   StickerLayer,
@@ -182,6 +184,63 @@ export function drawBackground(
   }
 
   switch (bg.presetId) {
+    case 'gaon-chabutra-day':
+    case 'gaon-chabutra-night': {
+      const isNight = bg.presetId === 'gaon-chabutra-night';
+      const svgPath = isNight
+        ? '/assets/cinecode_scenes/gaon_chabutra_night.svg'
+        : '/assets/cinecode_scenes/gaon_chabutra_day.svg';
+      const sceneImg = getCachedImage(svgPath, onImageLoad);
+      if (sceneImg) {
+        const scale = Math.max(width / sceneImg.naturalWidth, height / sceneImg.naturalHeight);
+        const dw = sceneImg.naturalWidth * scale;
+        const dh = sceneImg.naturalHeight * scale;
+        ctx.drawImage(sceneImg, (width - dw) / 2, (height - dh) / 2, dw, dh);
+        return;
+      }
+      // Crisp layered procedural fallback matching Gaon Chabutra & Banyan scene
+      const sky = ctx.createLinearGradient(0, 0, 0, height * 0.56);
+      sky.addColorStop(0, isNight ? '#060918' : '#38bdf8');
+      sky.addColorStop(1, isNight ? '#1e1b4b' : '#e0f2fe');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height * 0.56);
+
+      if (isNight) {
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(width * 0.84, height * 0.16, 40, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(width * 0.84, height * 0.18, 42, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Ground meadow & sandy village yard
+      ctx.fillStyle = isNight ? '#14532d' : '#65a30d';
+      ctx.fillRect(0, height * 0.48, width, height * 0.52);
+      ctx.fillStyle = isNight ? '#422006' : '#d99b52';
+      ctx.beginPath();
+      ctx.ellipse(width * 0.55, height * 0.82, width * 0.54, height * 0.25, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Mud Huts
+      drawVillageHut(ctx, width * 0.14, height * 0.43, width * 0.2, height * 0.16);
+      drawVillageHut(ctx, width * 0.86, height * 0.46, width * 0.17, height * 0.14);
+
+      // Giant Banyan Tree + Stone Chabutra
+      ctx.fillStyle = isNight ? '#475569' : '#94a3b8';
+      drawRoundedRect(ctx, width * 0.34, height * 0.56, width * 0.42, height * 0.1, 16);
+      ctx.fill();
+      ctx.fillStyle = isNight ? '#271a0c' : '#78350f';
+      ctx.fillRect(width * 0.52, height * 0.2, width * 0.09, height * 0.38);
+      ctx.fillStyle = isNight ? '#064e3b' : '#22c55e';
+      ctx.beginPath();
+      ctx.arc(width * 0.56, height * 0.18, width * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
     case 'village-huts':
     case 'village-courtyard': {
       const path = `/assets/backgrounds/${bg.presetId}.jpg`;
@@ -3402,7 +3461,85 @@ function drawImageLayer(
   ctx.save();
   ctx.translate(0, offsetY);
   if (img) {
-    ctx.drawImage(img, -bounds.width / 2, -bounds.height / 2, bounds.width, bounds.height);
+    const rig = layer.autoRig;
+    if (rig?.enabled) {
+      const bw = bounds.width;
+      const bh = bounds.height;
+      const t = isPlaying ? time : 0;
+      const j = rig.joints;
+
+      const neckX = j.neck.x * bw;
+      const neckY = j.neck.y * bh;
+      const lShX = j.leftShoulder.x * bw;
+      const lShY = j.leftShoulder.y * bh;
+      const rShX = j.rightShoulder.x * bw;
+      const rShY = j.rightShoulder.y * bh;
+      const lHipX = j.leftHip.x * bw;
+      const lHipY = j.leftHip.y * bh;
+      const rHipX = j.rightHip.x * bw;
+      const rHipY = j.rightHip.y * bh;
+      const hipSplitX = (lHipX + rHipX) / 2;
+      const hipMaxY = Math.max(lHipY, rHipY);
+
+      let bob = isPlaying ? Math.sin(t * 2.5) * 2.5 : 0;
+      let shakeX = 0;
+      let headAng = isPlaying ? Math.sin(t * 2.5) * 0.03 : 0;
+      let leftArmAng = 0;
+      let rightArmAng = 0;
+      let leftLegAng = 0;
+      let rightLegAng = 0;
+
+      if (rig.pose === 'walk' && isPlaying) {
+        bob = -Math.abs(Math.sin(t * 7)) * 6;
+        headAng = Math.sin(t * 7) * 0.05;
+        leftArmAng = -Math.sin(t * 7) * 0.36;
+        rightArmAng = Math.sin(t * 7) * 0.36;
+        leftLegAng = Math.sin(t * 7) * 0.32;
+        rightLegAng = -Math.sin(t * 7) * 0.32;
+      } else if (rig.pose === 'wave') {
+        rightArmAng = -0.95 + (isPlaying ? Math.sin(t * 8) * 0.32 : 0);
+      } else if (rig.pose === 'scared' && isPlaying) {
+        shakeX = Math.sin(t * 36) * 4;
+        leftArmAng = 0.55 + Math.sin(t * 28) * 0.16;
+        rightArmAng = -0.55 - Math.sin(t * 28) * 0.16;
+        headAng = Math.sin(t * 24) * 0.08;
+      } else if (rig.pose === 'talk' && isPlaying) {
+        headAng = Math.sin(t * 9) * 0.08;
+        rightArmAng = -0.22 + Math.sin(t * 6) * 0.16;
+      }
+
+      ctx.translate(shakeX, bob);
+      const drawClippedZone = (
+        rx: number,
+        ry: number,
+        rw: number,
+        rh: number,
+        px: number,
+        py: number,
+        ang: number,
+      ) => {
+        if (rw <= 1 || rh <= 1) return;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(ang);
+        ctx.translate(-px, -py);
+        ctx.beginPath();
+        ctx.rect(rx, ry, rw, rh);
+        ctx.clip();
+        ctx.drawImage(img, -bw / 2, -bh / 2, bw, bh);
+        ctx.restore();
+      };
+
+      // Left Leg, Right Leg, Left Arm, Right Arm, Torso, Head
+      drawClippedZone(-bw / 2, lHipY, hipSplitX - -bw / 2, bh / 2 - lHipY, lHipX, lHipY, leftLegAng);
+      drawClippedZone(hipSplitX, rHipY, bw / 2 - hipSplitX, bh / 2 - rHipY, rHipX, rHipY, rightLegAng);
+      drawClippedZone(-bw / 2, neckY, lShX - -bw / 2, lHipY - neckY, lShX, lShY, leftArmAng);
+      drawClippedZone(rShX, neckY, bw / 2 - rShX, rHipY - neckY, rShX, rShY, rightArmAng);
+      drawClippedZone(lShX, neckY, rShX - lShX, hipMaxY - neckY, 0, neckY, 0);
+      drawClippedZone(-bw / 2, -bh / 2, bw, neckY - -bh / 2, neckX, neckY, headAng);
+    } else {
+      ctx.drawImage(img, -bounds.width / 2, -bounds.height / 2, bounds.width, bounds.height);
+    }
   } else {
     ctx.fillStyle = '#334155';
     drawRoundedRect(ctx, -bounds.width / 2, -bounds.height / 2, bounds.width, bounds.height, 12);
@@ -3412,6 +3549,51 @@ function drawImageLayer(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('Loading image...', 0, 0);
+  }
+  ctx.restore();
+}
+
+const AUTO_RIG_BONES: Array<[PuppetJointKey, PuppetJointKey]> = [
+  ['neck', 'leftShoulder'],
+  ['neck', 'rightShoulder'],
+  ['leftShoulder', 'leftElbow'],
+  ['rightShoulder', 'rightElbow'],
+  ['leftShoulder', 'leftHip'],
+  ['rightShoulder', 'rightHip'],
+  ['leftHip', 'rightHip'],
+  ['leftHip', 'leftKnee'],
+  ['rightHip', 'rightKnee'],
+];
+
+function drawAutoRigGizmo(
+  ctx: CanvasRenderingContext2D,
+  rig: PuppetAutoRig,
+  bw: number,
+  bh: number,
+  invS: number,
+  flipX: boolean,
+) {
+  const sx = flipX ? -1 : 1;
+  ctx.save();
+  ctx.strokeStyle = '#22d3ee';
+  ctx.lineWidth = 3 * invS;
+  for (const [a, b] of AUTO_RIG_BONES) {
+    const pa = rig.joints[a];
+    const pb = rig.joints[b];
+    ctx.beginPath();
+    ctx.moveTo(pa.x * bw * sx, pa.y * bh);
+    ctx.lineTo(pb.x * bw * sx, pb.y * bh);
+    ctx.stroke();
+  }
+  for (const key of Object.keys(rig.joints) as PuppetJointKey[]) {
+    const pt = rig.joints[key];
+    ctx.fillStyle = key === 'neck' ? '#f8fafc' : '#22d3ee';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2 * invS;
+    ctx.beginPath();
+    ctx.arc(pt.x * bw * sx, pt.y * bh, 7.5 * invS, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   }
   ctx.restore();
 }
@@ -3458,6 +3640,7 @@ export function renderSceneToCanvas(
   );
 
   let selectedOverlay: {
+    layer: StudioLayer;
     transform: LayerTransform;
     width: number;
     height: number;
@@ -3506,14 +3689,14 @@ export function renderSceneToCanvas(
 
     if (options.showSelection && options.selectedLayerId === layer.id) {
       const bounds = getLayerLocalBounds(ctx, layer);
-      selectedOverlay = { transform, width: bounds.width, height: bounds.height };
+      selectedOverlay = { layer, transform, width: bounds.width, height: bounds.height };
     }
   }
 
   drawWeatherEffect(ctx, scene.weather, width, height, options.time);
 
   if (selectedOverlay) {
-    const { transform, width: bw, height: bh } = selectedOverlay;
+    const { layer: selLayer, transform, width: bw, height: bh } = selectedOverlay;
     ctx.save();
     ctx.translate(transform.x, transform.y);
     ctx.rotate((transform.rotation * Math.PI) / 180);
@@ -3545,6 +3728,14 @@ export function renderSceneToCanvas(
     ctx.fill();
     ctx.stroke();
 
+    if (
+      selLayer.kind === 'image' &&
+      selLayer.autoRig?.enabled &&
+      selLayer.autoRig.showGizmo !== false
+    ) {
+      drawAutoRigGizmo(ctx, selLayer.autoRig, bw, bh, invS, selLayer.flipX);
+    }
+
     ctx.restore();
   }
 
@@ -3556,6 +3747,7 @@ export type CanvasHitResult =
   | { type: 'none' }
   | { type: 'rotate'; layerId: string }
   | { type: 'scale'; layerId: string }
+  | { type: 'joint'; layerId: string; jointKey: PuppetJointKey; width: number; height: number }
   | { type: 'move'; layerId: string };
 
 export function hitTestScene(
@@ -3591,6 +3783,15 @@ export function hitTestScene(
       }
       if (Math.hypot(lx - (bw / 2 + 8), ly - (bh / 2 + 8)) <= 22 * invS) {
         return { type: 'scale', layerId: sel.id };
+      }
+      if (sel.kind === 'image' && sel.autoRig?.enabled && sel.autoRig.showGizmo !== false) {
+        const sx = sel.flipX ? -1 : 1;
+        for (const jointKey of Object.keys(sel.autoRig.joints) as PuppetJointKey[]) {
+          const pt = sel.autoRig.joints[jointKey];
+          if (Math.hypot(lx - pt.x * bw * sx, ly - pt.y * bh) <= 18 * invS) {
+            return { type: 'joint', layerId: sel.id, jointKey, width: bw, height: bh };
+          }
+        }
       }
     }
   }

@@ -130,7 +130,10 @@ export type CharacterPresetId =
   | 'tantrik-baba'
   | 'chudail-ghost'
   | 'scared-villager'
-  | 'shadow-entity';
+  | 'shadow-entity'
+  | 'gaon-constable'
+  | 'gaon-woman'
+  | 'village-dog';
 export type PropPresetId =
   | 'tree'
   | 'palm-tree'
@@ -217,6 +220,29 @@ export interface TextLayer extends BaseLayer {
 
 export type SpriteMotion = 'none' | 'bounce' | 'float';
 
+export type PuppetJointKey =
+  | 'neck'
+  | 'leftShoulder'
+  | 'rightShoulder'
+  | 'leftElbow'
+  | 'rightElbow'
+  | 'leftHip'
+  | 'rightHip'
+  | 'leftKnee'
+  | 'rightKnee';
+
+export interface PuppetJointPoint {
+  x: number; // normalized relative to layer width (-0.5..0.5)
+  y: number; // normalized relative to layer height (-0.5..0.5)
+}
+
+export interface PuppetAutoRig {
+  enabled: boolean;
+  showGizmo: boolean;
+  pose: 'idle' | 'walk' | 'wave' | 'scared' | 'talk';
+  joints: Record<PuppetJointKey, PuppetJointPoint>;
+}
+
 export interface ImageLayer extends BaseLayer {
   kind: 'image';
   src: string;
@@ -224,6 +250,7 @@ export interface ImageLayer extends BaseLayer {
   naturalHeight: number;
   spriteMotion?: SpriteMotion;
   categoryHint?: CharacterCategory | 'prop';
+  autoRig?: PuppetAutoRig;
 }
 
 export type StudioLayer =
@@ -234,6 +261,8 @@ export type StudioLayer =
   | ImageLayer;
 
 export type BackgroundPresetId =
+  | 'gaon-chabutra-day'
+  | 'gaon-chabutra-night'
   | 'village-huts'
   | 'village-courtyard'
   | 'village-well'

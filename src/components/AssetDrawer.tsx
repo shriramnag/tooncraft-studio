@@ -6,10 +6,12 @@ import {
   Crown,
   ImagePlus,
   MessageSquare,
+  Moon,
   Palette,
   PawPrint,
   Skull,
   Sparkles,
+  Sun,
   Trees,
   User,
   Users,
@@ -31,12 +33,14 @@ import {
   CHARACTER_CATALOG,
   type CharacterCatalogItem,
   createCharacterLayer,
+  createDefaultPuppetAutoRig,
   createImageLayer,
   createPropLayer,
   createStickerLayer,
   createTextLayer,
   PROP_CATALOG,
   STICKER_CATALOG,
+  toggleDayNightBackgroundPreset,
   WEATHER_CATALOG,
 } from '../engine/library';
 
@@ -72,6 +76,7 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
 }) => {
   const [category, setCategory] = useState<GalleryCategory>('men');
   const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const autoRigInputRef = useRef<HTMLInputElement | null>(null);
   const bgInputRef = useRef<HTMLInputElement | null>(null);
   const { width, height } = getCanvasDimensions(aspectRatio);
   const centerX = Math.round(width / 2);
@@ -150,6 +155,28 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
     readFileAsImage(file, (src, nw, nh) => {
       onAddLayer(createImageLayer(file.name.replace(/\.[^.]+$/, ''), src, nw, nh, centerX, centerY));
       onNotify(`Added image ${file.name}`);
+    });
+  };
+
+  const handleAutoRigUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    readFileAsImage(file, (src, nw, nh) => {
+      onAddLayer(
+        createImageLayer(
+          `${file.name.replace(/\.[^.]+$/, '')} (Auto-Rig)`,
+          src,
+          nw,
+          nh,
+          centerX,
+          centerY,
+          'none',
+          'story',
+          createDefaultPuppetAutoRig(),
+        ),
+      );
+      onNotify('Auto-Rigged PNG/SVG Puppet — drag cyan joints on canvas!');
     });
   };
 
@@ -262,6 +289,15 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
                       ? 'Mythology Characters (Lip-Sync & Hand-Track Ready)'
                       : `Animated Lip-Sync Characters (${category.toUpperCase()})`}
               </span>
+            </div>
+            <div className="chip-row" style={{ marginBottom: 8 }}>
+              <button
+                type="button"
+                className="btn btn-primary small"
+                onClick={() => autoRigInputRef.current?.click()}
+              >
+                <Sparkles size={14} /> Custom Image-to-Puppet Auto-Rig (PNG/SVG)
+              </button>
             </div>
             <div className="asset-grid">
               {vectorCharsForCat.map((char) => (
@@ -422,6 +458,13 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
               >
                 <ImagePlus size={15} /> Upload PNG/Image
               </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => autoRigInputRef.current?.click()}
+              >
+                <Sparkles size={15} /> Auto-Rig PNG/SVG Puppet
+              </button>
               <input
                 ref={imageInputRef}
                 type="file"
@@ -468,6 +511,35 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
 
       {category === 'scenes' && (
         <>
+          <section className="tool-section">
+            <div className="chip-row">
+              <button
+                type="button"
+                className="btn btn-primary small"
+                onClick={() => {
+                  const nextId = toggleDayNightBackgroundPreset(background.presetId);
+                  selectBgPreset(nextId);
+                  onNotify(
+                    nextId.includes('night')
+                      ? 'Switched Scene to Haunted Night'
+                      : 'Switched Scene to Daylight',
+                  );
+                }}
+              >
+                {background.presetId.includes('night') ||
+                background.presetId === 'haunted-mansion' ||
+                background.presetId === 'spooky-forest' ? (
+                  <>
+                    <Sun size={14} /> 1-Click Switch: Daylight Village
+                  </>
+                ) : (
+                  <>
+                    <Moon size={14} /> 1-Click Switch: Haunted Night
+                  </>
+                )}
+              </button>
+            </div>
+          </section>
           {(['village', 'interior', 'mythology', 'horror', 'city', 'nature'] as const).map((bgCat) => (
             <section key={bgCat} className="tool-section">
               <div className="section-title">
@@ -574,6 +646,13 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
           </section>
         </>
       )}
+      <input
+        ref={autoRigInputRef}
+        type="file"
+        accept="image/png,image/svg+xml,image/webp,image/*"
+        hidden
+        onChange={handleAutoRigUpload}
+      />
     </div>
   );
 };

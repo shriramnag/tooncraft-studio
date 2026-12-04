@@ -25,6 +25,8 @@ import type {
   EasingMode,
   LayerTransform,
   MocapClip,
+  PuppetJointKey,
+  PuppetJointPoint,
   Scene,
   SceneBackground,
   SceneCamera,
@@ -346,6 +348,32 @@ export function App() {
 
   const handleChangeCamera = (camera: SceneCamera) => {
     updateActiveScene((scene) => ({ ...scene, camera }), false);
+  };
+
+  const handleChangeAutoRigJoint = (
+    layerId: string,
+    jointKey: PuppetJointKey,
+    next: PuppetJointPoint,
+  ) => {
+    updateActiveScene(
+      (scene) => ({
+        ...scene,
+        layers: scene.layers.map((layer) => {
+          if (layer.id !== layerId || layer.kind !== 'image' || !layer.autoRig) return layer;
+          return {
+            ...layer,
+            autoRig: {
+              ...layer.autoRig,
+              joints: {
+                ...layer.autoRig.joints,
+                [jointKey]: next,
+              },
+            },
+          };
+        }),
+      }),
+      false,
+    );
   };
 
   const handleLayerTransformChange = (layerId: string, next: LayerTransform) => {
@@ -768,6 +796,7 @@ export function App() {
               if (id) setActiveTab('edit');
             }}
             onChangeLayerTransform={handleLayerTransformChange}
+            onChangeLayerAutoRigJoint={handleChangeAutoRigJoint}
           />
 
           <div className="transport-bar">
@@ -925,8 +954,10 @@ export function App() {
                 currentTime={currentTime}
                 sceneDuration={activeScene.duration}
                 camera={activeScene.camera ?? { zoom: 1, panX: 0, panY: 0 }}
+                background={activeScene.background}
                 audioClips={project.audioClips}
                 onChangeCamera={handleChangeCamera}
+                onChangeBackground={handleChangeBackground}
                 onUpdateLayer={(updater) => {
                   if (!selectedLayer) return;
                   updateActiveScene((scene) => ({

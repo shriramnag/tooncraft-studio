@@ -132,11 +132,183 @@ function drawModularMouth(
   ctx.restore();
 }
 
+function drawModularVillageDog(
+  ctx: CanvasRenderingContext2D,
+  layer: CharacterLayer,
+  time: number,
+  isPlaying: boolean,
+): void {
+  const isRun = layer.pose === 'run';
+  const isWalk = layer.pose === 'walk' || isRun;
+  const isScared = layer.pose === 'scared-shake' || layer.expression === 'scared';
+  const isHorror = layer.horrorReactive || layer.expression === 'spooky';
+  const freq = isRun ? 15 : isWalk ? 9 : 0;
+  const amp = isRun ? 0.65 : isWalk ? 0.42 : 0;
+  const bob =
+    isWalk && isPlaying
+      ? -Math.abs(Math.sin(time * freq)) * (isRun ? 9 : 4)
+      : isPlaying
+        ? Math.sin(time * 3.2) * 1.5
+        : 0;
+  const shakeX = isScared && isPlaying ? Math.sin(time * 40) * 3 : 0;
+  const legA = freq > 0 && isPlaying ? Math.sin(time * freq) * amp : 0;
+  const legB = freq > 0 && isPlaying ? -Math.sin(time * freq) * amp : 0;
+  const tailWag = isScared ? -0.4 : isPlaying ? Math.sin(time * 12) * 0.35 : 0.15;
+
+  const coat = layer.primaryColor || '#f8fafc';
+  const shade = layer.secondaryColor || '#cbd5e1';
+
+  ctx.save();
+  ctx.translate(shakeX, bob + 26);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 3.2;
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+  ctx.beginPath();
+  ctx.ellipse(0, 74 - bob * 0.4, 58, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const drawDogLeg = (px: number, py: number, upperAng: number, backShade: boolean) => {
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(upperAng);
+    ctx.fillStyle = backShade ? shade : coat;
+    drawRounded(ctx, -7, 0, 14, 28, 6);
+    ctx.fill();
+    ctx.stroke();
+    // Lower joint + paw
+    ctx.translate(0, 24);
+    ctx.rotate(-upperAng * 0.35);
+    drawRounded(ctx, -6, 0, 11, 24, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(3, 25, 8, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  // Back-side legs
+  drawDogLeg(-30, 20, legB, true);
+  drawDogLeg(24, 18, legA, true);
+
+  // Tail
+  ctx.save();
+  ctx.translate(-42, 2);
+  ctx.rotate(-0.65 + tailWag);
+  ctx.fillStyle = coat;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(-22, -26, -34, -18);
+  ctx.quadraticCurveTo(-18, -8, -4, 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Torso (shaded chest + slim waist)
+  const bodyGrad = ctx.createLinearGradient(-44, -14, 40, 32);
+  bodyGrad.addColorStop(0, coat);
+  bodyGrad.addColorStop(1, shade);
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.ellipse(0, 10, 44, 22, 0.04, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Front-side legs
+  drawDogLeg(-22, 22, legA, false);
+  drawDogLeg(30, 18, legB, false);
+
+  // Neck + Collar
+  ctx.fillStyle = coat;
+  ctx.beginPath();
+  ctx.moveTo(24, -4);
+  ctx.lineTo(44, -28);
+  ctx.lineTo(54, -16);
+  ctx.lineTo(40, 14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#dc2626';
+  ctx.beginPath();
+  ctx.ellipse(41, -12, 13, 5, -0.55, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Head + Snout
+  ctx.save();
+  ctx.translate(52, -32);
+  ctx.fillStyle = coat;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 20, 16, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Snout
+  ctx.beginPath();
+  ctx.ellipse(18, 4, 13, 8, 0.06, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Nose + Tongue
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.ellipse(29, 1, 4.5, 3.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (layer.expression === 'happy' || isWalk) {
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath();
+    ctx.ellipse(16, 12, 5, 6, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Droopy Ear (shaded cream/grey)
+  ctx.fillStyle = shade;
+  ctx.beginPath();
+  ctx.moveTo(-8, -12);
+  ctx.quadraticCurveTo(-24, -4, -18, 12);
+  ctx.quadraticCurveTo(-6, 8, -4, -6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Expressive Eye
+  if (isHorror) {
+    ctx.fillStyle = '#ef4444';
+    ctx.shadowColor = '#ef4444';
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(8, -4, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  } else {
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(8, -4, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(9, -5, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore(); // head
+  ctx.restore(); // dog root
+}
+
 /**
  * CineCode-AI 9-Layer Modular Character Renderer:
- * 1. Back Leg -> 2. Back Arm -> 3. Torso/Clothes -> 4. Head ->
+ * 1. Back Leg (Upper/Lower) -> 2. Back Arm (Upper/Lower) -> 3. Torso/Clothes -> 4. Head ->
  * 5. Eyes & Eyebrows -> 6. Dynamic Mouth Lip-Sync -> 7. Hair/Headgear ->
- * 8. Front Leg -> 9. Front Arm
+ * 8. Front Leg (Upper/Lower) -> 9. Front Arm (Upper/Lower)
  */
 export function drawModularNineLayerCharacter(
   ctx: CanvasRenderingContext2D,
@@ -146,11 +318,21 @@ export function drawModularNineLayerCharacter(
   lipSample: MouthSample | null,
 ): void {
   const id = layer.presetId;
-  const isGhost = id === 'chudail-ghost';
+  if (id === 'village-dog') {
+    drawModularVillageDog(ctx, layer, time, isPlaying);
+    return;
+  }
+
+  const isConstable = id === 'gaon-constable';
+  const isWoman = id === 'gaon-woman';
+  const isWomanHorror =
+    isWoman && (layer.expression === 'spooky' || layer.pose === 'haunt' || layer.horrorReactive);
+  const isGhost = id === 'chudail-ghost' || isWomanHorror;
   const isShadow = id === 'shadow-entity';
   const isKid = id === 'gaon-kid';
   const isElder = id === 'gaon-elder';
   const isBaba = id === 'tantrik-baba';
+  const isVillager = id === 'gaon-villager';
   const isScaredPose = layer.pose === 'scared-shake' || layer.expression === 'scared';
 
   const rig = layer.rigOffsets;
@@ -219,7 +401,16 @@ export function drawModularNineLayerCharacter(
     leftRigRad +
     (mocapActive ? (mocap.leftArmDeg * Math.PI) / 180 : 0);
 
-  const skinTone = isShadow ? '#090d16' : isGhost ? '#e2e8f0' : '#f1c29b';
+  const skinTone = isShadow
+    ? '#090d16'
+    : isGhost
+      ? '#dce6f2'
+      : isConstable || isVillager
+        ? '#cf8d63'
+        : isWoman
+          ? '#eab08a'
+          : '#f1c29b';
+  const skinShade = isShadow ? '#020617' : isGhost ? '#94a3b8' : '#b26e48';
   const charScale = isKid ? 0.84 : 1;
   const torsoTilt =
     runLean + shakeRot + (mocapActive ? (mocap.torsoDeg * Math.PI) / 180 : 0);
@@ -230,49 +421,87 @@ export function drawModularNineLayerCharacter(
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.strokeStyle = isShadow ? '#334155' : '#0f172a';
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 3.4;
 
   // Ground shadow
-  ctx.fillStyle = isShadow ? 'rgba(0,0,0,0.4)' : 'rgba(15, 23, 42, 0.22)';
+  ctx.fillStyle = isShadow ? 'rgba(0,0,0,0.4)' : 'rgba(15, 23, 42, 0.24)';
   ctx.beginPath();
-  ctx.ellipse(0, 108 - bob * 0.4, 42, 10, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 112 - bob * 0.4, 44, 10, 0, 0, Math.PI * 2);
   ctx.fill();
 
   const drawLimb = (
     px: number,
     py: number,
     ang: number,
-    fill: string,
+    upperFill: string,
+    lowerFill: string,
     w: number,
     len: number,
     isLeg: boolean,
   ) => {
+    const upperLen = len * 0.52;
+    const lowerLen = len * 0.5;
+    const bend = isLeg ? -ang * 0.45 : ang * 0.28 - 0.12;
+
     ctx.save();
     ctx.translate(px, py);
     ctx.rotate(ang);
-    ctx.fillStyle = fill;
-    drawRounded(ctx, -w / 2, 0, w, len, w / 2);
+
+    // Upper limb segment with subtle cel shading
+    ctx.fillStyle = upperFill;
+    drawRounded(ctx, -w / 2, 0, w, upperLen, w / 2);
+    ctx.fill();
+    const uGrad = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
+    uGrad.addColorStop(0, 'rgba(255,255,255,0.12)');
+    uGrad.addColorStop(1, 'rgba(15,23,42,0.18)');
+    ctx.fillStyle = uGrad;
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = isLeg ? layer.secondaryColor : skinTone;
+
+    // Lower limb (knee / elbow joint)
+    ctx.translate(0, upperLen - 3);
+    ctx.rotate(bend);
+    ctx.fillStyle = lowerFill;
+    drawRounded(ctx, -w * 0.46, 0, w * 0.92, lowerLen, w * 0.44);
+    ctx.fill();
+    ctx.stroke();
+
+    // Foot / Boot / Hand
     if (isLeg) {
-      drawRounded(ctx, -w * 0.65, len - 4, w * 1.5, 11, 5);
+      ctx.fillStyle = isConstable ? '#111827' : layer.secondaryColor || '#334155';
+      drawRounded(ctx, -w * 0.65, lowerLen - 4, w * 1.55, 11, 5);
+      ctx.fill();
+      ctx.stroke();
     } else {
+      ctx.fillStyle = skinTone;
       ctx.beginPath();
-      ctx.arc(0, len + 2, 7.5, 0, Math.PI * 2);
+      ctx.arc(0, lowerLen + 2, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
     }
-    ctx.fill();
-    ctx.stroke();
     ctx.restore();
   };
 
-  // LAYER 1: Back Leg
-  if (!isGhost) {
-    drawLimb(11, 52, backLegRad, isElder ? '#f8fafc' : '#1e293b', 14, 48, true);
+  const legUpperColor = isConstable
+    ? '#b58d52'
+    : isElder || isVillager
+      ? '#f1f5f9'
+      : isWoman
+        ? layer.primaryColor
+        : '#1e293b';
+  const armSleeveColor = isVillager ? skinTone : layer.primaryColor;
+  const forearmColor = isConstable ? layer.primaryColor : skinTone;
+
+  // LAYER 1: Back Leg (articulated Upper + Lower)
+  if (!isGhost && !isWoman) {
+    drawLimb(11, 52, backLegRad, legUpperColor, legUpperColor, 15, 50, true);
+  } else if (isWoman && !isGhost) {
+    // Feet beneath saree border
+    drawLimb(10, 74, backLegRad * 0.45, skinShade, skinTone, 12, 26, true);
   }
 
-  // LAYER 2: Back Arm
-  drawLimb(24, 4, backArmRad, layer.primaryColor, 14, 44, false);
+  // LAYER 2: Back Arm (articulated Upper + Forearm)
+  drawLimb(24, 4, backArmRad, armSleeveColor, forearmColor, 14, 46, false);
 
   // Upper torso hierarchy tilt
   ctx.save();
@@ -295,11 +524,87 @@ export function drawModularNineLayerCharacter(
   ctx.stroke();
 
   if (isGhost) {
-    ctx.fillStyle = 'rgba(226, 232, 240, 0.88)';
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
     ctx.beginPath();
     ctx.moveTo(-30, 44);
-    ctx.quadraticCurveTo(-18, 96, 0, 84);
-    ctx.quadraticCurveTo(18, 100, 30, 44);
+    ctx.quadraticCurveTo(-18, 98, 0, 86);
+    ctx.quadraticCurveTo(18, 102, 30, 44);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (isConstable) {
+    // Khaki Police Uniform: Collar, epaulets, breast pockets, buttons, leather belt & brass buckle
+    ctx.fillStyle = '#9e7840';
+    drawRounded(ctx, -29, -10, 14, 8, 3);
+    drawRounded(ctx, 15, -10, 14, 8, 3);
+    ctx.fill();
+    ctx.stroke();
+    // Pockets
+    drawRounded(ctx, -22, 6, 15, 14, 2);
+    drawRounded(ctx, 7, 6, 15, 14, 2);
+    ctx.fill();
+    ctx.stroke();
+    // Center placket & brass buttons
+    ctx.strokeStyle = '#78552b';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -6);
+    ctx.lineTo(0, 44);
+    ctx.stroke();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 3.4;
+    // Leather belt + brass buckle
+    ctx.fillStyle = '#452815';
+    drawRounded(ctx, -31, 42, 62, 12, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fbbf24';
+    drawRounded(ctx, -7, 42, 14, 12, 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (isWoman) {
+    // Draped Shaded Saree Skirt & Diagonal Pallu + Gold Border
+    const sareeGrad = ctx.createLinearGradient(-34, -8, 34, 92);
+    sareeGrad.addColorStop(0, layer.primaryColor);
+    sareeGrad.addColorStop(1, '#7f1d1d');
+    ctx.fillStyle = sareeGrad;
+    ctx.beginPath();
+    ctx.moveTo(-26, 44);
+    ctx.lineTo(-34, 92);
+    ctx.lineTo(34, 92);
+    ctx.lineTo(26, 44);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Gold saree hem & pleats
+    ctx.fillStyle = layer.secondaryColor || '#facc15';
+    ctx.fillRect(-33, 84, 66, 7);
+    ctx.strokeRect(-33, 84, 66, 7);
+    ctx.fillStyle = layer.primaryColor;
+    ctx.beginPath();
+    ctx.moveTo(-28, -8);
+    ctx.lineTo(28, 46);
+    ctx.lineTo(10, 50);
+    ctx.lineTo(-30, 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (isVillager) {
+    // Shaded brown sleeveless vest + red waist sash + pleated dhoti flap
+    ctx.fillStyle = '#5c2d16';
+    drawRounded(ctx, -29, -8, 58, 52, 16);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#dc2626';
+    drawRounded(ctx, -31, 38, 62, 12, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f1f5f9';
+    ctx.beginPath();
+    ctx.moveTo(-28, 48);
+    ctx.lineTo(28, 48);
+    ctx.lineTo(22, 68);
+    ctx.lineTo(-22, 68);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -336,12 +641,35 @@ export function drawModularNineLayerCharacter(
   ctx.rotate(headRigRad + (mocapActive ? (mocap.headDeg * Math.PI) / 180 : 0) + shakeRot * 1.5);
   ctx.translate(0, 14);
 
-  // LAYER 4: Head Base
-  ctx.fillStyle = skinTone;
+  // LAYER 4: Head Base (with soft 2D cel skin gradient)
+  const headGrad = ctx.createRadialGradient(-10, -58, 6, 0, -48, 42);
+  headGrad.addColorStop(0, skinTone);
+  headGrad.addColorStop(1, isShadow ? '#020617' : skinShade);
+  ctx.fillStyle = headGrad;
   ctx.beginPath();
   ctx.arc(0, -48, 41, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+
+  if (isConstable) {
+    // Classic Gaon Constable thick handlebar mustache
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(0, -34);
+    ctx.quadraticCurveTo(-14, -40, -24, -27);
+    ctx.quadraticCurveTo(-12, -26, 0, -30);
+    ctx.quadraticCurveTo(12, -26, 24, -27);
+    ctx.quadraticCurveTo(14, -40, 0, -34);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (isWoman && !isGhost) {
+    // Traditional bindi
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.arc(0, -64, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // Optional extracted Open-Peeps facial beard SVG / custom beard
   if (isElder || isBaba) {
@@ -458,6 +786,37 @@ export function drawModularNineLayerCharacter(
     ctx.ellipse(0, -86, 34, 14, -0.1, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+  } else if (isConstable && hw === 'default') {
+    // Khaki Constable peaked cap with red band, visor & brass badge
+    ctx.fillStyle = '#c29b61';
+    ctx.beginPath();
+    ctx.ellipse(0, -82, 44, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(-35, -73, 70, 7);
+    ctx.strokeRect(-35, -73, 70, 7);
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.ellipse(0, -65, 39, 9, 0, 0, Math.PI);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(0, -82, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (isVillager && hw === 'default') {
+    // Farmer Gamcha Headband
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(0, -56, 42, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f8fafc';
+    drawRounded(ctx, -41, -74, 82, 11, 5);
+    ctx.fill();
+    ctx.stroke();
   } else if (isGhost) {
     // Wild floating Chudail hair strands + extracted hair sprite hint
     getSvgPartImage('/assets/cinecode_characters/hair/hair_long_horror.svg');
@@ -498,6 +857,12 @@ export function drawModularNineLayerCharacter(
       ctx.arc(0, -94, 14, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+    } else if (isWoman) {
+      // Hair bun behind head
+      ctx.beginPath();
+      ctx.arc(-32, -46, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
     } else if (isKid && hairSvg) {
       ctx.drawImage(hairSvg, -48, -112, 96, 84);
     }
@@ -506,13 +871,15 @@ export function drawModularNineLayerCharacter(
   ctx.restore(); // end head group
   ctx.restore(); // end torso tilt
 
-  // LAYER 8: Front Leg
-  if (!isGhost) {
-    drawLimb(-11, 52, frontLegRad, isElder ? '#f8fafc' : '#334155', 14, 48, true);
+  // LAYER 8: Front Leg (articulated Upper + Lower)
+  if (!isGhost && !isWoman) {
+    drawLimb(-11, 52, frontLegRad, legUpperColor, legUpperColor, 15, 50, true);
+  } else if (isWoman && !isGhost) {
+    drawLimb(-10, 74, frontLegRad * 0.45, skinTone, skinTone, 12, 26, true);
   }
 
-  // LAYER 9: Front Arm (plus Tantrik mystical staff prop when idle/haunt)
-  drawLimb(-26, 4, frontArmRad, layer.primaryColor, 14, 44, false);
+  // LAYER 9: Front Arm (articulated Upper + Forearm, plus Tantrik staff / Constable baton)
+  drawLimb(-26, 4, frontArmRad, armSleeveColor, forearmColor, 14, 46, false);
   if (isBaba) {
     ctx.strokeStyle = '#92400e';
     ctx.lineWidth = 5;

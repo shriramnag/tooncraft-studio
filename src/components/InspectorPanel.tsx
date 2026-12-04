@@ -25,6 +25,8 @@ import type {
   HorrorCameraFilters,
   InteractToolId,
   LayerTransform,
+  PuppetAutoRig,
+  SceneBackground,
   SceneCamera,
   SpriteMotion,
   StudioLayer,
@@ -35,8 +37,10 @@ import {
   CAMERA_MOTION_OPTIONS,
   CHARACTER_HEADWEAR_OPTIONS,
   CHARACTER_OUTFIT_OPTIONS,
+  createDefaultPuppetAutoRig,
   getPoseForProp,
   INTERACT_TOOL_OPTIONS,
+  toggleDayNightBackgroundPreset,
 } from '../engine/library';
 
 interface InspectorPanelProps {
@@ -44,8 +48,10 @@ interface InspectorPanelProps {
   currentTime: number;
   sceneDuration: number;
   camera: SceneCamera;
+  background?: SceneBackground;
   audioClips: AudioClip[];
   onChangeCamera: (camera: SceneCamera) => void;
+  onChangeBackground?: (bg: SceneBackground) => void;
   onUpdateLayer: (updater: (layer: StudioLayer) => StudioLayer) => void;
   onTransformChange: (layerId: string, next: LayerTransform) => void;
   onAddOrUpdateKeyframe: (layerId: string, easing: EasingMode) => void;
@@ -61,8 +67,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   currentTime,
   sceneDuration,
   camera,
+  background,
   audioClips,
   onChangeCamera,
+  onChangeBackground,
   onUpdateLayer,
   onTransformChange,
   onAddOrUpdateKeyframe,
@@ -83,9 +91,26 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       });
     return (
       <section className="tool-section">
-        <div className="section-title">
-          <Flame size={15} />
-          <span>Horror Scene Camera Filters</span>
+        <div className="section-between">
+          <div className="section-title">
+            <Flame size={15} />
+            <span>Horror Scene Camera Filters</span>
+          </div>
+          {background && onChangeBackground && (
+            <button
+              type="button"
+              className="btn btn-secondary small"
+              onClick={() =>
+                onChangeBackground({
+                  presetId: toggleDayNightBackgroundPreset(background.presetId),
+                  solidColor: background.solidColor,
+                  customImageSrc: undefined,
+                })
+              }
+            >
+              Day / Haunted Night
+            </button>
+          )}
         </div>
         <div className="chip-row">
           {(
@@ -868,6 +893,93 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               </label>
             </div>
           </div>
+        </section>
+      )}
+      {layer.kind === 'image' && (
+        <section className="tool-section">
+          <div className="section-between">
+            <span className="section-title">Custom Image-to-Puppet Auto-Rig</span>
+            <button
+              type="button"
+              className="btn btn-secondary small"
+              onClick={() =>
+                onUpdateLayer((prev) => {
+                  if (prev.kind !== 'image') return prev;
+                  const nextRig = prev.autoRig?.enabled
+                    ? { ...prev.autoRig, enabled: false }
+                    : prev.autoRig
+                      ? { ...prev.autoRig, enabled: true, showGizmo: true }
+                      : createDefaultPuppetAutoRig();
+                  return { ...prev, autoRig: nextRig };
+                })
+              }
+            >
+              {layer.autoRig?.enabled ? 'Disable Auto-Rig' : 'Enable Auto-Rig'}
+            </button>
+          </div>
+          {layer.autoRig?.enabled && (
+            <div className="form-grid" style={{ marginTop: 8 }}>
+              <label className="select-field">
+                <span>Puppet Animation</span>
+                <select
+                  value={layer.autoRig.pose}
+                  onChange={(e) =>
+                    onUpdateLayer((prev) =>
+                      prev.kind === 'image' && prev.autoRig
+                        ? {
+                            ...prev,
+                            autoRig: {
+                              ...prev.autoRig,
+                              pose: e.target.value as PuppetAutoRig['pose'],
+                            },
+                          }
+                        : prev,
+                    )
+                  }
+                >
+                  <option value="idle">Idle Breath</option>
+                  <option value="walk">Walk Cycle</option>
+                  <option value="wave">Wave Arm</option>
+                  <option value="talk">Talk Nod</option>
+                  <option value="scared">Scared Shake</option>
+                </select>
+              </label>
+              <div className="chip-row" style={{ alignItems: 'flex-end' }}>
+                <button
+                  type="button"
+                  className={`cat-pill ${layer.autoRig.showGizmo !== false ? 'active' : ''}`}
+                  onClick={() =>
+                    onUpdateLayer((prev) =>
+                      prev.kind === 'image' && prev.autoRig
+                        ? {
+                            ...prev,
+                            autoRig: {
+                              ...prev.autoRig,
+                              showGizmo: layer.autoRig?.showGizmo === false,
+                            },
+                          }
+                        : prev,
+                    )
+                  }
+                >
+                  {layer.autoRig.showGizmo !== false ? 'Hide Gizmo' : 'Show Gizmo'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary small"
+                  onClick={() =>
+                    onUpdateLayer((prev) =>
+                      prev.kind === 'image'
+                        ? { ...prev, autoRig: createDefaultPuppetAutoRig() }
+                        : prev,
+                    )
+                  }
+                >
+                  Reset Joints
+                </button>
+              </div>
+            </div>
+          )}
         </section>
       )}
       {renderCameraFiltersSection()}

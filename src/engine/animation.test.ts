@@ -34,13 +34,17 @@ import {
   CHARACTER_OUTFIT_OPTIONS,
   CINECODE_MODULAR_ASSET_BASE,
   createCharacterLayer,
+  createDefaultPuppetAutoRig,
   createEmptyScene,
+  createImageLayer,
   createStarterProject,
   getPoseForProp,
   MODULAR_STORY_IDS,
   PROP_CATALOG,
   SFX_CATALOG,
+  toggleDayNightBackgroundPreset,
 } from './library';
+import { hitTestScene } from './renderer';
 import { parseProjectJson } from './storage';
 
 describe('animation engine', () => {
@@ -419,5 +423,69 @@ describe('animation engine', () => {
     expect(check.hasUpdate).toBe(true);
     expect(check.remoteVersionCode).toBe(14);
     expect(check.apkUrl).toContain('ToonCraftStudio-v1.0.14.apk');
+  });
+
+  it('includes high-detail Indian vector templates, Day/Haunted Night scenes, and Image Auto-Rig joints', () => {
+    ['gaon-constable', 'gaon-woman', 'village-dog'].forEach((id) => {
+      expect(MODULAR_STORY_IDS.has(id)).toBe(true);
+      expect(CHARACTER_CATALOG.some((c) => c.id === id)).toBe(true);
+    });
+
+    [
+      'public/assets/cinecode_characters/templates/gaon_constable.svg',
+      'public/assets/cinecode_characters/templates/gaon_kisan.svg',
+      'public/assets/cinecode_characters/templates/gaon_woman_chudail.svg',
+      'public/assets/cinecode_characters/templates/tantrik_baba.svg',
+      'public/assets/cinecode_characters/templates/village_dog.svg',
+      'public/assets/cinecode_scenes/gaon_chabutra_day.svg',
+      'public/assets/cinecode_scenes/gaon_chabutra_night.svg',
+      'public/assets/cinecode_scenes/scenes_catalog.json',
+    ].forEach((rel) => {
+      const full = join(process.cwd(), rel);
+      expect(existsSync(full)).toBe(true);
+      const raw = readFileSync(full, 'utf-8');
+      expect(raw.length).toBeGreaterThan(200);
+      expect(raw.toLowerCase()).not.toContain('ubik23');
+      expect(raw.toLowerCase()).not.toContain('pablostanley');
+      expect(raw.toLowerCase()).not.toContain('jellypod');
+    });
+
+    expect(BACKGROUND_CATALOG.some((b) => b.id === 'gaon-chabutra-day')).toBe(true);
+    expect(BACKGROUND_CATALOG.some((b) => b.id === 'gaon-chabutra-night')).toBe(true);
+    expect(toggleDayNightBackgroundPreset('gaon-chabutra-day')).toBe('gaon-chabutra-night');
+    expect(toggleDayNightBackgroundPreset('gaon-chabutra-night')).toBe('gaon-chabutra-day');
+
+    const rig = createDefaultPuppetAutoRig();
+    expect(Object.keys(rig.joints)).toEqual([
+      'neck',
+      'leftShoulder',
+      'rightShoulder',
+      'leftElbow',
+      'rightElbow',
+      'leftHip',
+      'rightHip',
+      'leftKnee',
+      'rightKnee',
+    ]);
+
+    const imgLayer = createImageLayer(
+      'Custom Kisan (Auto-Rig)',
+      'data:image/png;base64,iVBORw0KGgo=',
+      260,
+      360,
+      640,
+      360,
+      'none',
+      'story',
+      rig,
+    );
+    const scene = createEmptyScene(4);
+    scene.layers = [imgLayer];
+    // Bounds for 260x360 image are scaled to fit 280x280 box -> 202.22 x 280; neck is (0, -0.26) -> (640, 360 - 72.8)
+    const hit = hitTestScene(null, scene, 640, 360 - 0.26 * 280, 0, imgLayer.id, 1280, 720);
+    expect(hit.type).toBe('joint');
+    if (hit.type === 'joint') {
+      expect(hit.jointKey).toBe('neck');
+    }
   });
 });

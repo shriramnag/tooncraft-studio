@@ -11,6 +11,7 @@ import type {
   InteractToolId,
   PropLayer,
   PropPresetId,
+  PuppetAutoRig,
   Scene,
   SfxPresetId,
   SpriteMotion,
@@ -295,6 +296,30 @@ export const CHARACTER_CATALOG: CharacterCatalogItem[] = [
     secondaryColor: '#ef4444',
     tagline: 'CineCode-AI Dark Entity',
   },
+  {
+    id: 'gaon-constable',
+    name: 'Gaon Constable (HD Vector)',
+    category: 'story',
+    primaryColor: '#c29b61',
+    secondaryColor: '#5c4028',
+    tagline: 'CineCode-AI Shaded Khaki Constable',
+  },
+  {
+    id: 'gaon-woman',
+    name: 'Gaon Woman / Chudail (HD)',
+    category: 'story',
+    primaryColor: '#dc2626',
+    secondaryColor: '#facc15',
+    tagline: 'CineCode-AI Saree & Horror Toggle',
+  },
+  {
+    id: 'village-dog',
+    name: 'Village Dog (4-Leg Puppet)',
+    category: 'animals',
+    primaryColor: '#f8fafc',
+    secondaryColor: '#94a3b8',
+    tagline: 'CineCode-AI Articulated Quadruped',
+  },
 ];
 
 export const CINECODE_MODULAR_ASSET_BASE = '/assets/cinecode_characters';
@@ -307,6 +332,9 @@ export const MODULAR_STORY_IDS = new Set([
   'chudail-ghost',
   'scared-villager',
   'shadow-entity',
+  'gaon-constable',
+  'gaon-woman',
+  'village-dog',
 ]);
 
 export interface Cc0SpriteCatalogItem {
@@ -524,6 +552,20 @@ export const BACKGROUND_CATALOG: Array<{
   previewImage?: string;
   previewGradient: string;
 }> = [
+  {
+    id: 'gaon-chabutra-day',
+    name: 'Gaon Chabutra & Banyan (Day)',
+    category: 'village',
+    previewImage: '/assets/cinecode_scenes/gaon_chabutra_day.svg',
+    previewGradient: 'linear-gradient(180deg, #7dd3fc 0%, #65a30d 55%, #d99b52 100%)',
+  },
+  {
+    id: 'gaon-chabutra-night',
+    name: 'Gaon Chabutra Haunted Night',
+    category: 'horror',
+    previewImage: '/assets/cinecode_scenes/gaon_chabutra_night.svg',
+    previewGradient: 'linear-gradient(180deg, #060918 0%, #1e1b4b 52%, #0f172a 100%)',
+  },
   {
     id: 'car-interior',
     name: 'Car Inside POV',
@@ -878,6 +920,52 @@ export function createStickerLayer(
   };
 }
 
+export function createDefaultPuppetAutoRig(): PuppetAutoRig {
+  return {
+    enabled: true,
+    showGizmo: true,
+    pose: 'idle',
+    joints: {
+      neck: { x: 0, y: -0.26 },
+      leftShoulder: { x: -0.14, y: -0.18 },
+      rightShoulder: { x: 0.14, y: -0.18 },
+      leftElbow: { x: -0.22, y: -0.02 },
+      rightElbow: { x: 0.22, y: -0.02 },
+      leftHip: { x: -0.09, y: 0.08 },
+      rightHip: { x: 0.09, y: 0.08 },
+      leftKnee: { x: -0.1, y: 0.26 },
+      rightKnee: { x: 0.1, y: 0.26 },
+    },
+  };
+}
+
+export function toggleDayNightBackgroundPreset(id: BackgroundPresetId): BackgroundPresetId {
+  switch (id) {
+    case 'gaon-chabutra-day':
+      return 'gaon-chabutra-night';
+    case 'gaon-chabutra-night':
+      return 'gaon-chabutra-day';
+    case 'village-huts':
+    case 'village-courtyard':
+    case 'village-well':
+    case 'village-chaupal':
+    case 'village-farming':
+    case 'village-harvest':
+    case 'village-market':
+      return 'gaon-chabutra-night';
+    case 'haunted-mansion':
+    case 'spooky-forest':
+    case 'graveyard-fog':
+    case 'night-city':
+      return 'gaon-chabutra-day';
+    case 'city-street':
+    case 'sunny-park':
+      return 'night-city';
+    default:
+      return 'gaon-chabutra-night';
+  }
+}
+
 export function createImageLayer(
   name: string,
   src: string,
@@ -887,6 +975,7 @@ export function createImageLayer(
   y = 360,
   spriteMotion: SpriteMotion = 'none',
   categoryHint?: CharacterCategory | 'prop',
+  autoRig?: PuppetAutoRig,
 ): ImageLayer {
   return {
     id: makeId('img'),
@@ -900,6 +989,7 @@ export function createImageLayer(
     naturalHeight,
     spriteMotion,
     categoryHint,
+    autoRig,
     baseTransform: { x, y, scale: 1, rotation: 0, opacity: 1 },
     keyframes: [],
   };
