@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <!-- ToonCraft Studio: Detailed 2D Village Banyan Chabutra Scene (Day) -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#bae6fd"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="440" fill="url(#sky)"/>
+  <circle cx="1060" cy="110" r="48" fill="#fde047"/>
+  <rect y="360" width="1280" height="100" fill="#16a34a"/>
+  <rect y="430" width="1280" height="290" fill="#eab308"/>
+  <!-- Distant mud houses with tiled roofs -->
+  <g id="hut_left">
+    <rect x="40" y="290" width="230" height="160" fill="#fef3c7" stroke="#1e1b18" stroke-width="4"/>
+    <polygon points="18,295 155,215 292,295" fill="#ea580c" stroke="#1e1b18" stroke-width="4"/>
+    <rect x="130" y="348" width="52" height="102" fill="#451a03" stroke="#1e1b18" stroke-width="3"/>
+  </g>
+  <g id="hut_right">
+    <rect x="970" y="305" width="230" height="145" fill="#fef3c7" stroke="#1e1b18" stroke-width="4"/>
+    <polygon points="948,310 1085,235 1222,310" fill="#ea580c" stroke="#1e1b18" stroke-width="4"/>
+    <rect x="1060" y="360" width="46" height="90" fill="#451a03" stroke="#1e1b18" stroke-width="3"/>
+  </g>
+  <!-- Banyan Tree & Stone Chabutra -->
+  <g id="banyan_chabutra">
+    <path d="M620,440 Q630,260 590,140 L740,140 Q700,260 720,440 Z" fill="#78350f" stroke="#1e1b18" stroke-width="4"/>
+    <circle cx="670" cy="110" r="190" fill="#15803d"/>
+    <circle cx="510" cy="150" r="130" fill="#16a34a"/>
+    <circle cx="830" cy="150" r="130" fill="#16a34a"/>
+    <ellipse cx="670" cy="462" rx="220" ry="38" fill="#94a3b8" stroke="#1e1b18" stroke-width="4"/>
+    <ellipse cx="670" cy="442" rx="220" ry="34" fill="#cbd5e1" stroke="#1e1b18" stroke-width="4"/>
+  </g>
+  <!-- Parked Vintage Bicycle -->
+  <g id="parked_bicycle" transform="translate(340, 465)">
+    <circle cx="-38" cy="24" r="24" fill="none" stroke="#1e293b" stroke-width="5"/>
+    <circle cx="38" cy="24" r="24" fill="none" stroke="#1e293b" stroke-width="5"/>
+    <path d="M-38,24 L0,24 L24,-10 L-16,-10 Z M24,-10 L38,24" fill="none" stroke="#0284c7" stroke-width="5"/>
+  </g>
+  <!-- Foreground Coconut Palm -->
+  <g id="coconut_tree">
+    <path d="M85,720 Q110,410 155,150 L205,150 Q165,410 155,720 Z" fill="#78350f" stroke="#1e1b18" stroke-width="4"/>
+    <ellipse cx="110" cy="145" rx="140" ry="28" transform="rotate(-18 110 145)" fill="#15803d" stroke="#1e1b18" stroke-width="3"/>
+    <ellipse cx="265" cy="155" rx="140" ry="28" transform="rotate(20 265 155)" fill="#16a34a" stroke="#1e1b18" stroke-width="3"/>
+  </g>
+  
+</svg>

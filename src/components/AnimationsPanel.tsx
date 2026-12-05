@@ -74,9 +74,9 @@ export const CHARACTER_ANIMATION_PRESETS: AnimationActionPreset[] = [
   },
   {
     id: 'talk',
-    label: 'Talking',
-    subtitle: 'Lip-sync & speech mouth',
-    pose: 'idle',
+    label: 'Talk (Hand Gestures)',
+    subtitle: 'Lip-sync A/E/I/O/U & human hand gestures',
+    pose: 'talk',
     expression: 'talking',
     animateTalk: true,
     horrorReactive: false,
@@ -302,7 +302,10 @@ export const AnimationsPanel: React.FC<AnimationsPanelProps> = ({
   const isPresetActive = (preset: AnimationActionPreset) => {
     if (!activeCharacter) return false;
     if (preset.id === 'talk') {
-      return activeCharacter.pose === 'idle' && activeCharacter.expression === 'talking';
+      return (
+        activeCharacter.pose === 'talk' ||
+        (activeCharacter.pose === 'idle' && activeCharacter.expression === 'talking')
+      );
     }
     if (preset.id === 'idle') {
       return activeCharacter.pose === 'idle' && activeCharacter.expression !== 'talking';

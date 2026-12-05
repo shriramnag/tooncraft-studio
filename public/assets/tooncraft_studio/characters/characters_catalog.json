@@ -1,0 +1,138 @@
+{
+  "brand": "ToonCraft Studio",
+  "library": "ToonCraft Studio 3/4 Indian Character Library",
+  "version": "3.0.0",
+  "proportionRatio": "1:6.5",
+  "rig": "/assets/tooncraft_studio/characters/tooncraft_12bone_rig.json",
+  "characters": [
+    {
+      "id": "sarpanch-elder",
+      "name": "Sarpanch / Elder",
+      "src": "/assets/tooncraft_studio/characters/humans/sarpanch_elder.svg",
+      "proportion": "1:6.5",
+      "perspective": "three-quarter"
+    },
+    {
+      "id": "gaon-kisan",
+      "name": "Gaon Kisan / Laborer",
+      "src": "/assets/tooncraft_studio/characters/humans/gaon_kisan.svg",
+      "proportion": "1:6.5",
+      "perspective": "three-quarter"
+    },
+    {
+      "id": "village-youth",
+      "name": "Village Youth",
+      "src": "/assets/tooncraft_studio/characters/humans/village_youth.svg",
+      "proportion": "1:6.5",
+      "perspective": "three-quarter"
+    },
+    {
+      "id": "gaon-mahila",
+      "name": "Gaon Mahila / Woman",
+      "src": "/assets/tooncraft_studio/characters/humans/gaon_mahila.svg",
+      "proportion": "1:6.5",
+      "perspective": "three-quarter"
+    },
+    {
+      "id": "gaon-bahu",
+      "name": "Gaon Bahu / Young Woman",
+      "src": "/assets/tooncraft_studio/characters/humans/gaon_bahu.svg",
+      "proportion": "1:6.5",
+      "perspective": "three-quarter"
+    },
+    {
+      "id": "masterji-teacher",
+      "name": "Masterji / Teacher",
+      "src": "/assets/tooncraft_studio/characters/humans/masterji_teacher.svg",
+      "proportion": "1:6.5",
+      "perspective": "three-quarter"
+    },
+    {
+      "id": "shopkeeper-seth",
+      "name": "Shopkeeper / Seth",
+      "src": "/assets/tooncraft_studio/characters/humans/shopkeeper_seth.svg",
+      "proportion": "1:6.5",
+      "perspective": "three-quarter"
+    },
+    {
+      "id": "gaon-villager",
+      "name": "Gaon Villager (Kurta-Pajama)",
+      "src": "/assets/tooncraft_studio/characters/humans/gaon_villager.svg",
+      "proportion": "1:6.5",
+      "perspective": "three-quarter"
+    },
+    {
+      "id": "gaon-laborer",
+      "name": "Gaon Laborer (Tattered Kurta)",
+      "src": "/assets/tooncraft_studio/characters/humans/gaon_laborer.svg",
+      "proportion": "1:6.5",
+      "perspective": "three-quarter"
+    },
+    {
+      "id": "gaon-constable",
+      "name": "Gaon Constable",
+      "src": "/assets/tooncraft_studio/characters/humans/gaon_constable.svg",
+      "proportion": "1:6.5",
+      "perspective": "three-quarter"
+    },
+    {
+      "id": "gaon-elder",
+      "name": "Gaon Elder (Blue Shirt)",
+      "src": "/assets/tooncraft_studio/characters/humans/gaon_elder.svg",
+      "proportion": "1:6.5",
+      "perspective": "three-quarter"
+    },
+    {
+      "id": "tantrik-baba",
+      "name": "Tantrik / Baba",
+      "src": "/assets/tooncraft_studio/characters/humans/tantrik_baba.svg",
+      "proportion": "1:6.5",
+      "perspective": "three-quarter"
+    },
+    {
+      "id": "horror-chudail",
+      "name": "Horror Chudail / Ghost",
+      "src": "/assets/tooncraft_studio/characters/creatures/horror_chudail.svg",
+      "proportion": "1:6.5",
+      "perspective": "three-quarter"
+    }
+  ],
+  "mouths": [
+    {
+      "id": "A",
+      "src": "/assets/tooncraft_studio/characters/parts/mouths/mouth_A.svg"
+    },
+    {
+      "id": "E",
+      "src": "/assets/tooncraft_studio/characters/parts/mouths/mouth_E.svg"
+    },
+    {
+      "id": "I",
+      "src": "/assets/tooncraft_studio/characters/parts/mouths/mouth_I.svg"
+    },
+    {
+      "id": "O",
+      "src": "/assets/tooncraft_studio/characters/parts/mouths/mouth_O.svg"
+    },
+    {
+      "id": "U",
+      "src": "/assets/tooncraft_studio/characters/parts/mouths/mouth_U.svg"
+    },
+    {
+      "id": "Neutral",
+      "src": "/assets/tooncraft_studio/characters/parts/mouths/mouth_Neutral.svg"
+    },
+    {
+      "id": "Scared",
+      "src": "/assets/tooncraft_studio/characters/parts/mouths/mouth_Scared.svg"
+    },
+    {
+      "id": "Angry",
+      "src": "/assets/tooncraft_studio/characters/parts/mouths/mouth_Angry.svg"
+    },
+    {
+      "id": "Sad",
+      "src": "/assets/tooncraft_studio/characters/parts/mouths/mouth_Sad.svg"
+    }
+  ]
+}

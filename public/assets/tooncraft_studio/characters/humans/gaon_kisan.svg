@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -335 260 670" data-brand="ToonCraft Studio" data-collection="ToonCraft Indian 3/4" data-proportion="1:6.5" data-rig="12-bone">
+  <title>Gaon Kisan / Laborer — ToonCraft Studio</title>
+  <defs>
+    <linearGradient id="skinGrad_gaon_kisan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8d5534"/>
+      <stop offset="100%" stop-color="#6b3d22"/>
+    </linearGradient>
+    <linearGradient id="topGrad_gaon_kisan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8d5534"/>
+      <stop offset="100%" stop-color="#6b3d22"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="2" cy="322" rx="52" ry="11" fill="rgba(15,23,42,0.22)"/>
+  <g id="left_thigh" data-bone="leftThigh"><path d="M-9,42 Q43,44 35,172 L-7,172 Q-15,105 -9,42Z" fill="#c4b5a3" stroke="#241d18" stroke-width="2.2"/><path d="M11,55 Q17,112 13,168" fill="none" stroke="#c4b5a3" stroke-width="1.5" opacity="0.65"/><g id="left_calf" data-bone="leftCalf"><path d="M2.5,168 L24.5,168 Q25.5,230 22,302 L4,302 Q0.5,230 2.5,168Z" fill="#6b3d22" stroke="#241d18" stroke-width="2.2"/><g id="left_foot" data-bone="leftFoot"><path d="M3,300 L21,300 Q41,308 47,318 Q31,322 3,320 Q-1,312 3,300Z" fill="#6b3d22" stroke="#241d18" stroke-width="2" stroke-linejoin="round"/><path d="M33,318 Q35,312 37,318" fill="none" stroke="#241d18" stroke-width="1.2"/></g></g></g>
+  <g id="left_upper_arm" data-bone="leftUpperArm" transform="translate(24,-188) rotate(-6)"><path d="M-13,0 Q0,-6 13,0 L11,106 L-11,106 Z" fill="url(#skinGrad_gaon_kisan)" stroke="#241d18" stroke-width="2.2" stroke-linejoin="round"/><g id="left_forearm" data-bone="leftForearm" transform="translate(0,104) rotate(-8)"><path d="M-11,0 L11,0 L8,94 L-8,94 Z" fill="url(#skinGrad_gaon_kisan)" stroke="#241d18" stroke-width="2.1" stroke-linejoin="round"/><g id="left_hand" data-bone="leftHand" transform="translate(0,92)"><path d="M-7,0 L8,0 Q13,12 10,26 Q6,36 1,35 Q-5,34 -8,22 L-11,14 Q-13,8 -7,0Z" fill="#6b3d22" stroke="#241d18" stroke-width="2"/><path d="M-2,18 L-1,33 M3,17 L4,33" fill="none" stroke="#241d18" stroke-width="1.1" opacity="0.5"/></g></g></g>
+  <g id="pelvis" data-bone="pelvis">
+    <path d="M-40,10 L40,10 L44,56 L-44,56 Z" fill="#e7dfd3" stroke="#241d18" stroke-width="2.2"/><rect x="-42" y="6" width="84" height="14" rx="4" fill="#dc2626" stroke="#241d18" stroke-width="2"/>
+    <g id="lower_torso" data-bone="lowerTorso">
+      <path d="M-41,-85 L41,-85 L40,16 L-40,16 Z" fill="url(#skinGrad_gaon_kisan)" stroke="#241d18" stroke-width="2.3"/>
+      <g id="upper_torso" data-bone="upperTorso">
+        <path d="M-42,-195 Q0,-206 42,-195 L41,-85 L-41,-85 Z" fill="url(#skinGrad_gaon_kisan)" stroke="#241d18" stroke-width="2.3"/><path d="M-18,-160 Q0,-152 18,-160 M-22,-135 Q-8,-128 0,-136 Q10,-128 24,-135" fill="none" stroke="#6b3d22" stroke-width="1.8" opacity="0.65"/>
+        <g id="neck" data-bone="neck">
+          <path d="M-11,-228 L12,-228 L14,-194 L-12,-194 Z" fill="url(#skinGrad_gaon_kisan)" stroke="#241d18" stroke-width="2"/>
+          <path d="M-8,-228 Q4,-220 12,-228 L12,-216 Q2,-212 -8,-222 Z" fill="#6b3d22" opacity="0.45"/>
+          <g id="head" data-bone="head">
+            <path d="M-28,-298 Q-34,-272 -24,-244 Q-6,-223 12,-224 Q28,-227 33,-252 Q38,-278 30,-302 Q16,-324 -10,-322 Q-26,-318 -28,-298 Z"
+                  fill="url(#skinGrad_gaon_kisan)" stroke="#241d18" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M-26,-276 Q-36,-276 -35,-261 Q-34,-248 -24,-250" fill="#8d5534" stroke="#241d18" stroke-width="2"/>
+            <g id="face_eyes"><ellipse cx="4" cy="-274" rx="5.5" ry="4.5" fill="#ffffff" stroke="#18181b" stroke-width="1.4"/><circle cx="5.5" cy="-274" r="2.6" fill="#0f172a"/><ellipse cx="23" cy="-274" rx="4.5" ry="4.2" fill="#ffffff" stroke="#18181b" stroke-width="1.4"/><circle cx="24" cy="-274" r="2.3" fill="#0f172a"/><path d="M-3,-283 Q4,-286 11,-282 M17,-282 Q23,-285 29,-282" fill="none" stroke="#18181b" stroke-width="2.2" stroke-linecap="round"/><path d="M16,-272 L20,-257 L14,-254" fill="none" stroke="#241d18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+            <g id="facial_hair"><path d="M2,-246 Q14,-253 26,-246 Q15,-243 2,-246Z" fill="#18181b" stroke="#241d18" stroke-width="1.1"/></g>
+            <g id="mouth_lipsync"><path d="M7,-239 Q15,-235 23,-240" fill="none" stroke="#241d18" stroke-width="2" stroke-linecap="round"/></g>
+            <g id="hair_headgear"><path d="M-38,-282 Q-34,-324 6,-324 Q36,-322 36,-284 Q10,-296 -38,-282Z" fill="#1c1917" stroke="#241d18" stroke-width="2"/><path d="M-40,-292 Q0,-312 39,-292 L36,-276 Q0,-292 -38,-276 Z" fill="#fb7185" stroke="#241d18" stroke-width="2"/><path d="M-38,-278 Q-54,-266 -46,-248 L-34,-254 Z" fill="#e11d48" stroke="#241d18" stroke-width="1.8"/></g>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+  <g id="right_thigh" data-bone="rightThigh"><path d="M-34,42 Q18,44 10,172 L-32,172 Q-40,105 -34,42Z" fill="#e7dfd3" stroke="#241d18" stroke-width="2.2"/><path d="M-14,55 Q-8,112 -12,168" fill="none" stroke="#c4b5a3" stroke-width="1.5" opacity="0.65"/><g id="right_calf" data-bone="rightCalf"><path d="M-22.5,168 L-0.5,168 Q0.5,230 -3,302 L-21,302 Q-24.5,230 -22.5,168Z" fill="#8d5534" stroke="#241d18" stroke-width="2.2"/><g id="right_foot" data-bone="rightFoot"><path d="M-22,300 L-4,300 Q16,308 22,318 Q6,322 -22,320 Q-26,312 -22,300Z" fill="#8d5534" stroke="#241d18" stroke-width="2" stroke-linejoin="round"/><path d="M8,318 Q10,312 12,318" fill="none" stroke="#241d18" stroke-width="1.2"/></g></g></g>
+  <g id="right_upper_arm" data-bone="rightUpperArm" transform="translate(-25,-188) rotate(6)"><path d="M-13,0 Q0,-6 13,0 L11,106 L-11,106 Z" fill="url(#skinGrad_gaon_kisan)" stroke="#241d18" stroke-width="2.2" stroke-linejoin="round"/><g id="right_forearm" data-bone="rightForearm" transform="translate(0,104) rotate(-8)"><path d="M-11,0 L11,0 L8,94 L-8,94 Z" fill="url(#skinGrad_gaon_kisan)" stroke="#241d18" stroke-width="2.1" stroke-linejoin="round"/><g id="right_hand" data-bone="rightHand" transform="translate(0,92)"><path d="M-7,0 L8,0 Q13,12 10,26 Q6,36 1,35 Q-5,34 -8,22 L-11,14 Q-13,8 -7,0Z" fill="#8d5534" stroke="#241d18" stroke-width="2"/><path d="M-2,18 L-1,33 M3,17 L4,33" fill="none" stroke="#241d18" stroke-width="1.1" opacity="0.5"/></g></g></g>
+</svg>

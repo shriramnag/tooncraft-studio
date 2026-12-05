@@ -125,7 +125,7 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
   const centerY = Math.round(height / 2);
 
   const handleAddCharacter = (preset: CharacterCatalogItem) => {
-    const y = preset.category === 'animals' ? Math.round(height * 0.7) : Math.round(height * 0.64);
+    const y = preset.category === 'animals' ? Math.round(height * 0.78) : Math.round(height * 0.65);
     onAddLayer(createCharacterLayer(preset, centerX, y));
     onNotify(`Added ${preset.name}`);
   };
@@ -432,7 +432,9 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
     }
   };
 
-  const vectorCharsForCat = CHARACTER_CATALOG.filter((c) => c.category === category);
+  const vectorCharsForCat = CHARACTER_CATALOG.filter(
+    (c) => c.category === category || Boolean(c.tags?.includes(category as never)),
+  );
   const cc0SpritesForCat = CC0_SPRITE_CATALOG.filter((c) => c.category === category);
   const birdProps = PROP_CATALOG.filter((p) => p.category === 'birds');
   const generalProps = PROP_CATALOG.filter((p) => p.category === 'props');
@@ -518,7 +520,7 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
             <div className="section-between">
               <div className="section-title">
                 <FolderOpen size={16} />
-                <span>CineCode-AI Studio Folders ({activeFolderPath})</span>
+                <span>ToonCraft Studio Folders ({activeFolderPath})</span>
               </div>
               <div className="chip-row">
                 {(['Characters', 'Library', 'Props'] as const).map((tf) => (
@@ -722,12 +724,12 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
             <div className="section-title">
               <span>
                 {category === 'horror'
-                  ? 'Spooky & Horror Characters (Audio-Reactive & 9-Layer)'
+                  ? 'Spooky & Horror Characters (1:6.5 3/4 Rig)'
                   : category === 'story'
-                    ? 'CineCode-AI Gaon Story Characters (9-Layer Modular)'
+                    ? 'ToonCraft Studio 3/4 Indian Characters (1:6.5 Rig)'
                     : category === 'mythology'
-                      ? 'Mythology Characters (Lip-Sync & Hand-Track Ready)'
-                      : `Animated Lip-Sync Characters (${category.toUpperCase()})`}
+                      ? 'Mythology Characters (1:6.5 Lip-Sync & Rig)'
+                      : `3/4 Indian Characters (${category.toUpperCase()})`}
               </span>
             </div>
             <div className="chip-row" style={{ marginBottom: 8 }}>
@@ -744,17 +746,23 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
                 <button
                   key={char.id}
                   type="button"
-                  className="asset-card"
+                  className={`asset-card ${char.iconPath ? 'sprite-card' : ''}`}
                   onClick={() => handleAddCharacter(char)}
                 >
-                  <span
-                    className="swatch-dot"
-                    style={{
-                      background: `linear-gradient(135deg, ${char.primaryColor}, ${char.secondaryColor})`,
-                    }}
-                  />
-                  <span className="asset-name">{char.name}</span>
-                  <span className="asset-sub">{char.tagline}</span>
+                  {char.iconPath ? (
+                    <img src={char.iconPath} alt={char.name} className="sprite-thumb" />
+                  ) : (
+                    <span
+                      className="swatch-dot"
+                      style={{
+                        background: `linear-gradient(135deg, ${char.primaryColor}, ${char.secondaryColor})`,
+                      }}
+                    />
+                  )}
+                  <div>
+                    <span className="asset-name">{char.name}</span>
+                    <span className="asset-sub">{char.tagline}</span>
+                  </div>
                 </button>
               ))}
             </div>

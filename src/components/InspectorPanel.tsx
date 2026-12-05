@@ -239,8 +239,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         <div className="icon-actions">
           <button
             type="button"
-            className="icon-btn"
-            title="Flip horizontal"
+            className={`icon-btn ${layer.flipX ? 'active' : ''}`}
+            title={layer.flipX ? 'Flip horizontal (Facing Left)' : 'Flip horizontal (Facing Right)'}
             onClick={() => onUpdateLayer((prev) => ({ ...prev, flipX: !prev.flipX }))}
           >
             <FlipHorizontal size={16} />
@@ -547,13 +547,15 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   )
                 }
               >
-                <option value="happy">Happy</option>
-                <option value="talking">Talking</option>
+                <option value="neutral">Neutral</option>
+                <option value="talking">Talking (Lip-Sync A/E/I/O/U)</option>
+                <option value="happy">Happy / Smile</option>
+                <option value="scared">Scared / Fear</option>
+                <option value="angry">Angry</option>
+                <option value="sad">Sad</option>
                 <option value="surprised">Surprised</option>
                 <option value="cool">Cool Shades</option>
                 <option value="spooky">Spooky / Horror</option>
-                <option value="scared">Scared / Fear</option>
-                <option value="angry">Angry</option>
               </select>
             </label>
             <label className="select-field">
@@ -588,6 +590,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 }}
               >
                 <option value="idle">Idle</option>
+                <option value="talk">Talk (Hand Gestures)</option>
                 <option value="wave">Wave Hand</option>
                 <option value="walk">Walk Cycle</option>
                 <option value="run">Run Sprint</option>
@@ -863,6 +866,18 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               ))}
             </div>
           )}
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={Boolean(layer.glasses)}
+              onChange={(e) =>
+                onUpdateLayer((prev) =>
+                  prev.kind === 'character' ? { ...prev, glasses: e.target.checked } : prev,
+                )
+              }
+            />
+            <span>Wire-frame Glasses (Masterji / Custom)</span>
+          </label>
           <label className="checkbox-row">
             <input
               type="checkbox"

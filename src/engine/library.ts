@@ -34,125 +34,164 @@ export interface CharacterCatalogItem {
   id: CharacterPresetId;
   name: string;
   category: CharacterCategory;
+  tags?: CharacterCategory[];
+  iconPath?: string;
   primaryColor: string;
   secondaryColor: string;
   tagline: string;
 }
 
 export const CHARACTER_CATALOG: CharacterCatalogItem[] = [
+  // Core 3/4 Tall 1:6.5 Indian Character Library (ToonCraft Studio)
   {
-    id: 'youth',
-    name: 'Rohan',
+    id: 'sarpanch-elder',
+    name: 'Sarpanch / Elder',
     category: 'men',
-    primaryColor: '#4ade80',
-    secondaryColor: '#334155',
-    tagline: 'Young man (Front/Back/Sit)',
+    tags: ['story'],
+    iconPath: '/assets/tooncraft_studio/characters/humans/sarpanch_elder.svg',
+    primaryColor: '#f59e0b',
+    secondaryColor: '#1e3a8a',
+    tagline: 'Yellow kurta, dark blue Sadri & white dhoti',
   },
   {
-    id: 'kisan',
-    name: 'Ramu Kaka',
+    id: 'gaon-kisan',
+    name: 'Gaon Kisan / Laborer',
     category: 'men',
-    primaryColor: '#7c2d12',
-    secondaryColor: '#dc2626',
-    tagline: 'Village elder',
+    tags: ['story'],
+    iconPath: '/assets/tooncraft_studio/characters/humans/gaon_kisan.svg',
+    primaryColor: '#dc2626',
+    secondaryColor: '#e7dfd3',
+    tagline: 'Gamcha headband, mustache & traditional dhoti',
   },
   {
-    id: 'hero',
-    name: 'Aarav',
+    id: 'village-youth',
+    name: 'Village Youth',
     category: 'men',
-    primaryColor: '#3b82f6',
-    secondaryColor: '#f59e0b',
-    tagline: 'Cheerful boy',
+    tags: ['story'],
+    iconPath: '/assets/tooncraft_studio/characters/humans/village_youth.svg',
+    primaryColor: '#fefce8',
+    secondaryColor: '#1d4ed8',
+    tagline: 'Cotton banyan/shirt with blue lungi',
   },
   {
-    id: 'sage',
-    name: 'GuruJi',
+    id: 'masterji-teacher',
+    name: 'Masterji / Teacher',
     category: 'men',
-    primaryColor: '#10b981',
-    secondaryColor: '#fbbf24',
-    tagline: 'Wise storyteller',
-  },
-  {
-    id: 'robo',
-    name: 'BitBot',
-    category: 'men',
-    primaryColor: '#06b6d4',
-    secondaryColor: '#6366f1',
-    tagline: 'Friendly bot',
-  },
-  {
-    id: 'meera',
-    name: 'Meera',
-    category: 'women',
-    primaryColor: '#ec4899',
-    secondaryColor: '#facc15',
-    tagline: 'Village girl',
-  },
-  {
-    id: 'sita',
-    name: 'Sita Didi',
-    category: 'women',
-    primaryColor: '#ef4444',
-    secondaryColor: '#fbbf24',
-    tagline: 'Traditional saree',
-  },
-  {
-    id: 'dadi',
-    name: 'Dadi Maa',
-    category: 'women',
-    primaryColor: '#8b5cf6',
-    secondaryColor: '#fef3c7',
-    tagline: 'Storyteller grandma',
-  },
-  {
-    id: 'dog',
-    name: 'Sheru Dog',
-    category: 'animals',
+    tags: ['story'],
+    iconPath: '/assets/tooncraft_studio/characters/humans/masterji_teacher.svg',
     primaryColor: '#f8fafc',
-    secondaryColor: '#cbd5e1',
-    tagline: 'Animated puppy',
+    secondaryColor: '#1e1b18',
+    tagline: 'Glasses, grey hair, kurta & black Nehru jacket',
   },
   {
-    id: 'cat',
-    name: 'Mimi Cat',
+    id: 'shopkeeper-seth',
+    name: 'Shopkeeper / Seth',
+    category: 'men',
+    tags: ['story'],
+    iconPath: '/assets/tooncraft_studio/characters/humans/shopkeeper_seth.svg',
+    primaryColor: '#93c5fd',
+    secondaryColor: '#64748b',
+    tagline: 'Plump build, light blue kurta & grey trousers',
+  },
+  {
+    id: 'gaon-villager',
+    name: 'Gaon Villager (Kurta)',
+    category: 'story',
+    tags: ['men'],
+    iconPath: '/assets/tooncraft_studio/characters/humans/gaon_villager.svg',
+    primaryColor: '#86efac',
+    secondaryColor: '#f8fafc',
+    tagline: 'Light green kurta & white pajama',
+  },
+  {
+    id: 'gaon-laborer',
+    name: 'Gaon Laborer (Tattered)',
+    category: 'story',
+    tags: ['men'],
+    iconPath: '/assets/tooncraft_studio/characters/humans/gaon_laborer.svg',
+    primaryColor: '#8b7355',
+    secondaryColor: '#e5ddd0',
+    tagline: 'Tattered brown kurta & rolled dhoti',
+  },
+  {
+    id: 'gaon-constable',
+    name: 'Gaon Constable',
+    category: 'story',
+    tags: ['men'],
+    iconPath: '/assets/tooncraft_studio/characters/humans/gaon_constable.svg',
+    primaryColor: '#c29b61',
+    secondaryColor: '#452815',
+    tagline: 'Khaki uniform, peaked cap & handlebar mustache',
+  },
+  {
+    id: 'gaon-elder',
+    name: 'Gaon Elder (Blue Shirt)',
+    category: 'story',
+    tags: ['men'],
+    iconPath: '/assets/tooncraft_studio/characters/humans/gaon_elder.svg',
+    primaryColor: '#7dd3fc',
+    secondaryColor: '#334155',
+    tagline: 'White side hair, blue shirt & dark trousers',
+  },
+  {
+    id: 'tantrik-baba',
+    name: 'Tantrik / Baba',
+    category: 'story',
+    tags: ['men'],
+    iconPath: '/assets/tooncraft_studio/characters/humans/tantrik_baba.svg',
+    primaryColor: '#7f1d1d',
+    secondaryColor: '#f59e0b',
+    tagline: 'Maroon kurta, beard, tilak & rudraksha',
+  },
+  {
+    id: 'gaon-mahila',
+    name: 'Gaon Mahila / Woman',
+    category: 'women',
+    tags: ['story'],
+    iconPath: '/assets/tooncraft_studio/characters/humans/gaon_mahila.svg',
+    primaryColor: '#db2777',
+    secondaryColor: '#facc15',
+    tagline: 'Traditional Indian saree, bindi & 3/4 posture',
+  },
+  {
+    id: 'gaon-bahu',
+    name: 'Gaon Bahu / Young Woman',
+    category: 'women',
+    tags: ['story'],
+    iconPath: '/assets/tooncraft_studio/characters/humans/gaon_bahu.svg',
+    primaryColor: '#ea580c',
+    secondaryColor: '#fef08a',
+    tagline: 'Saffron saree with gold zari border',
+  },
+  {
+    id: 'horror-chudail',
+    name: 'Horror Chudail / Ghost',
+    category: 'horror',
+    tags: ['story'],
+    iconPath: '/assets/tooncraft_studio/characters/creatures/horror_chudail.svg',
+    primaryColor: '#6b7280',
+    secondaryColor: '#e2e8f0',
+    tagline: 'Tall haunted spirit, glowing white eyes & tattered saree',
+  },
+  {
+    id: 'village-dog',
+    name: 'Village Dog (4-Leg Puppet)',
     category: 'animals',
+    iconPath: '/assets/tooncraft_studio/characters/animals/village_dog.svg',
+    primaryColor: '#f8fafc',
+    secondaryColor: '#94a3b8',
+    tagline: 'ToonCraft Studio articulated quadruped',
+  },
+  {
+    id: 'village-cat',
+    name: 'Village Cat',
+    category: 'animals',
+    iconPath: '/assets/tooncraft_studio/characters/animals/village_cat.svg',
     primaryColor: '#f97316',
     secondaryColor: '#fef3c7',
-    tagline: 'Playful kitty',
+    tagline: 'Articulated village cat',
   },
-  {
-    id: 'ghost',
-    name: 'Bhoot (Ghost)',
-    category: 'horror',
-    primaryColor: '#e2e8f0',
-    secondaryColor: '#ef4444',
-    tagline: 'Floating spooky spirit',
-  },
-  {
-    id: 'zombie',
-    name: 'Zomb (Zombie)',
-    category: 'horror',
-    primaryColor: '#4d7c0f',
-    secondaryColor: '#991b1b',
-    tagline: 'Twitching undead walker',
-  },
-  {
-    id: 'witch',
-    name: 'Chudail (Witch)',
-    category: 'horror',
-    primaryColor: '#581c87',
-    secondaryColor: '#22c55e',
-    tagline: 'Spooky night sorceress',
-  },
-  {
-    id: 'skeleton',
-    name: 'Kankal (Skeleton)',
-    category: 'horror',
-    primaryColor: '#f1f5f9',
-    secondaryColor: '#ef4444',
-    tagline: 'Rattling bone dancer',
-  },
-  // Mythology Characters (Indian + Diverse World Mythologies)
+  // Mythology Characters (Tall 1:6.5 3/4 Proportioned)
   {
     id: 'brahma',
     name: 'Brahma',
@@ -241,102 +280,26 @@ export const CHARACTER_CATALOG: CharacterCatalogItem[] = [
     secondaryColor: '#f59e0b',
     tagline: 'Guardian • Golden Collar',
   },
-  // CineCode-AI / Gaon Story 9-Layer Modular Storytelling & Horror Characters
-  {
-    id: 'gaon-villager',
-    name: 'Gaon Villager (9-Layer)',
-    category: 'story',
-    primaryColor: '#ea580c',
-    secondaryColor: '#fef08a',
-    tagline: 'CineCode-AI Story Villager',
-  },
-  {
-    id: 'gaon-elder',
-    name: 'Gaon Elder / Dada (9-Layer)',
-    category: 'story',
-    primaryColor: '#f8fafc',
-    secondaryColor: '#92400e',
-    tagline: 'CineCode-AI Moral Story Elder',
-  },
-  {
-    id: 'gaon-kid',
-    name: 'Gaon Kid / Chhotu (9-Layer)',
-    category: 'story',
-    primaryColor: '#0284c7',
-    secondaryColor: '#facc15',
-    tagline: 'CineCode-AI Story Kid',
-  },
-  {
-    id: 'tantrik-baba',
-    name: 'Tantrik / Baba (9-Layer)',
-    category: 'story',
-    primaryColor: '#7f1d1d',
-    secondaryColor: '#f59e0b',
-    tagline: 'CineCode-AI Mystery Baba',
-  },
-  {
-    id: 'chudail-ghost',
-    name: 'Chudail / Glowing Ghost (9-Layer)',
-    category: 'horror',
-    primaryColor: '#e2e8f0',
-    secondaryColor: '#38bdf8',
-    tagline: 'CineCode-AI 2D Horror Ghost',
-  },
-  {
-    id: 'scared-villager',
-    name: 'Scared Villager (9-Layer)',
-    category: 'horror',
-    primaryColor: '#64748b',
-    secondaryColor: '#fef08a',
-    tagline: 'CineCode-AI Terrified Runner',
-  },
-  {
-    id: 'shadow-entity',
-    name: 'Dark Shadow Entity (9-Layer)',
-    category: 'horror',
-    primaryColor: '#090d16',
-    secondaryColor: '#ef4444',
-    tagline: 'CineCode-AI Dark Entity',
-  },
-  {
-    id: 'gaon-constable',
-    name: 'Gaon Constable (HD Vector)',
-    category: 'story',
-    primaryColor: '#c29b61',
-    secondaryColor: '#5c4028',
-    tagline: 'CineCode-AI Shaded Khaki Constable',
-  },
-  {
-    id: 'gaon-woman',
-    name: 'Gaon Woman / Chudail (HD)',
-    category: 'story',
-    primaryColor: '#dc2626',
-    secondaryColor: '#facc15',
-    tagline: 'CineCode-AI Saree & Horror Toggle',
-  },
-  {
-    id: 'village-dog',
-    name: 'Village Dog (4-Leg Puppet)',
-    category: 'animals',
-    primaryColor: '#f8fafc',
-    secondaryColor: '#94a3b8',
-    tagline: 'CineCode-AI Articulated Quadruped',
-  },
 ];
 
-export const CINECODE_MODULAR_ASSET_BASE = '/assets/cinecode_characters';
+export const TOONCRAFT_MODULAR_ASSET_BASE = '/assets/tooncraft_studio/characters';
 
 export const MODULAR_STORY_IDS = new Set([
+  'sarpanch-elder',
+  'gaon-kisan',
+  'village-youth',
+  'gaon-mahila',
+  'gaon-bahu',
+  'masterji-teacher',
+  'shopkeeper-seth',
   'gaon-villager',
-  'gaon-elder',
-  'gaon-kid',
-  'tantrik-baba',
-  'chudail-ghost',
-  'scared-villager',
-  'shadow-entity',
+  'gaon-laborer',
   'gaon-constable',
-  'gaon-woman',
+  'gaon-elder',
+  'tantrik-baba',
+  'horror-chudail',
   'village-dog',
+  'village-cat',
 ]);
 
 export interface Cc0SpriteCatalogItem {
@@ -349,55 +312,6 @@ export interface Cc0SpriteCatalogItem {
 }
 
 export const CC0_SPRITE_CATALOG: Cc0SpriteCatalogItem[] = [
-  // CC0 Men & Women (Kenney Toon Characters Pack 1)
-  {
-    id: 'cc0-male-person',
-    name: 'CC0 Man',
-    category: 'men',
-    src: '/assets/cc0/characters/male_person_idle.png',
-    motion: 'bounce',
-    tagline: 'Kenney CC0 PNG',
-  },
-  {
-    id: 'cc0-male-adv',
-    name: 'CC0 Explorer',
-    category: 'men',
-    src: '/assets/cc0/characters/male_adventurer_idle.png',
-    motion: 'bounce',
-    tagline: 'Kenney CC0 PNG',
-  },
-  {
-    id: 'cc0-robot',
-    name: 'CC0 Robo',
-    category: 'men',
-    src: '/assets/cc0/characters/robot_idle.png',
-    motion: 'bounce',
-    tagline: 'Kenney CC0 PNG',
-  },
-  {
-    id: 'cc0-female-person',
-    name: 'CC0 Woman',
-    category: 'women',
-    src: '/assets/cc0/characters/female_person_idle.png',
-    motion: 'bounce',
-    tagline: 'Kenney CC0 PNG',
-  },
-  {
-    id: 'cc0-female-talk',
-    name: 'CC0 Speaker',
-    category: 'women',
-    src: '/assets/cc0/characters/female_person_talk.png',
-    motion: 'bounce',
-    tagline: 'Kenney CC0 PNG',
-  },
-  {
-    id: 'cc0-female-adv',
-    name: 'CC0 Heroine',
-    category: 'women',
-    src: '/assets/cc0/characters/female_adventurer_idle.png',
-    motion: 'bounce',
-    tagline: 'Kenney CC0 PNG',
-  },
   // CC0 Animals (Kenney Animal Pack Redux)
   {
     id: 'cc0-cow',
@@ -488,23 +402,6 @@ export const CC0_SPRITE_CATALOG: Cc0SpriteCatalogItem[] = [
     motion: 'float',
     tagline: 'CC0 Bird PNG',
   },
-  // CC0 Horror Characters (Kenney Toon Characters Pack 1)
-  {
-    id: 'cc0-zombie-idle',
-    name: 'CC0 Zombie',
-    category: 'horror',
-    src: '/assets/cc0/horror/zombie_idle.png',
-    motion: 'bounce',
-    tagline: 'Kenney CC0 Horror PNG',
-  },
-  {
-    id: 'cc0-zombie-attack',
-    name: 'CC0 Zombie Attack',
-    category: 'horror',
-    src: '/assets/cc0/horror/zombie_attack.png',
-    motion: 'bounce',
-    tagline: 'Kenney CC0 Horror PNG',
-  },
 ];
 
 export const PROP_CATALOG: Array<{
@@ -565,35 +462,35 @@ export const BACKGROUND_CATALOG: Array<{
     id: 'village-banyan-ref',
     name: 'Village Banyan Chabutra (HD)',
     category: 'village',
-    previewImage: '/assets/cinecode_studio/Library/Backgrounds/village_banyan_chabutra.jpg',
+    previewImage: '/assets/tooncraft_studio/library/backgrounds/village_banyan_chabutra.jpg',
     previewGradient: 'linear-gradient(180deg, #fef08a 0%, #65a30d 55%, #d99b52 100%)',
   },
   {
     id: 'mud-houses-ref',
     name: 'Mud Houses & Dirt Road',
     category: 'village',
-    previewImage: '/assets/cinecode_studio/Library/Backgrounds/mud_houses.svg',
+    previewImage: '/assets/tooncraft_studio/library/backgrounds/mud_houses.svg',
     previewGradient: 'linear-gradient(180deg, #bae6fd 0%, #65a30d 55%, #d99b52 100%)',
   },
   {
     id: 'night-haveli',
     name: 'Night Haunted Haveli',
     category: 'horror',
-    previewImage: '/assets/cinecode_studio/Library/Backgrounds/night_haveli.svg',
+    previewImage: '/assets/tooncraft_studio/library/backgrounds/night_haveli.svg',
     previewGradient: 'linear-gradient(180deg, #090d16 0%, #1e293b 55%, #020617 100%)',
   },
   {
     id: 'gaon-chabutra-day',
     name: 'Gaon Chabutra & Banyan (Day)',
     category: 'village',
-    previewImage: '/assets/cinecode_scenes/gaon_chabutra_day.svg',
+    previewImage: '/assets/tooncraft_studio/scenes/gaon_chabutra_day.svg',
     previewGradient: 'linear-gradient(180deg, #7dd3fc 0%, #65a30d 55%, #d99b52 100%)',
   },
   {
     id: 'gaon-chabutra-night',
     name: 'Gaon Chabutra Haunted Night',
     category: 'horror',
-    previewImage: '/assets/cinecode_scenes/gaon_chabutra_night.svg',
+    previewImage: '/assets/tooncraft_studio/scenes/gaon_chabutra_night.svg',
     previewGradient: 'linear-gradient(180deg, #060918 0%, #1e1b4b 52%, #0f172a 100%)',
   },
   {
@@ -792,6 +689,9 @@ export const CHARACTER_HEADWEAR_OPTIONS: Array<{ id: CharacterHeadwear; name: st
 
 export const CHARACTER_OUTFIT_OPTIONS: Array<{ id: CharacterOutfit; name: string }> = [
   { id: 'default', name: 'Default (Preset)' },
+  { id: 'sadri-kurta', name: 'Kurta + Sadri Jacket' },
+  { id: 'nehru-kurta', name: 'Kurta + Nehru Jacket' },
+  { id: 'banyan-lungi', name: 'Banyan & Lungi' },
   { id: 'constable-khaki', name: 'Khaki Constable Uniform' },
   { id: 'kurta-dhoti', name: 'Villager Kurta & Dhoti' },
   { id: 'saree', name: 'Traditional Saree (साड़ी)' },
@@ -848,11 +748,11 @@ export function getPoseForProp(
 export function createCharacterLayer(
   preset: CharacterCatalogItem,
   x = 640,
-  y = 430,
+  y = 465,
 ): CharacterLayer {
-  const isHorror = preset.category === 'horror';
+  const isHorror = preset.category === 'horror' || preset.id === 'horror-chudail';
   const isModular = MODULAR_STORY_IDS.has(preset.id);
-  const isScared = preset.id === 'scared-villager';
+  const isTeacher = preset.id === 'masterji-teacher';
   return {
     id: makeId('char'),
     name: preset.name,
@@ -863,9 +763,10 @@ export function createCharacterLayer(
     presetId: preset.id,
     primaryColor: preset.primaryColor,
     secondaryColor: preset.secondaryColor,
-    expression: isScared ? 'scared' : isHorror ? 'spooky' : 'happy',
-    pose: isScared ? 'scared-shake' : isHorror ? 'haunt' : preset.id === 'gaon-villager' ? 'walk' : 'idle',
-    angle: 'front',
+    ...(isTeacher ? { glasses: true } : {}),
+    expression: isHorror ? 'spooky' : 'neutral',
+    pose: isHorror ? 'haunt' : preset.id === 'gaon-villager' ? 'walk' : 'idle',
+    angle: 'three-quarter',
     headwear: 'default',
     outfit: 'default',
     interactTool: 'none',
@@ -878,7 +779,7 @@ export function createCharacterLayer(
     baseTransform: {
       x,
       y,
-      scale: 1,
+      scale: 0.94,
       rotation: 0,
       opacity: 1,
     },
@@ -1055,37 +956,45 @@ export function createEmptyScene(index: number): Scene {
 }
 
 export function createStarterProject(): StudioProject {
-  const rohan = createCharacterLayer(CHARACTER_CATALOG[0], 430, 495);
-  rohan.pose = 'walk';
-  rohan.keyframes = [
-    { id: makeId('kf'), time: 0, x: 340, y: 495, scale: 1, rotation: 0, opacity: 1, easing: 'easeInOut' },
-    { id: makeId('kf'), time: 2.6, x: 500, y: 500, scale: 1.04, rotation: 0, opacity: 1, easing: 'easeInOut' },
+  const sarpanchPreset =
+    CHARACTER_CATALOG.find((c) => c.id === 'sarpanch-elder') ?? CHARACTER_CATALOG[0];
+  const mahilaPreset =
+    CHARACTER_CATALOG.find((c) => c.id === 'gaon-mahila') ?? CHARACTER_CATALOG[1];
+  const dogPreset =
+    CHARACTER_CATALOG.find((c) => c.id === 'village-dog') ?? CHARACTER_CATALOG[2];
+
+  const sarpanch = createCharacterLayer(sarpanchPreset, 410, 470);
+  sarpanch.pose = 'walk';
+  sarpanch.expression = 'neutral';
+  sarpanch.keyframes = [
+    { id: makeId('kf'), time: 0, x: 320, y: 470, scale: 0.94, rotation: 0, opacity: 1, easing: 'easeInOut' },
+    { id: makeId('kf'), time: 2.5, x: 465, y: 472, scale: 0.96, rotation: 0, opacity: 1, easing: 'easeInOut' },
   ];
 
-  const meera = createCharacterLayer(CHARACTER_CATALOG[5], 820, 495);
-  meera.pose = 'wave';
-  meera.flipX = true;
-  meera.expression = 'talking';
+  const mahila = createCharacterLayer(mahilaPreset, 830, 470);
+  mahila.pose = 'talk';
+  mahila.flipX = true;
+  mahila.expression = 'talking';
 
-  const dog = createCharacterLayer(CHARACTER_CATALOG[8], 675, 535);
+  const dog = createCharacterLayer(dogPreset, 650, 565);
   dog.pose = 'walk';
-  dog.baseTransform.scale = 0.78;
+  dog.baseTransform.scale = 0.72;
 
-  const sparrow = createPropLayer('sparrow', 'Chidiya (Sparrow)', '#d97706', 240, 145);
+  const sparrow = createPropLayer('sparrow', 'Chidiya (Sparrow)', '#d97706', 240, 135);
   sparrow.keyframes = [
-    { id: makeId('kf'), time: 0, x: 180, y: 155, scale: 0.72, rotation: 0, opacity: 1, easing: 'linear' },
-    { id: makeId('kf'), time: 5, x: 1080, y: 120, scale: 0.75, rotation: 0, opacity: 1, easing: 'linear' },
+    { id: makeId('kf'), time: 0, x: 180, y: 145, scale: 0.72, rotation: 0, opacity: 1, easing: 'linear' },
+    { id: makeId('kf'), time: 5, x: 1080, y: 115, scale: 0.75, rotation: 0, opacity: 1, easing: 'linear' },
   ];
 
-  const bubble = createTextLayer('Gaon me aapka swagat hai!', 620, 195);
+  const bubble = createTextLayer('Namaste Sarpanch ji! Gaon me aapka swagat hai!', 640, 175);
   bubble.keyframes = [
-    { id: makeId('kf'), time: 0, x: 620, y: 215, scale: 0.75, rotation: 0, opacity: 0, easing: 'easeInOut' },
-    { id: makeId('kf'), time: 0.7, x: 620, y: 195, scale: 1, rotation: 0, opacity: 1, easing: 'easeInOut' },
+    { id: makeId('kf'), time: 0, x: 640, y: 195, scale: 0.75, rotation: 0, opacity: 0, easing: 'easeInOut' },
+    { id: makeId('kf'), time: 0.7, x: 640, y: 175, scale: 1, rotation: 0, opacity: 1, easing: 'easeInOut' },
   ];
 
   return {
     id: makeId('proj'),
-    title: 'Gaon Story',
+    title: 'ToonCraft Gaon Story',
     aspectRatio: '16:9',
     fps: 30,
     updatedAt: new Date().toISOString(),
@@ -1100,7 +1009,7 @@ export function createStarterProject(): StudioProject {
         },
         weather: 'none',
         camera: { zoom: 1, panX: 0, panY: 0 },
-        layers: [sparrow, rohan, dog, meera, bubble],
+        layers: [sparrow, dog, sarpanch, mahila, bubble],
       },
     ],
     audioClips: [

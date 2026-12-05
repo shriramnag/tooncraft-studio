@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -335 260 670" data-brand="ToonCraft Studio" data-collection="ToonCraft Indian 3/4" data-proportion="1:6.5" data-rig="12-bone">
+  <title>Shopkeeper / Seth — ToonCraft Studio</title>
+  <defs>
+    <linearGradient id="skinGrad_shopkeeper_seth" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f4c7a9"/>
+      <stop offset="100%" stop-color="#d49c7b"/>
+    </linearGradient>
+    <linearGradient id="topGrad_shopkeeper_seth" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#93c5fd"/>
+      <stop offset="100%" stop-color="#60a5fa"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="2" cy="322" rx="52" ry="11" fill="rgba(15,23,42,0.22)"/>
+  <g id="left_thigh" data-bone="leftThigh"><path d="M-2.0,42 L30.0,42 L26.0,172 L0.0,172 Z" fill="#6b7280" stroke="#241d18" stroke-width="2.2"/><g id="left_calf" data-bone="leftCalf"><path d="M1.0,168 L26.0,168 Q27.0,230 22,302 L4,302 Q-1.0,230 1.0,168Z" fill="#6b7280" stroke="#241d18" stroke-width="2.2"/><g id="left_foot" data-bone="leftFoot"><path d="M2,300 L23,300 Q45,306 50,317 L50,322 L2,322 Z" fill="#475569" stroke="#241d18" stroke-width="2.2" stroke-linejoin="round"/><line x1="3" y1="317" x2="49" y2="317" stroke="#0f172a" stroke-width="1.6"/></g></g></g>
+  <g id="left_upper_arm" data-bone="leftUpperArm" transform="translate(30,-188) rotate(-6)"><path d="M-16,0 Q0,-6 16,0 L14,106 L-14,106 Z" fill="url(#topGrad_shopkeeper_seth)" stroke="#241d18" stroke-width="2.2" stroke-linejoin="round"/><g id="left_forearm" data-bone="leftForearm" transform="translate(0,104) rotate(-8)"><path d="M-14,0 L14,0 L11,94 L-11,94 Z" fill="url(#topGrad_shopkeeper_seth)" stroke="#241d18" stroke-width="2.1" stroke-linejoin="round"/><g id="left_hand" data-bone="leftHand" transform="translate(0,92)"><path d="M-7,0 L8,0 Q13,12 10,26 Q6,36 1,35 Q-5,34 -8,22 L-11,14 Q-13,8 -7,0Z" fill="#d49c7b" stroke="#241d18" stroke-width="2"/><path d="M-2,18 L-1,33 M3,17 L4,33" fill="none" stroke="#241d18" stroke-width="1.1" opacity="0.5"/></g></g></g>
+  <g id="pelvis" data-bone="pelvis">
+    <path d="M-50,10 L50,10 L54,56 L-54,56 Z" fill="#9ca3af" stroke="#241d18" stroke-width="2.2"/>
+    <g id="lower_torso" data-bone="lowerTorso">
+      <path d="M-61,-85 L68,-85 Q74,-30 63,24 L-54,24 Q-63,-30 -61,-85 Z" fill="url(#topGrad_shopkeeper_seth)" stroke="#241d18" stroke-width="2.3"/>
+      <g id="upper_torso" data-bone="upperTorso">
+        <path d="M-52,-195 Q0,-207 52,-195 L68,-85 L-61,-85 Z" fill="url(#topGrad_shopkeeper_seth)" stroke="#241d18" stroke-width="2.3"/><path d="M-14,-200 L4,-184 L18,-200" fill="none" stroke="#241d18" stroke-width="2"/><line x1="6" y1="-184" x2="6" y2="-122" stroke="#241d18" stroke-width="1.8"/><circle cx="6" cy="-168" r="2" fill="#60a5fa"/><circle cx="6" cy="-148" r="2" fill="#60a5fa"/>
+        <g id="neck" data-bone="neck">
+          <path d="M-11,-228 L12,-228 L14,-194 L-12,-194 Z" fill="url(#skinGrad_shopkeeper_seth)" stroke="#241d18" stroke-width="2"/>
+          <path d="M-8,-228 Q4,-220 12,-228 L12,-216 Q2,-212 -8,-222 Z" fill="#d49c7b" opacity="0.45"/>
+          <g id="head" data-bone="head">
+            <path d="M-28,-298 Q-34,-272 -24,-244 Q-6,-223 12,-224 Q28,-227 33,-252 Q38,-278 30,-302 Q16,-324 -10,-322 Q-26,-318 -28,-298 Z"
+                  fill="url(#skinGrad_shopkeeper_seth)" stroke="#241d18" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M-26,-276 Q-36,-276 -35,-261 Q-34,-248 -24,-250" fill="#f4c7a9" stroke="#241d18" stroke-width="2"/>
+            <g id="face_eyes"><ellipse cx="4" cy="-274" rx="5.5" ry="4.5" fill="#ffffff" stroke="#18181b" stroke-width="1.4"/><circle cx="5.5" cy="-274" r="2.6" fill="#0f172a"/><ellipse cx="23" cy="-274" rx="4.5" ry="4.2" fill="#ffffff" stroke="#18181b" stroke-width="1.4"/><circle cx="24" cy="-274" r="2.3" fill="#0f172a"/><path d="M-3,-283 Q4,-286 11,-282 M17,-282 Q23,-285 29,-282" fill="none" stroke="#18181b" stroke-width="2.2" stroke-linecap="round"/><path d="M16,-272 L20,-257 L14,-254" fill="none" stroke="#241d18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+            <g id="facial_hair"></g>
+            <g id="mouth_lipsync"><path d="M7,-239 Q15,-235 23,-240" fill="none" stroke="#241d18" stroke-width="2" stroke-linecap="round"/></g>
+            <g id="hair_headgear"><path d="M-38,-274 Q-40,-326 6,-326 Q38,-324 37,-284 Q10,-302 -20,-292 Q-30,-280 -38,-274Z" fill="#475569" stroke="#241d18" stroke-width="2.1"/></g>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+  <g id="right_thigh" data-bone="rightThigh"><path d="M-27.0,42 L5.0,42 L1.0,172 L-25.0,172 Z" fill="#9ca3af" stroke="#241d18" stroke-width="2.2"/><g id="right_calf" data-bone="rightCalf"><path d="M-24.0,168 L1.0,168 Q2.0,230 -3,302 L-21,302 Q-26.0,230 -24.0,168Z" fill="#9ca3af" stroke="#241d18" stroke-width="2.2"/><g id="right_foot" data-bone="rightFoot"><path d="M-23,300 L-2,300 Q20,306 25,317 L25,322 L-23,322 Z" fill="#475569" stroke="#241d18" stroke-width="2.2" stroke-linejoin="round"/><line x1="-22" y1="317" x2="24" y2="317" stroke="#0f172a" stroke-width="1.6"/></g></g></g>
+  <g id="right_upper_arm" data-bone="rightUpperArm" transform="translate(-31,-188) rotate(6)"><path d="M-16,0 Q0,-6 16,0 L14,106 L-14,106 Z" fill="url(#topGrad_shopkeeper_seth)" stroke="#241d18" stroke-width="2.2" stroke-linejoin="round"/><g id="right_forearm" data-bone="rightForearm" transform="translate(0,104) rotate(-8)"><path d="M-14,0 L14,0 L11,94 L-11,94 Z" fill="url(#topGrad_shopkeeper_seth)" stroke="#241d18" stroke-width="2.1" stroke-linejoin="round"/><g id="right_hand" data-bone="rightHand" transform="translate(0,92)"><path d="M-7,0 L8,0 Q13,12 10,26 Q6,36 1,35 Q-5,34 -8,22 L-11,14 Q-13,8 -7,0Z" fill="#f4c7a9" stroke="#241d18" stroke-width="2"/><path d="M-2,18 L-1,33 M3,17 L4,33" fill="none" stroke="#241d18" stroke-width="1.1" opacity="0.5"/></g></g></g>
+</svg>

@@ -1,4 +1,6 @@
 import type {
+  CharacterExpression,
+  CharacterLayer,
   HandPropAttachment,
   PuppetAutoRig,
   SkeletalBoneId,
@@ -8,6 +10,8 @@ import type {
   SkeletalSlotTexture,
   VisemeShape,
 } from '../types/studio';
+import type { MouthSample } from './lipsync';
+import type { MocapPoseSample } from './mocap';
 
 export const BONE_DRAW_ORDER: SkeletalBoneId[] = [
   'rightUpperArm',
@@ -17,6 +21,8 @@ export const BONE_DRAW_ORDER: SkeletalBoneId[] = [
   'rightCalf',
   'rightFoot',
   'pelvis',
+  'lowerTorso',
+  'upperTorso',
   'torso',
   'leftThigh',
   'leftCalf',
@@ -31,6 +37,8 @@ export const BONE_DRAW_ORDER: SkeletalBoneId[] = [
 export const BONE_DISPLAY_NAMES: Record<SkeletalBoneId, string> = {
   root: 'Root',
   pelvis: 'Pelvis / Hip',
+  lowerTorso: 'Lower Torso (Lumbar)',
+  upperTorso: 'Upper Torso (Chest)',
   torso: 'Torso / Spine',
   neck: 'Neck',
   head: 'Head',
@@ -47,6 +55,52 @@ export const BONE_DISPLAY_NAMES: Record<SkeletalBoneId, string> = {
   rightCalf: 'Right Calf / Shin',
   rightFoot: 'Right Foot',
 };
+
+export const TOONCRAFT_12_BONE_JOINTS = [
+  'Pelvis',
+  'LowerTorso',
+  'UpperTorso',
+  'Neck',
+  'Head',
+  'UpperArm',
+  'Forearm',
+  'Hand',
+  'Thigh',
+  'Calf',
+  'Foot',
+  'Root',
+] as const;
+
+/**
+ * ToonCraft Studio 12-Bone Humanoid Skeletal Hierarchy (1:6.5 realistic human proportions)
+ * in height-normalized space (1.0 = full 390px tall 3/4 character height).
+ */
+export function createToonCraft12BoneTree(): SkeletalBoneNode[] {
+  return [
+    { id: 'root', parentId: null, x: 0, y: 0.06, length: 0.03, rotation: 0 },
+    { id: 'pelvis', parentId: 'root', x: 0, y: 0, length: 0.05, rotation: 0 },
+    { id: 'lowerTorso', parentId: 'pelvis', x: 0, y: -0.035, length: 0.15, rotation: -90 },
+    { id: 'upperTorso', parentId: 'lowerTorso', x: 0.15, y: 0, length: 0.175, rotation: 0 },
+    { id: 'neck', parentId: 'upperTorso', x: 0.175, y: 0, length: 0.041, rotation: 2 },
+    { id: 'head', parentId: 'neck', x: 0.041, y: 0, length: 0.154, rotation: -2 },
+
+    { id: 'leftUpperArm', parentId: 'upperTorso', x: 0.155, y: 0.05, length: 0.165, rotation: 176 },
+    { id: 'leftForearm', parentId: 'leftUpperArm', x: 0.165, y: 0, length: 0.145, rotation: -8 },
+    { id: 'leftHand', parentId: 'leftForearm', x: 0.145, y: 0, length: 0.065, rotation: 0 },
+
+    { id: 'rightUpperArm', parentId: 'upperTorso', x: 0.155, y: -0.055, length: 0.165, rotation: -174 },
+    { id: 'rightForearm', parentId: 'rightUpperArm', x: 0.165, y: 0, length: 0.145, rotation: -10 },
+    { id: 'rightHand', parentId: 'rightForearm', x: 0.145, y: 0, length: 0.065, rotation: 0 },
+
+    { id: 'leftThigh', parentId: 'pelvis', x: 0.03, y: 0.01, length: 0.2, rotation: 88 },
+    { id: 'leftCalf', parentId: 'leftThigh', x: 0.2, y: 0, length: 0.2, rotation: 2 },
+    { id: 'leftFoot', parentId: 'leftCalf', x: 0.2, y: 0, length: 0.046, rotation: -90 },
+
+    { id: 'rightThigh', parentId: 'pelvis', x: -0.03, y: 0.01, length: 0.2, rotation: 92 },
+    { id: 'rightCalf', parentId: 'rightThigh', x: 0.2, y: 0, length: 0.2, rotation: 2 },
+    { id: 'rightFoot', parentId: 'rightCalf', x: 0.2, y: 0, length: 0.046, rotation: -90 },
+  ];
+}
 
 /**
  * Default hierarchical 17-bone DragonBones/Spine-compatible humanoid skeleton
@@ -302,7 +356,9 @@ export function solveSkeletalPose(
 const BONE_NAME_ALIASES: Array<[RegExp, SkeletalBoneId]> = [
   [/^(root)$/i, 'root'],
   [/pelvis|hip/i, 'pelvis'],
-  [/torso|spine|chest|body/i, 'torso'],
+  [/lower.*torso|lumbar|waist|abdomen/i, 'lowerTorso'],
+  [/upper.*torso|chest|thorax/i, 'upperTorso'],
+  [/torso|spine|body/i, 'torso'],
   [/neck/i, 'neck'],
   [/head|face/i, 'head'],
   [/upper.*arm.*l|l.*upper.*arm|arm_?l|left.*arm/i, 'leftUpperArm'],
@@ -336,9 +392,9 @@ export interface ImportedSkeletalPack {
 }
 
 /**
- * Parses a DragonBones / CineCode-AI Cut-Out Rig JSON pack together with named
- * high-resolution PNG/SVG part textures into a normalized 17-bone rigged puppet.
- * Strips all external tooling labels cleanly under CineCode-AI / Gaon Story.
+ * Parses a DragonBones / ToonCraft Studio Cut-Out Rig JSON pack together with named
+ * high-resolution PNG/SVG part textures into a normalized rigged puppet.
+ * Strips all external tooling labels cleanly under ToonCraft Studio.
  */
 export function parseExternalCutOutPack(
   jsonText: string | null,
@@ -451,5 +507,368 @@ export function parseExternalCutOutPack(
     previewSrc: slots.find((s) => s.boneId === 'torso' || s.boneId === 'head')?.src ?? partFiles[0]?.src ?? '',
     width: 320,
     height: 420,
+  };
+}
+
+export interface Character12BonePose {
+  pelvisBobY: number;
+  pelvisSwayX: number;
+  pelvisDeg: number;
+  lowerTorsoDeg: number;
+  upperTorsoDeg: number;
+  neckDeg: number;
+  headDeg: number;
+  leftUpperArmDeg: number;
+  leftForearmDeg: number;
+  leftHandDeg: number;
+  rightUpperArmDeg: number;
+  rightForearmDeg: number;
+  rightHandDeg: number;
+  leftThighDeg: number;
+  leftCalfDeg: number;
+  leftFootDeg: number;
+  rightThighDeg: number;
+  rightCalfDeg: number;
+  rightFootDeg: number;
+  breathScaleY: number;
+  isTalkingGesture: boolean;
+  hasHandPropLeft: boolean;
+  hasHandPropRight: boolean;
+  activeTool: string;
+}
+
+/**
+ * Solves ToonCraft Studio's articulated 12-bone anatomical humanoid pose in 3/4 view (facing right +X).
+ * Note Canvas 2D rotation conventions:
+ * - Upward spine/neck/head segments (0, -L): +deg leans forward (+X), -deg leans back (-X).
+ * - Downward arm/leg segments (0, +L): -deg swings forward (+X), +deg swings backward (-X).
+ *   Therefore natural human elbows bend forward (forearmDeg <= 0) and knees bend backward (calfDeg >= 0).
+ */
+export function solveToonCraft12BoneCharacterPose(
+  layer: CharacterLayer,
+  time: number,
+  isPlaying: boolean,
+  lipSample: MouthSample | null,
+  mocap: MocapPoseSample & { hasActiveMotion: boolean },
+  activeExpression: CharacterExpression,
+  options?: { isGhost?: boolean },
+): Character12BonePose {
+  const t = isPlaying ? time : 0;
+  const clip = layer.skeletalClipId;
+  const isGhost = Boolean(options?.isGhost);
+
+  const activeTool =
+    layer.interactTool && layer.interactTool !== 'none'
+      ? layer.interactTool
+      : layer.pose === 'plough'
+        ? 'plough'
+        : layer.pose === 'dig'
+          ? 'shovel'
+          : layer.pose === 'drive-tractor'
+            ? 'tractor'
+            : layer.pose === 'tractor-plough'
+              ? 'tractor-plough'
+              : layer.pose === 'drive-car'
+                ? 'car'
+                : layer.pose === 'harvest'
+                  ? 'harvest'
+                  : layer.pose === 'carry-pot'
+                    ? 'carry-pot'
+                    : 'none';
+
+  const isDriving =
+    activeTool === 'tractor' || activeTool === 'tractor-plough' || activeTool === 'car';
+  const isPloughing = activeTool === 'plough';
+  const isDigging = activeTool === 'shovel' || activeTool === 'pickaxe' || activeTool === 'harvest';
+  const isCarryPot = activeTool === 'carry-pot';
+  const isSit = layer.pose === 'sit' || isDriving;
+  const isSleep = layer.pose === 'sleep';
+  const isRun = layer.pose === 'run' || clip === 'run';
+  const isWalk =
+    !isRun &&
+    !isSit &&
+    !isSleep &&
+    (layer.pose === 'walk' ||
+      isPloughing ||
+      isCarryPot ||
+      clip === 'walk' ||
+      clip === 'walk-with-talk' ||
+      clip === 'walk-left-prop' ||
+      clip === 'walk-right-prop' ||
+      clip === 'walk-both-prop');
+  const isScared = layer.pose === 'scared-shake' || activeExpression === 'scared';
+  const isHaunt = layer.pose === 'haunt' || (isGhost && layer.pose === 'idle' && isPlaying);
+  const isWave = layer.pose === 'wave';
+  const isJump = layer.pose === 'jump';
+
+  const openness = lipSample?.openness ?? 0;
+  const isTalkingGesture =
+    !isSleep &&
+    !isDriving &&
+    (layer.pose === 'talk' ||
+      activeExpression === 'talking' ||
+      clip === 'walk-with-talk' ||
+      (isPlaying && layer.animateTalk && openness > 0.08));
+
+  const hasHandPropLeft =
+    Boolean(layer.handProps?.left && layer.handProps.left !== 'none') ||
+    clip === 'walk-left-prop' ||
+    clip === 'walk-both-prop';
+  const hasHandPropRight =
+    Boolean(layer.handProps?.right && layer.handProps.right !== 'none') ||
+    clip === 'walk-right-prop' ||
+    clip === 'walk-both-prop';
+
+  let pelvisBobY = isPlaying ? Math.sin(t * 2.4) * 1.6 : 0;
+  let pelvisSwayX = isPlaying ? Math.sin(t * 1.2) * 1.2 : 0;
+  let pelvisDeg = 0;
+  let lowerTorsoDeg = 1.5;
+  let upperTorsoDeg = 0;
+  let neckDeg = 1.5;
+  let headDeg = -1.5;
+
+  // Natural relaxed 3/4 stance (default resting posture)
+  let leftUpperArmDeg = -5;
+  let leftForearmDeg = -10;
+  let leftHandDeg = 2;
+  let rightUpperArmDeg = 6;
+  let rightForearmDeg = -12;
+  let rightHandDeg = -2;
+
+  let leftThighDeg = -4;
+  let leftCalfDeg = 4;
+  let leftFootDeg = 0;
+  let rightThighDeg = 3;
+  let rightCalfDeg = 3;
+  let rightFootDeg = 0;
+  let breathScaleY = isPlaying ? 1 + Math.sin(t * 2.4) * 0.012 : 1;
+
+  if (isSleep) {
+    pelvisBobY = 92;
+    pelvisDeg = -84;
+    leftUpperArmDeg = -6;
+    leftForearmDeg = -18;
+    rightUpperArmDeg = 8;
+    rightForearmDeg = -24;
+    leftThighDeg = -6;
+    leftCalfDeg = 8;
+    rightThighDeg = 4;
+    rightCalfDeg = 10;
+  } else if (isSit) {
+    pelvisBobY = isDriving ? (isPlaying ? Math.sin(t * 24) * 2.2 : 0) : 54;
+    lowerTorsoDeg = isDriving ? 5 : 2;
+    upperTorsoDeg = 2;
+    leftThighDeg = -82;
+    leftCalfDeg = 82;
+    rightThighDeg = -78;
+    rightCalfDeg = 80;
+    if (isDriving) {
+      const steer = isPlaying ? Math.sin(t * 5.2) * 7 : 0;
+      leftUpperArmDeg = -42 + steer;
+      leftForearmDeg = -46;
+      rightUpperArmDeg = -38 - steer;
+      rightForearmDeg = -48;
+    } else {
+      leftUpperArmDeg = -8;
+      leftForearmDeg = -42;
+      rightUpperArmDeg = 6;
+      rightForearmDeg = -46;
+    }
+  } else if (isJump) {
+    const jPhase = isPlaying ? Math.abs(Math.sin(t * 5.6)) : 0.4;
+    pelvisBobY = -jPhase * 28;
+    lowerTorsoDeg = 4;
+    upperTorsoDeg = 5;
+    leftUpperArmDeg = -95 - jPhase * 28;
+    leftForearmDeg = -28;
+    rightUpperArmDeg = -85 - jPhase * 28;
+    rightForearmDeg = -32;
+    leftThighDeg = -24 * jPhase;
+    leftCalfDeg = 42 * jPhase;
+    rightThighDeg = 14 * jPhase;
+    rightCalfDeg = 36 * jPhase;
+  } else if (isRun) {
+    const omega = (Math.PI * 2) / 0.46;
+    const s = isPlaying ? Math.sin(t * omega) : 0.7;
+    const c = isPlaying ? Math.cos(t * omega) : 0.7;
+    pelvisBobY = isPlaying ? -Math.abs(s) * 11 : -5;
+    pelvisDeg = s * 5;
+    lowerTorsoDeg = 8 + Math.abs(c) * 2;
+    upperTorsoDeg = 8 - s * 4;
+    neckDeg = -4;
+    headDeg = -10 + s * 2.5;
+
+    leftThighDeg = s * 42;
+    leftCalfDeg = Math.max(4, (c > 0 ? c * 58 : -s * 24) + 12);
+    leftFootDeg = -s * 18;
+
+    rightThighDeg = -s * 42;
+    rightCalfDeg = Math.max(4, (-c > 0 ? -c * 58 : s * 24) + 12);
+    rightFootDeg = s * 18;
+
+    leftUpperArmDeg = hasHandPropLeft ? -26 : -s * 44;
+    leftForearmDeg = -68;
+    rightUpperArmDeg = hasHandPropRight ? -24 : s * 44;
+    rightForearmDeg = -68;
+  } else if (isWalk) {
+    const omega = (Math.PI * 2) / 0.72;
+    const s = isPlaying ? Math.sin(t * omega) : 0.55;
+    const c = isPlaying ? Math.cos(t * omega) : 0.8;
+    pelvisBobY = isPlaying ? -Math.abs(s) * 6.5 : -2;
+    pelvisDeg = s * 2.8;
+    lowerTorsoDeg = 3 - s * 1.5;
+    upperTorsoDeg = 1.5 - s * 2.5;
+    neckDeg = 0;
+    headDeg = -2 + s * 2;
+
+    // Human gait: thigh swings ±28 deg; knee bends backward (+deg) during swing-through
+    leftThighDeg = s * 28;
+    leftCalfDeg = Math.max(2, (c > 0 ? c * 36 : 4) + (s > 0 ? 10 : 0));
+    leftFootDeg = s < 0 ? Math.max(-14, s * 14) : Math.min(18, s * 16);
+
+    rightThighDeg = -s * 28;
+    rightCalfDeg = Math.max(2, (-c > 0 ? -c * 36 : 4) + (-s > 0 ? 10 : 0));
+    rightFootDeg = -s < 0 ? Math.max(-14, -s * 14) : Math.min(18, -s * 16);
+
+    leftUpperArmDeg = hasHandPropLeft ? -26 + s * 5 : -s * 22;
+    leftForearmDeg = hasHandPropLeft ? -38 : -16 - Math.max(0, -s) * 18;
+    rightUpperArmDeg = hasHandPropRight ? -26 - s * 5 : s * 22;
+    rightForearmDeg = hasHandPropRight ? -42 : -16 - Math.max(0, s) * 18;
+  }
+
+  // Talk (Hand Gestures) blends cleanly onto idle or walk!
+  if (isTalkingGesture) {
+    const beat = isPlaying ? t : 0.4;
+    const amp = 0.65 + openness * 0.65;
+    upperTorsoDeg += 2 + Math.sin(beat * 2.8) * 2.5;
+    headDeg += Math.sin(beat * 5.8) * (2.5 + openness * 4);
+    if (!hasHandPropRight) {
+      rightUpperArmDeg = -16 + Math.sin(beat * 3.4) * 9 * amp;
+      rightForearmDeg = -52 + Math.cos(beat * 5.2) * 16 * amp;
+      rightHandDeg = -10 + Math.sin(beat * 7.2) * 14 * amp;
+    }
+    if (!hasHandPropLeft && !isWalk) {
+      leftUpperArmDeg = -10 + Math.cos(beat * 2.9) * 6 * amp;
+      leftForearmDeg = -38 + Math.sin(beat * 4.4) * 12 * amp;
+      leftHandDeg = 6 + Math.cos(beat * 6.4) * 10 * amp;
+    }
+  }
+
+  if (isWave) {
+    rightUpperArmDeg = -126 + (isPlaying ? Math.sin(t * 8) * 14 : 0);
+    rightForearmDeg = -28 + (isPlaying ? Math.sin(t * 8 - 0.5) * 24 : 0);
+    rightHandDeg = isPlaying ? Math.sin(t * 8) * 12 : 0;
+  }
+
+  if (isPloughing) {
+    lowerTorsoDeg = 14;
+    upperTorsoDeg = 8;
+    leftUpperArmDeg = -46;
+    leftForearmDeg = -34;
+    rightUpperArmDeg = -42;
+    rightForearmDeg = -38;
+  } else if (isDigging) {
+    const dig = isPlaying ? Math.sin(t * 6.5) * 28 : 12;
+    lowerTorsoDeg = 14 + dig * 0.25;
+    upperTorsoDeg = 10 + dig * 0.2;
+    leftUpperArmDeg = -48 + dig;
+    leftForearmDeg = -36;
+    rightUpperArmDeg = -40 + dig;
+    rightForearmDeg = -42;
+  } else if (isCarryPot) {
+    leftUpperArmDeg = -112;
+    leftForearmDeg = -64;
+    leftHandDeg = -15;
+  }
+
+  if (isScared) {
+    const tremble = isPlaying ? Math.sin(t * 38) * 4.5 : 0;
+    pelvisSwayX += isPlaying ? Math.sin(t * 42) * 3 : 0;
+    upperTorsoDeg -= 4 + tremble * 0.4;
+    headDeg += tremble;
+    leftUpperArmDeg = -64 + tremble * 1.4;
+    leftForearmDeg = -68;
+    rightUpperArmDeg = -58 - tremble * 1.4;
+    rightForearmDeg = -72;
+  } else if (activeExpression === 'sad' && !isWalk && !isRun) {
+    lowerTorsoDeg += 4;
+    upperTorsoDeg += 6;
+    headDeg += 10;
+    leftUpperArmDeg = 4;
+    leftForearmDeg = -8;
+    rightUpperArmDeg = 6;
+    rightForearmDeg = -8;
+  } else if (activeExpression === 'angry' && !isWalk && !isRun && !isTalkingGesture) {
+    upperTorsoDeg += 4;
+    headDeg += 4;
+    leftUpperArmDeg = -14;
+    leftForearmDeg = -42;
+    rightUpperArmDeg = -10;
+    rightForearmDeg = -36;
+  }
+
+  if (isGhost) {
+    pelvisBobY = (isPlaying ? Math.sin(t * 3.1) * 11 : 0) - 10;
+    if (isHaunt) {
+      const jitter = isPlaying ? Math.sin(t * 22) * 7 : 0;
+      upperTorsoDeg += 10;
+      headDeg += isPlaying ? Math.sin(t * 17) * 6 : 0;
+      leftUpperArmDeg = -72 + jitter;
+      leftForearmDeg = -24;
+      rightUpperArmDeg = -68 - jitter;
+      rightForearmDeg = -28;
+    }
+  }
+
+  if (hasHandPropLeft && !isWalk && !isRun && !isCarryPot) {
+    leftUpperArmDeg = -28;
+    leftForearmDeg = -44;
+  }
+  if (hasHandPropRight && !isWalk && !isRun && !isWave) {
+    rightUpperArmDeg = -28;
+    rightForearmDeg = -46;
+  }
+
+  // Apply Mocap / Audio-Sync + Manual Rig Offsets + Bone Overrides cleanly
+  const rig = layer.rigOffsets;
+  const bo = layer.boneOverrides ?? {};
+  const mocapOn = mocap.hasActiveMotion;
+
+  return {
+    pelvisBobY: pelvisBobY + (mocapOn ? mocap.bobPx : 0),
+    pelvisSwayX: pelvisSwayX + (mocapOn ? mocap.swayPx : 0),
+    pelvisDeg: pelvisDeg + (bo.pelvis ?? 0),
+    lowerTorsoDeg: lowerTorsoDeg + (mocapOn ? mocap.torsoDeg * 0.45 : 0) + (bo.lowerTorso ?? 0),
+    upperTorsoDeg:
+      upperTorsoDeg + (mocapOn ? mocap.torsoDeg * 0.55 : 0) + (bo.upperTorso ?? bo.torso ?? 0),
+    neckDeg: neckDeg + (bo.neck ?? 0),
+    headDeg: headDeg + (rig?.headAngle ?? 0) + (mocapOn ? mocap.headDeg : 0) + (bo.head ?? 0),
+    leftUpperArmDeg:
+      leftUpperArmDeg +
+      (rig?.leftArmAngle ?? 0) +
+      (mocapOn ? mocap.leftArmDeg * 0.7 : 0) +
+      (bo.leftUpperArm ?? 0),
+    leftForearmDeg:
+      leftForearmDeg + (mocapOn ? mocap.leftArmDeg * 0.3 : 0) + (bo.leftForearm ?? 0),
+    leftHandDeg: leftHandDeg + (bo.leftHand ?? 0),
+    rightUpperArmDeg:
+      rightUpperArmDeg +
+      (rig?.rightArmAngle ?? 0) +
+      (mocapOn ? mocap.rightArmDeg * 0.7 : 0) +
+      (bo.rightUpperArm ?? 0),
+    rightForearmDeg:
+      rightForearmDeg + (mocapOn ? mocap.rightArmDeg * 0.3 : 0) + (bo.rightForearm ?? 0),
+    rightHandDeg: rightHandDeg + (bo.rightHand ?? 0),
+    leftThighDeg: leftThighDeg + (mocapOn ? mocap.leftLegDeg : 0) + (bo.leftThigh ?? 0),
+    leftCalfDeg: leftCalfDeg + (bo.leftCalf ?? 0),
+    leftFootDeg: leftFootDeg + (bo.leftFoot ?? 0),
+    rightThighDeg: rightThighDeg + (mocapOn ? mocap.rightLegDeg : 0) + (bo.rightThigh ?? 0),
+    rightCalfDeg: rightCalfDeg + (bo.rightCalf ?? 0),
+    rightFootDeg: rightFootDeg + (bo.rightFoot ?? 0),
+    breathScaleY,
+    isTalkingGesture,
+    hasHandPropLeft,
+    hasHandPropRight,
+    activeTool,
   };
 }

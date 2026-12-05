@@ -1,0 +1,9 @@
+{
+  "brand": "ToonCraft Studio",
+  "folder": "characters/vehicles",
+  "files": [
+    "bicycle.svg",
+    "car.svg",
+    "scooter.svg"
+  ]
+}

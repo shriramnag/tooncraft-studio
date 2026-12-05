@@ -1,0 +1,188 @@
+{
+  "brand": "ToonCraft Studio",
+  "collection": "ToonCraft 3/4 Indian Character Rig",
+  "version": "3.0.0",
+  "format": "tooncraft-12bone-humanoid-v3",
+  "proportionRatio": "1:6.5",
+  "perspective": "three-quarter",
+  "anatomicalJoints12": [
+    "Pelvis",
+    "LowerTorso",
+    "UpperTorso",
+    "Neck",
+    "Head",
+    "UpperArm",
+    "Forearm",
+    "Hand",
+    "Thigh",
+    "Calf",
+    "Foot",
+    "Root"
+  ],
+  "boneHierarchy": [
+    {
+      "id": "root",
+      "parentId": null,
+      "x": 0,
+      "y": 0.06,
+      "length": 0.03,
+      "rotation": 0
+    },
+    {
+      "id": "pelvis",
+      "parentId": "root",
+      "x": 0,
+      "y": 0,
+      "length": 0.05,
+      "rotation": 0
+    },
+    {
+      "id": "lowerTorso",
+      "parentId": "pelvis",
+      "x": 0,
+      "y": -0.035,
+      "length": 0.15,
+      "rotation": -90
+    },
+    {
+      "id": "upperTorso",
+      "parentId": "lowerTorso",
+      "x": 0.15,
+      "y": 0,
+      "length": 0.175,
+      "rotation": 0
+    },
+    {
+      "id": "neck",
+      "parentId": "upperTorso",
+      "x": 0.175,
+      "y": 0,
+      "length": 0.041,
+      "rotation": 2
+    },
+    {
+      "id": "head",
+      "parentId": "neck",
+      "x": 0.041,
+      "y": 0,
+      "length": 0.154,
+      "rotation": -2
+    },
+    {
+      "id": "leftUpperArm",
+      "parentId": "upperTorso",
+      "x": 0.155,
+      "y": 0.05,
+      "length": 0.165,
+      "rotation": 176
+    },
+    {
+      "id": "leftForearm",
+      "parentId": "leftUpperArm",
+      "x": 0.165,
+      "y": 0,
+      "length": 0.145,
+      "rotation": -8
+    },
+    {
+      "id": "leftHand",
+      "parentId": "leftForearm",
+      "x": 0.145,
+      "y": 0,
+      "length": 0.065,
+      "rotation": 0
+    },
+    {
+      "id": "rightUpperArm",
+      "parentId": "upperTorso",
+      "x": 0.155,
+      "y": -0.055,
+      "length": 0.165,
+      "rotation": -174
+    },
+    {
+      "id": "rightForearm",
+      "parentId": "rightUpperArm",
+      "x": 0.165,
+      "y": 0,
+      "length": 0.145,
+      "rotation": -10
+    },
+    {
+      "id": "rightHand",
+      "parentId": "rightForearm",
+      "x": 0.145,
+      "y": 0,
+      "length": 0.065,
+      "rotation": 0
+    },
+    {
+      "id": "leftThigh",
+      "parentId": "pelvis",
+      "x": 0.03,
+      "y": 0.01,
+      "length": 0.2,
+      "rotation": 88
+    },
+    {
+      "id": "leftCalf",
+      "parentId": "leftThigh",
+      "x": 0.2,
+      "y": 0,
+      "length": 0.2,
+      "rotation": 2
+    },
+    {
+      "id": "leftFoot",
+      "parentId": "leftCalf",
+      "x": 0.2,
+      "y": 0,
+      "length": 0.046,
+      "rotation": -90
+    },
+    {
+      "id": "rightThigh",
+      "parentId": "pelvis",
+      "x": -0.03,
+      "y": 0.01,
+      "length": 0.2,
+      "rotation": 92
+    },
+    {
+      "id": "rightCalf",
+      "parentId": "rightThigh",
+      "x": 0.2,
+      "y": 0,
+      "length": 0.2,
+      "rotation": 2
+    },
+    {
+      "id": "rightFoot",
+      "parentId": "rightCalf",
+      "x": 0.2,
+      "y": 0,
+      "length": 0.046,
+      "rotation": -90
+    }
+  ],
+  "handPropSockets": [
+    "leftHand",
+    "rightHand"
+  ],
+  "expressions": [
+    "Neutral",
+    "Talking",
+    "Scared",
+    "Angry",
+    "Sad"
+  ],
+  "visemes": [
+    "rest",
+    "A",
+    "E",
+    "I",
+    "O",
+    "U",
+    "M"
+  ]
+}

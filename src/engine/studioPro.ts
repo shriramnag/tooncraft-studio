@@ -21,6 +21,7 @@ export const EYE_STYLE_OPTIONS: Array<{ id: ActorEyeStyle; name: string }> = [
   { id: 'normal', name: 'Normal Expressive' },
   { id: 'wide-scared', name: 'Wide Scared' },
   { id: 'angry-brows', name: 'Angry Brows' },
+  { id: 'sad-droop', name: 'Sad / Worried Brows' },
   { id: 'glowing-ghost', name: 'Glowing Ghost Eyes' },
 ];
 
@@ -44,9 +45,12 @@ export const EMOTION_KEYFRAME_PRESETS: Array<{
   expression: CharacterExpression;
   label: string;
 }> = [
-  { expression: 'happy', label: 'Normal / Happy' },
+  { expression: 'neutral', label: 'Neutral' },
+  { expression: 'talking', label: 'Talking' },
+  { expression: 'happy', label: 'Happy' },
   { expression: 'scared', label: 'Scared' },
   { expression: 'angry', label: 'Angry' },
+  { expression: 'sad', label: 'Sad' },
   { expression: 'spooky', label: 'Glowing Ghost' },
 ];
 

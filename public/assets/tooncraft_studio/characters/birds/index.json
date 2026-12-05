@@ -1,0 +1,10 @@
+{
+  "brand": "ToonCraft Studio",
+  "folder": "characters/birds",
+  "files": [
+    "crow.svg",
+    "owl.svg",
+    "parrot.svg",
+    "pigeon.svg"
+  ]
+}

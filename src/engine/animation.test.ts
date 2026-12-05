@@ -32,7 +32,6 @@ import {
   CHARACTER_CATALOG,
   CHARACTER_HEADWEAR_OPTIONS,
   CHARACTER_OUTFIT_OPTIONS,
-  CINECODE_MODULAR_ASSET_BASE,
   createCharacterLayer,
   createDefaultPuppetAutoRig,
   createEmptyScene,
@@ -43,15 +42,20 @@ import {
   PROP_CATALOG,
   SFX_CATALOG,
   toggleDayNightBackgroundPreset,
+  TOONCRAFT_MODULAR_ASSET_BASE,
 } from './library';
 import { buildMasterHfPrompt, HF_PIPELINE_MODELS, runHuggingFacePipeline } from './hfPipeline';
-import { hitTestScene } from './renderer';
+import { getLayerLocalBounds, hitTestScene, renderSceneToCanvas } from './renderer';
 import {
   createDefaultHumanoidBoneTree,
+  createToonCraft12BoneTree,
   cubicBezierEase,
   parseExternalCutOutPack,
   solveSkeletalPose,
+  solveToonCraft12BoneCharacterPose,
+  TOONCRAFT_12_BONE_JOINTS,
 } from './skeletalRig';
+import { NEUTRAL_MOCAP_POSE } from './mocap';
 import {
   HAND_PROP_OPTIONS,
   SKELETAL_ANIMATION_CLIPS,
@@ -201,25 +205,41 @@ describe('animation engine', () => {
     expect(sampleMouthOpenness(clips, 'scene-1', 0.7, 0, 'none')).toBeNull();
   });
 
-  it('includes categorized men, women, animals, birds, CC0 sprites, and village backgrounds', () => {
-    expect(CHARACTER_CATALOG.some((c) => c.category === 'men' && c.id === 'youth')).toBe(true);
-    expect(CHARACTER_CATALOG.some((c) => c.category === 'women' && c.id === 'sita')).toBe(true);
-    expect(CHARACTER_CATALOG.some((c) => c.category === 'animals' && c.id === 'dog')).toBe(true);
+  it('includes tall 3/4 Indian characters, animals, birds, and village backgrounds while removing old doodle presets', () => {
+    expect(CHARACTER_CATALOG.some((c) => c.category === 'men' && c.id === 'sarpanch-elder')).toBe(true);
+    expect(CHARACTER_CATALOG.some((c) => c.category === 'men' && c.id === 'gaon-kisan')).toBe(true);
+    expect(CHARACTER_CATALOG.some((c) => c.category === 'men' && c.id === 'village-youth')).toBe(true);
+    expect(CHARACTER_CATALOG.some((c) => c.category === 'women' && c.id === 'gaon-mahila')).toBe(true);
+    expect(CHARACTER_CATALOG.some((c) => c.category === 'men' && c.id === 'masterji-teacher')).toBe(true);
+    expect(CHARACTER_CATALOG.some((c) => c.category === 'men' && c.id === 'shopkeeper-seth')).toBe(true);
+    expect(CHARACTER_CATALOG.some((c) => c.category === 'horror' && c.id === 'horror-chudail')).toBe(true);
+    expect(CHARACTER_CATALOG.some((c) => c.category === 'animals' && c.id === 'village-dog')).toBe(true);
+
+    // Ensure old big-head doodle presets are completely removed
+    ['youth', 'kisan', 'hero', 'sage', 'robo', 'meera', 'sita', 'dadi', 'ghost', 'zombie', 'witch', 'skeleton'].forEach(
+      (legacyId) => {
+        expect(CHARACTER_CATALOG.some((c) => (c.id as string) === legacyId)).toBe(false);
+      },
+    );
+    expect(CC0_SPRITE_CATALOG.some((s) => s.id.includes('male-person') || s.id.includes('zombie'))).toBe(false);
+
     expect(PROP_CATALOG.some((p) => p.category === 'birds' && p.id === 'sparrow')).toBe(true);
     expect(PROP_CATALOG.some((p) => p.category === 'birds' && p.id === 'crow')).toBe(true);
     expect(CC0_SPRITE_CATALOG.some((s) => s.category === 'animals')).toBe(true);
     expect(CC0_SPRITE_CATALOG.some((s) => s.category === 'birds')).toBe(true);
-    expect(CC0_SPRITE_CATALOG.some((s) => s.category === 'women')).toBe(true);
     expect(BACKGROUND_CATALOG.some((b) => b.id === 'village-huts')).toBe(true);
     expect(BACKGROUND_CATALOG.some((b) => b.id === 'village-courtyard')).toBe(true);
     expect(BACKGROUND_CATALOG.some((b) => b.id === 'village-well')).toBe(true);
   });
 
-  it('provides 1-click animation presets including walking, talking, waving, jumping, sleeping, and horror haunt', () => {
+  it('provides 1-click animation presets including walking, running, talk gestures, idle, and horror haunt', () => {
     const ids = CHARACTER_ANIMATION_PRESETS.map((p) => p.id);
     expect(ids).toEqual(
-      expect.arrayContaining(['walk', 'talk', 'wave', 'jump', 'sleep', 'sit', 'haunt', 'idle']),
+      expect.arrayContaining(['walk', 'run', 'talk', 'wave', 'jump', 'sleep', 'sit', 'haunt', 'idle']),
     );
+    const talk = CHARACTER_ANIMATION_PRESETS.find((p) => p.id === 'talk');
+    expect(talk?.pose).toBe('talk');
+    expect(talk?.animateTalk).toBe(true);
     const sleep = CHARACTER_ANIMATION_PRESETS.find((p) => p.id === 'sleep');
     expect(sleep?.pose).toBe('sleep');
     expect(sleep?.animateTalk).toBe(false);
@@ -229,10 +249,8 @@ describe('animation engine', () => {
     expect(haunt?.horrorReactive).toBe(true);
   });
 
-  it('includes dedicated Horror characters, CC0 Zombie sprites, and Horror backgrounds', () => {
-    expect(CHARACTER_CATALOG.some((c) => c.category === 'horror' && c.id === 'ghost')).toBe(true);
-    expect(CHARACTER_CATALOG.some((c) => c.category === 'horror' && c.id === 'zombie')).toBe(true);
-    expect(CC0_SPRITE_CATALOG.some((s) => s.category === 'horror')).toBe(true);
+  it('includes tall 1:6.5 Horror Chudail character and Horror backgrounds', () => {
+    expect(CHARACTER_CATALOG.some((c) => c.category === 'horror' && c.id === 'horror-chudail')).toBe(true);
     expect(BACKGROUND_CATALOG.some((b) => b.category === 'horror' && b.id === 'haunted-mansion')).toBe(true);
   });
 
@@ -384,34 +402,85 @@ describe('animation engine', () => {
     expect(Math.abs(synced.headDeg) + Math.abs(synced.leftArmDeg)).toBeGreaterThan(0);
   });
 
-  it('provides CineCode-AI 9-layer Gaon Story & 2D Horror templates plus Horror Camera Filters', () => {
-    expect(CINECODE_MODULAR_ASSET_BASE).toBe('/assets/cinecode_characters');
-    [
-      'gaon-villager',
-      'gaon-elder',
-      'gaon-kid',
-      'tantrik-baba',
-      'chudail-ghost',
-      'scared-villager',
-      'shadow-entity',
-    ].forEach((id) => {
+  it('provides ToonCraft Studio 1:6.5 3/4 Indian Character Library, 12-bone rig, and Horror Camera Filters', () => {
+    expect(TOONCRAFT_MODULAR_ASSET_BASE).toBe('/assets/tooncraft_studio/characters');
+    const requiredCoreIds = [
+      'sarpanch-elder',
+      'gaon-kisan',
+      'village-youth',
+      'gaon-mahila',
+      'masterji-teacher',
+      'shopkeeper-seth',
+      'horror-chudail',
+    ];
+    requiredCoreIds.forEach((id) => {
       expect(MODULAR_STORY_IDS.has(id)).toBe(true);
       const item = CHARACTER_CATALOG.find((c) => c.id === id);
       expect(item).toBeDefined();
       const layer = createCharacterLayer(item!);
       expect(layer.modularRig).toBe(true);
+      const bounds = getLayerLocalBounds(null, layer);
+      expect(bounds).toEqual({ width: 150, height: 390 });
     });
 
-    const presetIds = CHARACTER_ANIMATION_PRESETS.map((p) => p.id);
-    expect(presetIds).toEqual(expect.arrayContaining(['run', 'scared-shake']));
+    expect(TOONCRAFT_12_BONE_JOINTS).toEqual([
+      'Pelvis',
+      'LowerTorso',
+      'UpperTorso',
+      'Neck',
+      'Head',
+      'UpperArm',
+      'Forearm',
+      'Hand',
+      'Thigh',
+      'Calf',
+      'Foot',
+      'Root',
+    ]);
+    const tree12 = createToonCraft12BoneTree();
+    expect(tree12.some((b) => b.id === 'lowerTorso')).toBe(true);
+    expect(tree12.some((b) => b.id === 'upperTorso')).toBe(true);
 
-    const catalogPath = join(process.cwd(), 'public/assets/cinecode_characters/gaon_story_catalog.json');
+    const sarpanch = createCharacterLayer(
+      CHARACTER_CATALOG.find((c) => c.id === 'sarpanch-elder')!,
+    );
+    sarpanch.pose = 'walk';
+    const walkPose = solveToonCraft12BoneCharacterPose(
+      sarpanch,
+      0.22,
+      true,
+      null,
+      { ...NEUTRAL_MOCAP_POSE, hasActiveMotion: false },
+      'neutral',
+    );
+    expect(Math.abs(walkPose.leftThighDeg - walkPose.rightThighDeg)).toBeGreaterThan(5);
+    expect(walkPose.leftCalfDeg).toBeGreaterThanOrEqual(0);
+    expect(walkPose.rightCalfDeg).toBeGreaterThanOrEqual(0);
+
+    sarpanch.pose = 'talk';
+    const talkPose = solveToonCraft12BoneCharacterPose(
+      sarpanch,
+      0.5,
+      true,
+      { openness: 0.7, viseme: 'A' },
+      { ...NEUTRAL_MOCAP_POSE, hasActiveMotion: false },
+      'talking',
+    );
+    expect(talkPose.isTalkingGesture).toBe(true);
+    expect(talkPose.rightForearmDeg).toBeLessThan(-20);
+
+    const catalogPath = join(
+      process.cwd(),
+      'public/assets/tooncraft_studio/characters/characters_catalog.json',
+    );
     expect(existsSync(catalogPath)).toBe(true);
     const catalog = JSON.parse(readFileSync(catalogPath, 'utf-8'));
-    expect(catalog.brand).toBe('CineCode-AI');
-    expect(catalog.layersOrder).toHaveLength(9);
-    const mouthIds = catalog.parts.mouths.map((m: { id: string }) => m.id);
-    expect(mouthIds).toEqual(expect.arrayContaining(['A', 'E', 'I', 'O', 'U', 'Neutral', 'Scared', 'Angry']));
+    expect(catalog.brand).toBe('ToonCraft Studio');
+    expect(catalog.proportionRatio).toBe('1:6.5');
+    const mouthIds = catalog.mouths.map((m: { id: string }) => m.id);
+    expect(mouthIds).toEqual(
+      expect.arrayContaining(['A', 'E', 'I', 'O', 'U', 'Neutral', 'Scared', 'Angry', 'Sad']),
+    );
 
     const horrorScene = createEmptyScene(3);
     horrorScene.camera = {
@@ -452,30 +521,47 @@ describe('animation engine', () => {
     expect(check.apkUrl).toContain('ToonCraftStudio-v1.0.14.apk');
   });
 
-  it('includes high-detail Indian vector templates, Day/Haunted Night scenes, and Image Auto-Rig joints', () => {
-    ['gaon-constable', 'gaon-woman', 'village-dog'].forEach((id) => {
+  it('includes high-detail 1:6.5 3/4 Indian SVG templates, Day/Haunted Night scenes, and Image Auto-Rig joints', () => {
+    ['sarpanch-elder', 'gaon-kisan', 'village-youth', 'gaon-mahila', 'masterji-teacher', 'shopkeeper-seth', 'horror-chudail', 'gaon-constable', 'village-dog'].forEach((id) => {
       expect(MODULAR_STORY_IDS.has(id)).toBe(true);
       expect(CHARACTER_CATALOG.some((c) => c.id === id)).toBe(true);
     });
 
     [
-      'public/assets/cinecode_characters/templates/gaon_constable.svg',
-      'public/assets/cinecode_characters/templates/gaon_kisan.svg',
-      'public/assets/cinecode_characters/templates/gaon_woman_chudail.svg',
-      'public/assets/cinecode_characters/templates/tantrik_baba.svg',
-      'public/assets/cinecode_characters/templates/village_dog.svg',
-      'public/assets/cinecode_scenes/gaon_chabutra_day.svg',
-      'public/assets/cinecode_scenes/gaon_chabutra_night.svg',
-      'public/assets/cinecode_scenes/scenes_catalog.json',
+      'public/assets/tooncraft_studio/characters/humans/sarpanch_elder.svg',
+      'public/assets/tooncraft_studio/characters/humans/gaon_kisan.svg',
+      'public/assets/tooncraft_studio/characters/humans/village_youth.svg',
+      'public/assets/tooncraft_studio/characters/humans/gaon_mahila.svg',
+      'public/assets/tooncraft_studio/characters/humans/masterji_teacher.svg',
+      'public/assets/tooncraft_studio/characters/humans/shopkeeper_seth.svg',
+      'public/assets/tooncraft_studio/characters/creatures/horror_chudail.svg',
+      'public/assets/tooncraft_studio/characters/humans/gaon_constable.svg',
+      'public/assets/tooncraft_studio/characters/animals/village_dog.svg',
+      'public/assets/tooncraft_studio/scenes/gaon_chabutra_day.svg',
+      'public/assets/tooncraft_studio/scenes/gaon_chabutra_night.svg',
+      'public/assets/tooncraft_studio/scenes/scenes_catalog.json',
     ].forEach((rel) => {
       const full = join(process.cwd(), rel);
       expect(existsSync(full)).toBe(true);
       const raw = readFileSync(full, 'utf-8');
       expect(raw.length).toBeGreaterThan(200);
+      expect(raw.toLowerCase()).not.toContain('cinecode');
       expect(raw.toLowerCase()).not.toContain('ubik23');
       expect(raw.toLowerCase()).not.toContain('pablostanley');
       expect(raw.toLowerCase()).not.toContain('jellypod');
     });
+
+    // Verify modular bone groups exist inside 3/4 character SVGs
+    const sarpanchSvg = readFileSync(
+      join(process.cwd(), 'public/assets/tooncraft_studio/characters/humans/sarpanch_elder.svg'),
+      'utf-8',
+    );
+    expect(sarpanchSvg).toContain('data-proportion="1:6.5"');
+    ['pelvis', 'lower_torso', 'upper_torso', 'neck', 'head', 'left_upper_arm', 'right_forearm', 'left_thigh', 'right_calf'].forEach(
+      (boneGroup) => {
+        expect(sarpanchSvg).toContain(`id="${boneGroup}"`);
+      },
+    );
 
     expect(BACKGROUND_CATALOG.some((b) => b.id === 'gaon-chabutra-day')).toBe(true);
     expect(BACKGROUND_CATALOG.some((b) => b.id === 'gaon-chabutra-night')).toBe(true);
@@ -566,7 +652,7 @@ describe('animation engine', () => {
     expect(headSlot?.mouthSprites?.O).toBe('data:image/png;base64,DDD');
   });
 
-  it('builds CineCode-AI Studio folder architecture, sliced HD sheet sprites, and skeletal rig JSON', () => {
+  it('builds ToonCraft Studio folder architecture, 1:6.5 Indian characters, and 12-bone rig JSON', () => {
     expect(STUDIO_SUBFOLDERS.Characters).toEqual(['Humans', 'Animals', 'Birds', 'Creatures', 'Vehicles']);
     expect(STUDIO_SUBFOLDERS.Library).toEqual([
       'Backgrounds',
@@ -578,19 +664,22 @@ describe('animation engine', () => {
     ]);
     expect(STUDIO_SUBFOLDERS.Props).toEqual(['Hand Props']);
 
-    const studioCatalogPath = join(process.cwd(), 'public/assets/cinecode_studio/studio_catalog.json');
+    const studioCatalogPath = join(process.cwd(), 'public/assets/tooncraft_studio/studio_catalog.json');
     expect(existsSync(studioCatalogPath)).toBe(true);
     const catalog = JSON.parse(readFileSync(studioCatalogPath, 'utf-8'));
-    expect(catalog.brand).toBe('CineCode-AI');
-    expect(existsSync(join(process.cwd(), 'public/assets/cinecode_studio/Characters/gaon_cutout_rig.json'))).toBe(true);
-    expect(existsSync(join(process.cwd(), 'public/assets/cinecode_studio/Characters/_sheets/ref_characters_sheet.jpg'))).toBe(true);
-    expect(existsSync(join(process.cwd(), 'public/assets/cinecode_studio/Library/Backgrounds/village_banyan_chabutra.jpg'))).toBe(true);
+    expect(catalog.brand).toBe('ToonCraft Studio');
+    expect(catalog.root).toBe('/assets/tooncraft_studio');
+    expect(existsSync(join(process.cwd(), 'public/assets/tooncraft_studio/characters/tooncraft_12bone_rig.json'))).toBe(true);
+    expect(existsSync(join(process.cwd(), 'public/assets/tooncraft_studio/library/backgrounds/village_banyan_chabutra.jpg'))).toBe(true);
 
-    // Check key sliced sprites and hand props exist cleanly in studio catalog
-    expect(STUDIO_FOLDER_ITEMS.some((i) => i.id === 'sheet-constable-front' && i.sheetCrop?.keyCheckerboard)).toBe(true);
-    expect(STUDIO_FOLDER_ITEMS.some((i) => i.id === 'sheet-villager-front')).toBe(true);
-    expect(STUDIO_FOLDER_ITEMS.some((i) => i.id === 'sheet-dog-side')).toBe(true);
-    expect(STUDIO_FOLDER_ITEMS.some((i) => i.id === 'sheet-chudail-front')).toBe(true);
+    // Check key 3/4 Indian characters and hand props exist cleanly in studio catalog
+    expect(STUDIO_FOLDER_ITEMS.some((i) => i.id === 'tc-sarpanch-elder')).toBe(true);
+    expect(STUDIO_FOLDER_ITEMS.some((i) => i.id === 'tc-gaon-kisan')).toBe(true);
+    expect(STUDIO_FOLDER_ITEMS.some((i) => i.id === 'tc-village-youth')).toBe(true);
+    expect(STUDIO_FOLDER_ITEMS.some((i) => i.id === 'tc-gaon-mahila')).toBe(true);
+    expect(STUDIO_FOLDER_ITEMS.some((i) => i.id === 'tc-masterji-teacher')).toBe(true);
+    expect(STUDIO_FOLDER_ITEMS.some((i) => i.id === 'tc-shopkeeper-seth')).toBe(true);
+    expect(STUDIO_FOLDER_ITEMS.some((i) => i.id === 'tc-horror-chudail')).toBe(true);
 
     const clipIds = SKELETAL_ANIMATION_CLIPS.map((c) => c.id);
     expect(clipIds).toEqual([
@@ -608,13 +697,13 @@ describe('animation engine', () => {
 
     // Check Hugging Face Master Style Pipeline wrapping
     expect(HF_PIPELINE_MODELS.length).toBeGreaterThanOrEqual(3);
-    const hfPrompt = buildMasterHfPrompt('character', 'Gaon Constable');
-    expect(hfPrompt).toContain('Gaon Constable');
-    expect(hfPrompt).toContain('CineCode-AI');
-    expect(hfPrompt).toContain('dark ink outlines');
+    const hfPrompt = buildMasterHfPrompt('character', 'Sarpanch Elder');
+    expect(hfPrompt).toContain('Sarpanch Elder');
+    expect(hfPrompt).toContain('ToonCraft Studio');
+    expect(hfPrompt).toContain('1:6.5');
   });
 
-  it('wraps every user prompt with CineCode-AI Master Style in Hugging Face pipeline and avoids SVG doodles on error', async () => {
+  it('wraps every user prompt with ToonCraft Studio Master Style in Hugging Face pipeline and avoids SVG doodles on error', async () => {
     const origFetch = globalThis.fetch;
     let capturedUrl = '';
     let capturedBody = '';
@@ -632,7 +721,7 @@ describe('animation engine', () => {
       });
       expect(capturedUrl).toContain('router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell');
       expect(capturedBody).toContain('Sacred Kalash Pot');
-      expect(capturedBody).toContain('CineCode-AI Gaon Story');
+      expect(capturedBody).toContain('ToonCraft Studio');
       expect(result.ok).toBe(false);
       expect(result.source).toBe('error');
       expect(result.src).toBeUndefined();
@@ -640,6 +729,73 @@ describe('animation engine', () => {
     } finally {
       globalThis.fetch = origFetch;
     }
+  });
+
+  it('renders tall 3/4 Indian characters face-to-face on village road across expressions and poses', () => {
+    const noop = () => {};
+    const grad = { addColorStop: noop };
+    const calls: string[] = [];
+    const mockCtx = {
+      clearRect: noop,
+      save: noop,
+      restore: noop,
+      translate: noop,
+      rotate: noop,
+      scale: (sx: number) => {
+        if (sx < 0) calls.push('flipX');
+      },
+      beginPath: noop,
+      closePath: noop,
+      moveTo: noop,
+      lineTo: noop,
+      quadraticCurveTo: noop,
+      arc: noop,
+      arcTo: noop,
+      ellipse: noop,
+      rect: noop,
+      fillRect: noop,
+      strokeRect: noop,
+      fill: noop,
+      stroke: noop,
+      clip: noop,
+      setLineDash: noop,
+      fillText: noop,
+      strokeText: noop,
+      measureText: () => ({ width: 80 }),
+      createLinearGradient: () => grad,
+      createRadialGradient: () => grad,
+      globalAlpha: 1,
+      fillStyle: '#000',
+      strokeStyle: '#000',
+      lineWidth: 1,
+      lineCap: 'round',
+      lineJoin: 'round',
+      font: '12px sans-serif',
+      textAlign: 'center',
+      textBaseline: 'middle',
+      shadowColor: 'transparent',
+      shadowBlur: 0,
+    } as unknown as CanvasRenderingContext2D;
+
+    const starter = createStarterProject();
+    expect(starter.scenes[0].layers.some((l) => l.kind === 'character' && l.flipX)).toBe(true);
+    expect(starter.scenes[0].layers.some((l) => l.kind === 'character' && !l.flipX)).toBe(true);
+
+    // Render across expressions (neutral, talking, scared, angry, sad) & poses (idle, walk, run, talk)
+    const scene = starter.scenes[0];
+    const chars = scene.layers.filter((l) => l.kind === 'character');
+    for (const expr of ['neutral', 'talking', 'scared', 'angry', 'sad'] as const) {
+      for (const pose of ['idle', 'walk', 'run', 'talk'] as const) {
+        chars.forEach((c) => {
+          if (c.kind === 'character') {
+            c.expression = expr;
+            c.pose = pose;
+          }
+        });
+        renderSceneToCanvas(mockCtx, scene, 1280, 720, { time: 0.75, isPlaying: true });
+      }
+    }
+    expect(calls).toContain('flipX');
   });
 
   it('supports Pro Studio Multi-Angle keyframes, Actor Customizer, Masking, 2.5D Parallax, and Proxy/1080p Export', () => {

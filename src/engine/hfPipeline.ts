@@ -11,7 +11,7 @@ export const HF_PIPELINE_MODELS: HfPipelineModelOption[] = [
   { id: 'ByteDance/SDXL-Lightning', label: 'SDXL Lightning' },
 ];
 
-const HF_TOKEN_STORAGE_KEY = 'cinecode_hf_token_v1';
+const HF_TOKEN_STORAGE_KEY = 'tooncraft_hf_token_v1';
 
 export function getStoredHfToken(): string {
   if (typeof localStorage === 'undefined') return '';
@@ -29,30 +29,30 @@ export function saveStoredHfToken(token: string): void {
 }
 
 /**
- * Wraps every user prompt with the CineCode-AI (Gaon Story) high-detail 2D Indian
- * Cartoon Vector Art master style, crisp dark ink outlines, cel shading, and keyable backdrop.
+ * Wraps every user prompt with the ToonCraft Studio high-detail 2D Indian
+ * Cartoon Vector Art master style (1:6.5 realistic proportions, 3/4 view, crisp outlines).
  */
 export function buildMasterHfPrompt(kind: CustomAssetKind, userPrompt: string): string {
   const clean = userPrompt.trim() || 'Indian village character';
   if (kind === 'character') {
     return (
       `High-detail 2D Indian cartoon vector puppet character of ${clean}, ` +
-      `clean bold dark ink outlines, smooth cel skin shading, realistic clothing folds, ` +
-      `full body standing front orthographic view, isolated on solid uniform plain neutral gray background #9ca3af, ` +
-      `zero text, zero watermarks, CineCode-AI Gaon Story animation asset`
+      `realistic 1:6.5 human proportions, 3/4 view stance, clean dark ink outlines, smooth cel shading, realistic clothing folds, ` +
+      `full body standing, isolated on solid uniform plain neutral gray background #9ca3af, ` +
+      `zero text, zero watermarks, ToonCraft Studio Indian animation asset`
     );
   }
   if (kind === 'prop') {
     return (
       `High-detail 2D Indian cartoon vector animation prop: ${clean}, ` +
       `bold dark ink outlines, smooth cel shading, isolated centered object on solid plain neutral gray background #9ca3af, ` +
-      `zero text, zero watermarks, CineCode-AI Gaon Story prop`
+      `zero text, zero watermarks, ToonCraft Studio prop`
     );
   }
   return (
     `High-detail 2D Indian cartoon vector animated village background of ${clean}, ` +
     `terracotta tiled mud huts, warm atmospheric cel shading, crisp ink linework, ` +
-    `wide 16:9 storytelling scene composition, zero characters, zero text, zero watermarks, CineCode-AI Gaon Story`
+    `wide 16:9 storytelling scene composition, zero characters, zero text, zero watermarks, ToonCraft Studio`
   );
 }
 
@@ -146,7 +146,7 @@ export interface HfPipelineResult {
 }
 
 /**
- * Executes the Hugging Face Inference Pipeline with the CineCode-AI Master Style prompt.
+ * Executes the Hugging Face Inference Pipeline with the ToonCraft Studio Master Style prompt.
  * Automatically keys character/prop backdrops into transparent HD PNGs without geometric SVG fallback.
  */
 export async function runHuggingFacePipeline(options: {

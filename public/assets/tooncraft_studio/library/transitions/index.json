@@ -1,0 +1,9 @@
+{
+  "brand": "ToonCraft Studio",
+  "folder": "library/transitions",
+  "files": [
+    "fade_transition.svg",
+    "wipe_transition.svg",
+    "zoom_blur.svg"
+  ]
+}

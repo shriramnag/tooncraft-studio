@@ -17,15 +17,18 @@ export interface Keyframe extends LayerTransform {
 }
 
 export type CharacterExpression =
+  | 'neutral'
   | 'happy'
   | 'talking'
   | 'surprised'
   | 'cool'
   | 'spooky'
   | 'scared'
-  | 'angry';
+  | 'angry'
+  | 'sad';
 export type CharacterPose =
   | 'idle'
+  | 'talk'
   | 'wave'
   | 'walk'
   | 'run'
@@ -68,13 +71,16 @@ export type CharacterHeadwear =
 export type CharacterOutfit =
   | 'default'
   | 'kurta-dhoti'
+  | 'sadri-kurta'
+  | 'nehru-kurta'
+  | 'banyan-lungi'
   | 'constable-khaki'
   | 'chudail-horror'
   | 'kurta-pajama'
   | 'shirt-pant'
   | 'saree'
   | 'salwar-suit';
-export type ActorEyeStyle = 'normal' | 'wide-scared' | 'angry-brows' | 'glowing-ghost';
+export type ActorEyeStyle = 'normal' | 'wide-scared' | 'angry-brows' | 'sad-droop' | 'glowing-ghost';
 export type ActorFacialHair = 'none' | 'handlebar' | 'villager-stubble' | 'elder-beard';
 
 export interface AngleKeyframe {
@@ -130,20 +136,21 @@ export type CharacterCategory =
   | 'story';
 
 export type CharacterPresetId =
-  | 'robo'
-  | 'hero'
-  | 'cat'
-  | 'sage'
-  | 'kisan'
-  | 'youth'
-  | 'meera'
-  | 'sita'
-  | 'dadi'
-  | 'dog'
-  | 'ghost'
-  | 'zombie'
-  | 'witch'
-  | 'skeleton'
+  | 'sarpanch-elder'
+  | 'gaon-kisan'
+  | 'village-youth'
+  | 'gaon-mahila'
+  | 'gaon-bahu'
+  | 'masterji-teacher'
+  | 'shopkeeper-seth'
+  | 'gaon-villager'
+  | 'gaon-laborer'
+  | 'gaon-constable'
+  | 'gaon-elder'
+  | 'tantrik-baba'
+  | 'horror-chudail'
+  | 'village-dog'
+  | 'village-cat'
   | 'brahma'
   | 'vishnu'
   | 'shiva'
@@ -154,17 +161,7 @@ export type CharacterPresetId =
   | 'durga'
   | 'lakshmi'
   | 'zeus'
-  | 'anubis'
-  | 'gaon-villager'
-  | 'gaon-elder'
-  | 'gaon-kid'
-  | 'tantrik-baba'
-  | 'chudail-ghost'
-  | 'scared-villager'
-  | 'shadow-entity'
-  | 'gaon-constable'
-  | 'gaon-woman'
-  | 'village-dog';
+  | 'anubis';
 export type PropPresetId =
   | 'tree'
   | 'palm-tree'
@@ -251,6 +248,7 @@ export interface CharacterLayer extends BaseLayer {
   skinColor?: string;
   eyeStyle?: ActorEyeStyle;
   facialHair?: ActorFacialHair;
+  glasses?: boolean;
   expression: CharacterExpression;
   emotionKeyframes?: EmotionKeyframe[];
   pose: CharacterPose;
@@ -266,6 +264,7 @@ export interface CharacterLayer extends BaseLayer {
   horrorReactive?: boolean;
   linkedAudioClipId?: string | null;
   rigOffsets?: CharacterRigOffsets;
+  boneOverrides?: Partial<Record<SkeletalBoneId, number>>;
   handProps?: HandPropAttachment;
   skeletalClipId?: SkeletalClipId;
 }
@@ -316,6 +315,8 @@ export interface PuppetJointPoint {
 export type SkeletalBoneId =
   | 'root'
   | 'pelvis'
+  | 'lowerTorso'
+  | 'upperTorso'
   | 'torso'
   | 'neck'
   | 'head'

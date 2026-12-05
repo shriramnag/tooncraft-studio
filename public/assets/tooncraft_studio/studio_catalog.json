@@ -1,0 +1,85 @@
+{
+  "brand": "ToonCraft Studio",
+  "collection": "ToonCraft Studio Asset Library",
+  "version": "3.0.0",
+  "root": "/assets/tooncraft_studio",
+  "folders": {
+    "characters": {
+      "humans": [
+        "sarpanch_elder.svg",
+        "gaon_kisan.svg",
+        "village_youth.svg",
+        "gaon_mahila.svg",
+        "gaon_bahu.svg",
+        "masterji_teacher.svg",
+        "shopkeeper_seth.svg",
+        "gaon_villager.svg",
+        "gaon_laborer.svg",
+        "gaon_constable.svg",
+        "gaon_elder.svg",
+        "tantrik_baba.svg"
+      ],
+      "creatures": [
+        "horror_chudail.svg"
+      ],
+      "animals": [
+        "village_dog.svg",
+        "village_cat.svg",
+        "cow_goat.svg"
+      ],
+      "birds": [
+        "crow.svg",
+        "owl.svg",
+        "parrot.svg",
+        "pigeon.svg"
+      ],
+      "vehicles": [
+        "bicycle.svg",
+        "car.svg",
+        "scooter.svg"
+      ]
+    },
+    "library": {
+      "backgrounds": [
+        "village_banyan_chabutra.jpg",
+        "mud_houses.svg",
+        "haunted_forest.svg",
+        "night_haveli.svg"
+      ],
+      "objects": [
+        "wooden_bench.svg",
+        "village_well.svg",
+        "banyan_tree.svg",
+        "bus_stop.svg"
+      ],
+      "loopers": [
+        "swaying_trees.svg",
+        "spinning_fan.svg",
+        "flying_birds_loop.svg"
+      ],
+      "vfx": [
+        "fire_flame.svg",
+        "magic_glow.svg",
+        "smoke_puff.svg"
+      ],
+      "overlays": [
+        "horror_fog.svg",
+        "rain_streaks.svg",
+        "lightning_flash.svg",
+        "dark_vignette.svg"
+      ],
+      "transitions": [
+        "fade_transition.svg",
+        "wipe_transition.svg",
+        "zoom_blur.svg"
+      ]
+    },
+    "props": [
+      "mashal.svg",
+      "clay_matka.svg",
+      "green_mug.svg",
+      "axe_pickaxe.svg",
+      "lantern.svg"
+    ]
+  }
+}

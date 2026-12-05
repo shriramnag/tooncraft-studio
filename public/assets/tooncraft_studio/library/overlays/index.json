@@ -1,0 +1,10 @@
+{
+  "brand": "ToonCraft Studio",
+  "folder": "library/overlays",
+  "files": [
+    "dark_vignette.svg",
+    "horror_fog.svg",
+    "lightning_flash.svg",
+    "rain_streaks.svg"
+  ]
+}

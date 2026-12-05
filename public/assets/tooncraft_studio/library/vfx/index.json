@@ -1,0 +1,9 @@
+{
+  "brand": "ToonCraft Studio",
+  "folder": "library/vfx",
+  "files": [
+    "fire_flame.svg",
+    "magic_glow.svg",
+    "smoke_puff.svg"
+  ]
+}

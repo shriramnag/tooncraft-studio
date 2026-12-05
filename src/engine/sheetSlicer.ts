@@ -113,7 +113,7 @@ export interface CustomGeneratedAsset {
   slots?: SkeletalSlotTexture[];
 }
 
-const CUSTOM_ASSETS_STORAGE_KEY = 'cinecode_studio_custom_assets_v1';
+const CUSTOM_ASSETS_STORAGE_KEY = 'tooncraft_studio_custom_assets_v1';
 
 export function loadCustomStudioAssets(): CustomGeneratedAsset[] {
   if (typeof localStorage === 'undefined') return [];

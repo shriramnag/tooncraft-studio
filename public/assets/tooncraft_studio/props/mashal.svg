@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" data-brand="ToonCraft Studio" data-collection="ToonCraft Village">
+
+  <rect x="112" y="96" width="16" height="114" rx="5" fill="#78350f" stroke="#18181b" stroke-width="4"/>
+  <path d="M104 96 L136 96 L130 112 L110 112 Z" fill="#475569" stroke="#18181b" stroke-width="3"/>
+  <path d="M120 26 Q152 68 136 96 L104 96 Q88 68 120 26 Z" fill="#f97316" stroke="#18181b" stroke-width="4"/>
+  <path d="M120 50 Q136 74 128 96 L112 96 Q104 74 120 50 Z" fill="#facc15"/>
+
+</svg>

@@ -1,0 +1,10 @@
+{
+  "brand": "ToonCraft Studio",
+  "folder": "library/objects",
+  "files": [
+    "banyan_tree.svg",
+    "bus_stop.svg",
+    "village_well.svg",
+    "wooden_bench.svg"
+  ]
+}

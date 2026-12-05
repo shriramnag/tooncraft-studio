@@ -1,9 +1,0 @@
-{
-  "brand": "CineCode-AI",
-  "folder": "Library/Transitions",
-  "files": [
-    "fade_transition.svg",
-    "wipe_transition.svg",
-    "zoom_blur.svg"
-  ]
-}
