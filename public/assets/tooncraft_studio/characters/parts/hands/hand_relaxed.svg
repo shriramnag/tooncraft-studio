@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 -12 48 56" data-brand="ToonCraft Studio" data-hand-pose="relaxed">
+  <title>Relaxed Hand — ToonCraft Studio</title>
+  <path d="M-7,0 L6,0 Q11,10 9,23 Q5,32 1,32 Q-4,31 -7,21 L-10,13 Q-11,7 -7,0 Z"
+        fill="#cf8d63" stroke="#241d18" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M-2,17 L-1,30 M2,16 L3,30" fill="none" stroke="#a3653f" stroke-width="1.2" opacity="0.55"/>
+</svg>

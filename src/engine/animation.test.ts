@@ -26,6 +26,11 @@ import {
 } from './mocap';
 import { evaluateReleaseUpdate, parseReleaseVersionCode } from './updater';
 import {
+  buildAudioWaveformBars,
+  HAND_GESTURE_OPTIONS,
+  resolveMouthPartKey,
+} from './characterAssembler';
+import {
   BACKGROUND_CATALOG,
   CAMERA_MOTION_OPTIONS,
   CC0_SPRITE_CATALOG,
@@ -40,6 +45,7 @@ import {
   getPoseForProp,
   MODULAR_STORY_IDS,
   PROP_CATALOG,
+  SCENE_LIGHTING_OPTIONS,
   SFX_CATALOG,
   toggleDayNightBackgroundPreset,
   TOONCRAFT_MODULAR_ASSET_BASE,
@@ -47,12 +53,14 @@ import {
 import { buildMasterHfPrompt, HF_PIPELINE_MODELS, runHuggingFacePipeline } from './hfPipeline';
 import { getLayerLocalBounds, hitTestScene, renderSceneToCanvas } from './renderer';
 import {
+  computeToonCraftCharacterJoints,
   createDefaultHumanoidBoneTree,
   createToonCraft12BoneTree,
   cubicBezierEase,
   parseExternalCutOutPack,
   solveSkeletalPose,
   solveToonCraft12BoneCharacterPose,
+  solveTwoBoneIK,
   TOONCRAFT_12_BONE_JOINTS,
 } from './skeletalRig';
 import { NEUTRAL_MOCAP_POSE } from './mocap';
@@ -64,16 +72,21 @@ import {
 } from './studioAssets';
 import {
   applyLayerMaskClip,
+  BODY_BUILD_OPTIONS,
   CHARACTER_ANGLE_OPTIONS,
   computeParallaxOffset,
   EYE_STYLE_OPTIONS,
+  EYEBROW_RIG_OPTIONS,
   FACIAL_HAIR_OPTIONS,
   getAngleVisualParams,
   getExportDimensions1080p,
   getProxyScaleForMode,
+  HEAD_NOD_OPTIONS,
+  HEAD_TURN_OPTIONS,
   MASK_SHAPE_OPTIONS,
   resolveAngleAtTime,
   resolveEmotionAtTime,
+  resolveHeadTurnAtTime,
   SKIN_TONE_SWATCHES,
 } from './studioPro';
 import { parseProjectJson } from './storage';
@@ -871,5 +884,402 @@ describe('animation engine', () => {
       logicalHeight: 720,
       renderScale: 1.5,
     });
+  });
+
+  it('supports HD cut-out sprite parts, 5 hand gestures, cyan bone gizmo, 2-bone IK foot-lock, waveform & auto-dialog focus', () => {
+    // Part 1: Modular parts manifest, 5 hand poses, and mouth sprites under tooncraft_studio
+    [
+      'public/assets/tooncraft_studio/characters/parts/parts_manifest.json',
+      'public/assets/tooncraft_studio/characters/parts/mouths/mouth_Smile.svg',
+      'public/assets/tooncraft_studio/characters/parts/hands/hand_explaining.svg',
+      'public/assets/tooncraft_studio/characters/parts/hands/hand_pointing.svg',
+      'public/assets/tooncraft_studio/characters/parts/hands/hand_namaste.svg',
+      'public/assets/tooncraft_studio/characters/parts/hands/hand_holding_prop.svg',
+      'public/assets/tooncraft_studio/characters/parts/hands/hand_relaxed.svg',
+      'public/assets/tooncraft_studio/characters/parts/hands/index.json',
+    ].forEach((rel) => {
+      const full = join(process.cwd(), rel);
+      expect(existsSync(full)).toBe(true);
+      const raw = readFileSync(full, 'utf-8');
+      expect(raw.toLowerCase()).not.toContain('cinecode');
+    });
+
+    expect(HAND_GESTURE_OPTIONS.map((g) => g.id)).toEqual([
+      'auto',
+      'explaining',
+      'pointing',
+      'namaste',
+      'holding-prop',
+      'relaxed',
+    ]);
+    expect(resolveMouthPartKey('happy', null)).toBe('smile');
+    expect(resolveMouthPartKey('talking', 'O')).toBe('O');
+    expect(SCENE_LIGHTING_OPTIONS.map((l) => l.id)).toEqual([
+      'warm-day',
+      'golden-sunset',
+      'haunted-night',
+    ]);
+    expect(CAMERA_MOTION_OPTIONS.some((m) => m.id === 'auto-dialog-focus')).toBe(true);
+
+    // 2-Bone Analytical IK keeps feet planted cleanly when pelvis lowers / bends
+    const crouchIK = solveTwoBoneIK(0, 50, 0, 180, 78, 78, 1);
+    expect(crouchIK.endY).toBeCloseTo(180, 1);
+    expect(crouchIK.lowerDeg).toBeGreaterThan(20);
+
+    const starter = createStarterProject();
+    const scene = starter.scenes[0];
+    const sarpanch = scene.layers.find(
+      (l) => l.kind === 'character' && l.presetId === 'sarpanch-elder',
+    );
+    const villager = scene.layers.find(
+      (l) => l.kind === 'character' && l.presetId === 'gaon-villager',
+    );
+    expect(sarpanch?.kind).toBe('character');
+    expect(villager?.kind).toBe('character');
+
+    if (sarpanch && sarpanch.kind === 'character') {
+      sarpanch.rigOffsets = { headAngle: 0, leftArmAngle: 0, rightArmAngle: 0, pelvisY: 26 };
+      const joints = computeToonCraftCharacterJoints(
+        sarpanch,
+        0.5,
+        false,
+        null,
+        { ...NEUTRAL_MOCAP_POSE, hasActiveMotion: false },
+        'neutral',
+      );
+      expect(joints.pose.ikFootLocked).toBe(true);
+      const lAnkle = joints.handles.find((h) => h.key === 'leftAnkle')!;
+      const rAnkle = joints.handles.find((h) => h.key === 'rightAnkle')!;
+      expect(lAnkle.y).toBeCloseTo(180, 0);
+      expect(rAnkle.y).toBeCloseTo(180, 0);
+
+      // Interactive Cyan Bone Hit-Testing on CharacterLayer (Pelvis + Wrist)
+      const tr = sarpanch.baseTransform;
+      const pelvisHit = hitTestScene(null, scene, tr.x + joints.handles[0].x * tr.scale, tr.y + joints.handles[0].y * tr.scale, 0, sarpanch.id, 1280, 720);
+      expect(pelvisHit.type).toBe('pelvis-ik');
+
+      const rWrist = joints.handles.find((h) => h.key === 'rightWrist')!;
+      const wristHit = hitTestScene(null, scene, tr.x + rWrist.x * tr.scale, tr.y + rWrist.y * tr.scale, 0, sarpanch.id, 1280, 720);
+      expect(wristHit.type).toBe('bone-rotate');
+      if (wristHit.type === 'bone-rotate') {
+        expect(wristHit.boneId).toBe('rightForearm');
+      }
+    }
+
+    // Audio Waveform Bars + Auto Dialog Focus Speaker Tracking
+    if (sarpanch && villager && sarpanch.kind === 'character' && villager.kind === 'character') {
+      sarpanch.linkedAudioClipId = 'clip-sarpanch';
+      villager.linkedAudioClipId = 'clip-villager';
+      const clips = [
+        {
+          id: 'clip-sarpanch',
+          name: 'Sarpanch Line',
+          sourceKind: 'recording' as const,
+          sceneId: scene.id,
+          startTime: 0,
+          duration: 2,
+          volume: 1,
+          muted: false,
+          mouthEnvelope: new Array(60).fill(0.8),
+        },
+        {
+          id: 'clip-villager',
+          name: 'Villager Line',
+          sourceKind: 'recording' as const,
+          sceneId: scene.id,
+          startTime: 2.2,
+          duration: 2,
+          volume: 1,
+          muted: false,
+          mouthEnvelope: new Array(60).fill(0.85),
+        },
+      ];
+      const bars = buildAudioWaveformBars(clips, scene.id, scene.duration, 0, 24);
+      expect(bars).toHaveLength(24);
+      expect(Math.max(...bars)).toBeGreaterThan(0.5);
+
+      scene.camera = { zoom: 1, panX: 0, panY: 0, motion: 'auto-dialog-focus' };
+      const camLeft = computeDynamicCameraTransform(scene, 0.8, true, clips, 0, 1280, 720);
+      const camRight = computeDynamicCameraTransform(scene, 3.0, true, clips, 0, 1280, 720);
+      expect(camLeft.zoom).toBeGreaterThan(1.1);
+      expect(camLeft.panX).toBeLessThan(0);
+      expect(camRight.panX).toBeGreaterThan(0);
+
+      // Render across lighting presets (warm-day, golden-sunset, haunted-night), hand poses, gaze & 3.5s blink window
+      const noop = () => {};
+      const grad = { addColorStop: noop };
+      const mockCtx = {
+        clearRect: noop,
+        save: noop,
+        restore: noop,
+        translate: noop,
+        rotate: noop,
+        scale: noop,
+        beginPath: noop,
+        closePath: noop,
+        moveTo: noop,
+        lineTo: noop,
+        quadraticCurveTo: noop,
+        arc: noop,
+        arcTo: noop,
+        ellipse: noop,
+        rect: noop,
+        fillRect: noop,
+        strokeRect: noop,
+        fill: noop,
+        stroke: noop,
+        clip: noop,
+        setLineDash: noop,
+        fillText: noop,
+        strokeText: noop,
+        measureText: () => ({ width: 80 }),
+        createLinearGradient: () => grad,
+        createRadialGradient: () => grad,
+        drawImage: noop,
+        globalAlpha: 1,
+        fillStyle: '#000',
+        strokeStyle: '#000',
+        lineWidth: 1,
+        lineCap: 'round',
+        lineJoin: 'round',
+        font: '12px sans-serif',
+        textAlign: 'center',
+        textBaseline: 'middle',
+        shadowColor: 'transparent',
+        shadowBlur: 0,
+      } as unknown as CanvasRenderingContext2D;
+
+      sarpanch.handProps = { right: 'mashal' };
+      for (const lighting of ['warm-day', 'golden-sunset', 'haunted-night'] as const) {
+        scene.lighting = lighting;
+        for (const handPose of ['explaining', 'pointing', 'namaste', 'holding-prop', 'relaxed'] as const) {
+          sarpanch.handPose = handPose;
+          villager.eyeGaze = handPose === 'pointing' ? 'left' : 'right';
+          renderSceneToCanvas(mockCtx, scene, 1280, 720, {
+            time: 3.4, // inside natural 3.5s blink window
+            isPlaying: true,
+            selectedLayerId: sarpanch.id,
+            showSelection: true,
+            audioClips: clips,
+            proxyScale: 0.55,
+          });
+        }
+      }
+    }
+  });
+});
+
+describe('ToonCraft Studio lifelike character actor upgrade', () => {
+  const IDLE_MOCAP = { ...NEUTRAL_MOCAP_POSE, hasActiveMotion: false };
+  const makeChar = (presetId: string, x = 640, y = 420) => {
+    const item = CHARACTER_CATALOG.find((c) => c.id === presetId) ?? CHARACTER_CATALOG[0];
+    return createCharacterLayer(item, x, y);
+  };
+
+  const createMockCtx = () => {
+    const noop = () => {};
+    return {
+      save: noop,
+      restore: noop,
+      beginPath: noop,
+      closePath: noop,
+      moveTo: noop,
+      lineTo: noop,
+      bezierCurveTo: noop,
+      quadraticCurveTo: noop,
+      arc: noop,
+      arcTo: noop,
+      ellipse: noop,
+      rect: noop,
+      clip: noop,
+      fill: noop,
+      stroke: noop,
+      fillRect: noop,
+      strokeRect: noop,
+      clearRect: noop,
+      translate: noop,
+      scale: noop,
+      rotate: noop,
+      setTransform: noop,
+      setLineDash: noop,
+      fillText: noop,
+      strokeText: noop,
+      measureText: () => ({ width: 40 }),
+      drawImage: noop,
+      createLinearGradient: () => ({ addColorStop: noop }),
+      createRadialGradient: () => ({ addColorStop: noop }),
+      globalAlpha: 1,
+      globalCompositeOperation: 'source-over',
+      fillStyle: '#000',
+      strokeStyle: '#000',
+      lineWidth: 1,
+      lineCap: 'round',
+      lineJoin: 'round',
+      font: '12px sans-serif',
+      textAlign: 'center',
+      textBaseline: 'middle',
+      shadowColor: 'transparent',
+      shadowBlur: 0,
+    } as unknown as CanvasRenderingContext2D;
+  };
+
+  it('interpolates 2.5D head turn keyframes smoothly and resolves Yes/No nods', () => {
+    const sarpanch = makeChar('sarpanch-elder', 640, 420);
+    sarpanch.headTurn = 'left';
+    sarpanch.headNodMode = 'yes';
+    sarpanch.headTurnKeyframes = [
+      { id: 'ht1', time: 0, turn: 'left', nod: 'yes' },
+      { id: 'ht2', time: 2, turn: 'right', nod: 'none' },
+    ];
+
+    const start = resolveHeadTurnAtTime(sarpanch, 0, true);
+    const quarter = resolveHeadTurnAtTime(sarpanch, 0.5, true);
+    const mid = resolveHeadTurnAtTime(sarpanch, 1, true);
+    const end = resolveHeadTurnAtTime(sarpanch, 2, false);
+
+    expect(HEAD_TURN_OPTIONS.map((o) => o.id)).toEqual(['left', 'center', 'right']);
+    expect(HEAD_NOD_OPTIONS.map((o) => o.id)).toEqual(['none', 'yes', 'no']);
+    expect(start.yaw).toBe(-1);
+    expect(mid.yaw).toBeCloseTo(0, 4);
+    expect(end.yaw).toBe(1);
+    expect(Math.abs(quarter.pitch)).toBeGreaterThan(0.05);
+
+    sarpanch.headNodMode = 'no';
+    sarpanch.headTurnKeyframes = undefined;
+    sarpanch.headTurn = 'center';
+    const noShakeA = resolveHeadTurnAtTime(sarpanch, 0.14, true);
+    const noShakeB = resolveHeadTurnAtTime(sarpanch, 0.42, true);
+    expect(noShakeA.yaw).not.toBeCloseTo(noShakeB.yaw, 2);
+  });
+
+  it('keeps idle background characters breathing and shifting weight continuously', () => {
+    const villager = makeChar('gaon-kisan', 720, 420);
+    villager.pose = 'idle';
+    const poseA = solveToonCraft12BoneCharacterPose(villager, 0.65, true, null, IDLE_MOCAP, 'neutral');
+    const poseB = solveToonCraft12BoneCharacterPose(villager, 1.95, true, null, IDLE_MOCAP, 'neutral');
+
+    expect(poseA.breathScaleY).not.toBeCloseTo(poseB.breathScaleY, 3);
+    expect(poseA.pelvisSwayX).not.toBeCloseTo(poseB.pelvisSwayX, 2);
+    expect(poseA.pelvisBobY).not.toBeCloseTo(poseB.pelvisBobY, 2);
+  });
+
+  it('solves smart 1-click IK action poses and matches AnimationPanel presets', () => {
+    const actor = makeChar('sarpanch-elder', 600, 420);
+    const smartPoses = ['sit', 'bending', 'namaste', 'scared-cower'] as const;
+
+    for (const p of smartPoses) {
+      actor.pose = p;
+      const solved = solveToonCraft12BoneCharacterPose(actor, 0.5, true, null, IDLE_MOCAP, 'neutral');
+      if (p !== 'sit') {
+        expect(solved.ikFootLocked).toBe(true);
+      }
+      expect(Number.isFinite(solved.leftThighDeg)).toBe(true);
+      expect(Number.isFinite(solved.leftCalfDeg)).toBe(true);
+      expect(Number.isFinite(solved.rightUpperArmDeg)).toBe(true);
+      expect(CHARACTER_ANIMATION_PRESETS.some((preset) => preset.pose === p)).toBe(true);
+    }
+
+    actor.pose = 'bending';
+    const bendPose = solveToonCraft12BoneCharacterPose(actor, 0.4, false, null, IDLE_MOCAP, 'neutral');
+    actor.pose = 'sit';
+    const sitPose = solveToonCraft12BoneCharacterPose(actor, 0.4, false, null, IDLE_MOCAP, 'neutral');
+    expect(Math.abs(bendPose.upperTorsoDeg)).toBeGreaterThan(8);
+    expect(sitPose.pelvisBobY).toBeGreaterThan(bendPose.pelvisBobY);
+    expect(sitPose.leftCalfDeg).toBeGreaterThan(40);
+  });
+
+  it('scales dialogue hand/head gesture energy from audio openness intensity', () => {
+    const speaker = makeChar('gaon-mahila', 600, 420);
+    speaker.pose = 'talk';
+    speaker.animateTalk = true;
+
+    const samples = [0.2, 0.4, 0.6, 0.8, 1.0, 1.2];
+    const peakArm = (openness: number, expr: 'neutral' | 'angry') =>
+      Math.max(
+        ...samples.map((t) => {
+          const p = solveToonCraft12BoneCharacterPose(
+            speaker,
+            t,
+            true,
+            { viseme: openness > 0.5 ? 'A' : 'E', openness },
+            IDLE_MOCAP,
+            expr,
+          );
+          return Math.abs(p.rightUpperArmDeg) + Math.abs(p.leftUpperArmDeg);
+        }),
+      );
+    const peakHead = (openness: number, expr: 'neutral' | 'angry') =>
+      Math.max(
+        ...samples.map((t) =>
+          Math.abs(
+            solveToonCraft12BoneCharacterPose(
+              speaker,
+              t,
+              true,
+              { viseme: openness > 0.5 ? 'A' : 'E', openness },
+              IDLE_MOCAP,
+              expr,
+            ).headDeg,
+          ),
+        ),
+      );
+
+    expect(peakArm(0.9, 'angry')).toBeGreaterThan(peakArm(0.14, 'neutral') * 1.35);
+    expect(peakHead(0.9, 'angry')).toBeGreaterThan(peakHead(0.14, 'neutral'));
+  });
+
+  it('renders body builds, elderly traits, eyebrow rigs, facial FX, and aligns child bone hit-testing', () => {
+    expect(BODY_BUILD_OPTIONS.map((b) => b.id)).toEqual(['slim', 'average', 'heavy', 'child']);
+    expect(EYEBROW_RIG_OPTIONS.map((e) => e.id)).toContain('angry-tilt');
+    expect(EYEBROW_RIG_OPTIONS.map((e) => e.id)).toContain('scared-raise');
+
+    const scene = createEmptyScene(1);
+    scene.camera = { panX: 0, panY: 0, zoom: 1, motion: 'static' };
+    const actor = makeChar('sarpanch-elder', 640, 440);
+    scene.layers.push(actor);
+    const mockCtx = createMockCtx();
+
+    // Verify child build scales cyan bone gizmo handles identically to canvas character drawing
+    actor.bodyBuild = 'child';
+    actor.showRigGizmo = true;
+    const childRig = computeToonCraftCharacterJoints(
+      actor,
+      0,
+      false,
+      null,
+      IDLE_MOCAP,
+      'neutral',
+    );
+    const headHandle = childRig.handles.find((h) => h.key === 'head')!;
+    const childScale = 0.72;
+    const angleScaleX = resolveAngleAtTime(actor, 0) === 'front' ? 1.03 : 1;
+    const expectedScreenX = actor.baseTransform.x + headHandle.x * angleScaleX * (childScale * 1.14);
+    const expectedScreenY = actor.baseTransform.y + (194 + (headHandle.y - 194) * childScale);
+    const hitChild = hitTestScene(mockCtx, scene, expectedScreenX, expectedScreenY, 0, actor.id);
+    expect(hitChild?.type).toBe('bone-rotate');
+    expect(hitChild?.type === 'bone-rotate' && hitChild.boneId).toBe(headHandle.boneId);
+
+    // Exhaustively render combinations at Proxy scale & 1080p scale without throwing
+    for (const build of ['slim', 'average', 'heavy', 'child'] as const) {
+      actor.bodyBuild = build;
+      actor.elderly = build === 'heavy' || build === 'average';
+      actor.facialFx = {
+        sweatDrop: build === 'slim',
+        angryRedTint: build === 'heavy',
+        ghostMorph: build === 'child' ? 0.65 : 0,
+      };
+      actor.eyebrowStyle = build === 'heavy' ? 'angry-tilt' : 'scared-raise';
+      actor.eyebrowLift = build === 'slim' ? 0.6 : -0.4;
+      actor.headTurn = build === 'slim' ? 'left' : 'right';
+      actor.pose = build === 'child' ? 'scared-cower' : 'namaste';
+
+      renderSceneToCanvas(mockCtx, scene, 1280, 720, {
+        time: 1.5,
+        isPlaying: true,
+        selectedLayerId: actor.id,
+        showSelection: true,
+        proxyScale: build === 'heavy' ? 1 : 0.55,
+      });
+    }
   });
 });

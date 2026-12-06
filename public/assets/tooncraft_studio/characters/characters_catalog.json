@@ -1,7 +1,7 @@
 {
   "brand": "ToonCraft Studio",
   "library": "ToonCraft Studio 3/4 Indian Character Library",
-  "version": "3.0.0",
+  "version": "4.1.0",
   "proportionRatio": "1:6.5",
   "rig": "/assets/tooncraft_studio/characters/tooncraft_12bone_rig.json",
   "characters": [
@@ -56,7 +56,7 @@
     },
     {
       "id": "gaon-villager",
-      "name": "Gaon Villager (Kurta-Pajama)",
+      "name": "Gaon Villager (Gamcha & Dhoti)",
       "src": "/assets/tooncraft_studio/characters/humans/gaon_villager.svg",
       "proportion": "1:6.5",
       "perspective": "three-quarter"
@@ -131,8 +131,31 @@
       "src": "/assets/tooncraft_studio/characters/parts/mouths/mouth_Angry.svg"
     },
     {
+      "id": "Smile",
+      "src": "/assets/tooncraft_studio/characters/parts/mouths/mouth_Smile.svg"
+    },
+    {
       "id": "Sad",
       "src": "/assets/tooncraft_studio/characters/parts/mouths/mouth_Sad.svg"
     }
-  ]
+  ],
+  "hands": [
+    { "id": "explaining", "src": "/assets/tooncraft_studio/characters/parts/hands/hand_explaining.svg" },
+    { "id": "pointing", "src": "/assets/tooncraft_studio/characters/parts/hands/hand_pointing.svg" },
+    { "id": "namaste", "src": "/assets/tooncraft_studio/characters/parts/hands/hand_namaste.svg" },
+    { "id": "holding-prop", "src": "/assets/tooncraft_studio/characters/parts/hands/hand_holding_prop.svg" },
+    { "id": "relaxed", "src": "/assets/tooncraft_studio/characters/parts/hands/hand_relaxed.svg" }
+  ],
+  "partsManifest": "/assets/tooncraft_studio/characters/parts/parts_manifest.json",
+  "actorCapabilities": {
+    "headTurn25D": ["left", "center", "right"],
+    "headNodModes": ["none", "yes", "no"],
+    "eyebrowStyles": ["auto", "neutral", "angry-tilt", "scared-raise", "sad-curve", "happy-arch"],
+    "facialFx": ["sweatDrop", "angryRedTint", "ghostMorph"],
+    "bodyBuilds": ["slim", "average", "heavy", "child"],
+    "ageMorphs": ["elderly"],
+    "smartActionPoses": ["sit", "bending", "namaste", "scared-cower"],
+    "idleMotion": ["breathingLoop", "weightShift", "blinkLoop3_5s"],
+    "audioIntensityGestures": true
+  }
 }

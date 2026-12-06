@@ -557,6 +557,24 @@ export const HAND_PROP_OPTIONS: Array<{ id: HandPropId; name: string }> = [
   { id: 'lantern', name: 'Lantern (Glowing)' },
 ];
 
+function beginSafeRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+
 /**
  * Draws any prop from ToonCraft Studio Props/ directly at the active Hand Bone Pivot (0, 0).
  */
@@ -581,8 +599,7 @@ export function drawHandPropAtSocket(
     case 'mashal': {
       // Wooden torch handle + bowl + animated fire glow
       ctx.fillStyle = '#78350f';
-      ctx.beginPath();
-      ctx.roundRect(-3.5, -28, 7, 36, 2);
+      beginSafeRoundedRect(ctx, -3.5, -28, 7, 36, 2);
       ctx.fill();
       ctx.stroke();
 
@@ -631,8 +648,7 @@ export function drawHandPropAtSocket(
     }
     case 'green-mug': {
       ctx.fillStyle = '#16a34a';
-      ctx.beginPath();
-      ctx.roundRect(-8, -4, 15, 17, 2);
+      beginSafeRoundedRect(ctx, -8, -4, 15, 17, 2);
       ctx.fill();
       ctx.stroke();
       ctx.beginPath();
@@ -642,8 +658,7 @@ export function drawHandPropAtSocket(
     }
     case 'axe-pickaxe': {
       ctx.fillStyle = '#92400e';
-      ctx.beginPath();
-      ctx.roundRect(-3, -34, 6, 44, 2);
+      beginSafeRoundedRect(ctx, -3, -34, 6, 44, 2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#64748b';

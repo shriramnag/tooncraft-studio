@@ -19,11 +19,16 @@ import type {
   BubbleStyle,
   CameraMotionId,
   CharacterAngle,
+  CharacterBodyBuild,
   CharacterExpression,
   CharacterHeadwear,
   CharacterOutfit,
   CharacterPose,
   EasingMode,
+  EyebrowRigStyle,
+  EyeGazeDirection,
+  HandGesturePose,
+  HeadNodMode,
   HorrorCameraFilters,
   InteractToolId,
   LayerMask,
@@ -31,12 +36,14 @@ import type {
   PuppetAutoRig,
   SceneBackground,
   SceneCamera,
+  SceneLightingPreset,
   SkeletalBoneId,
   SpriteMotion,
   StudioLayer,
   TailDirection,
 } from '../types/studio';
 import { interpolateLayerTransform } from '../engine/animation';
+import { HAND_GESTURE_OPTIONS } from '../engine/characterAssembler';
 import {
   CAMERA_MOTION_OPTIONS,
   CHARACTER_HEADWEAR_OPTIONS,
@@ -45,15 +52,21 @@ import {
   getPoseForProp,
   INTERACT_TOOL_OPTIONS,
   makeId,
+  SCENE_LIGHTING_OPTIONS,
   toggleDayNightBackgroundPreset,
 } from '../engine/library';
 import { BONE_DISPLAY_NAMES } from '../engine/skeletalRig';
 import {
+  BODY_BUILD_OPTIONS,
   CHARACTER_ANGLE_OPTIONS,
   EMOTION_KEYFRAME_PRESETS,
+  EYEBROW_RIG_OPTIONS,
   EYE_STYLE_OPTIONS,
   FACIAL_HAIR_OPTIONS,
+  HEAD_NOD_OPTIONS,
+  HEAD_TURN_OPTIONS,
   MASK_SHAPE_OPTIONS,
+  resolveHeadTurnAtTime,
   SKIN_TONE_SWATCHES,
 } from '../engine/studioPro';
 
@@ -62,9 +75,11 @@ interface InspectorPanelProps {
   currentTime: number;
   sceneDuration: number;
   camera: SceneCamera;
+  lighting?: SceneLightingPreset;
   background?: SceneBackground;
   audioClips: AudioClip[];
   onChangeCamera: (camera: SceneCamera) => void;
+  onChangeLighting?: (lighting: SceneLightingPreset) => void;
   onChangeBackground?: (bg: SceneBackground) => void;
   onUpdateLayer: (updater: (layer: StudioLayer) => StudioLayer) => void;
   onTransformChange: (layerId: string, next: LayerTransform) => void;
@@ -81,9 +96,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   currentTime,
   sceneDuration,
   camera,
+  lighting = 'warm-day',
   background,
   audioClips,
   onChangeCamera,
+  onChangeLighting,
   onChangeBackground,
   onUpdateLayer,
   onTransformChange,
@@ -105,6 +122,26 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       });
     return (
       <section className="tool-section">
+        {onChangeLighting && (
+          <div style={{ marginBottom: 10 }}>
+            <div className="section-title" style={{ marginBottom: 6 }}>
+              <span>Scene Atmosphere &amp; Lighting Grade</span>
+            </div>
+            <div className="chip-row">
+              {SCENE_LIGHTING_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  title={opt.desc}
+                  className={`cat-pill ${lighting === opt.id ? 'active' : ''}`}
+                  onClick={() => onChangeLighting(opt.id)}
+                >
+                  {opt.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="section-between">
           <div className="section-title">
             <Flame size={15} />
@@ -158,15 +195,31 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         <section className="tool-section">
           <div className="section-between">
             <span className="section-title">Scene Camera ({camera.zoom.toFixed(2)}x)</span>
-            <button
-              type="button"
-              className="btn btn-secondary small"
-              onClick={() =>
-                onChangeCamera({ zoom: 1, panX: 0, panY: 0, motion: 'auto-context' })
-              }
-            >
-              Fit Reset
-            </button>
+            <div className="chip-row">
+              <button
+                type="button"
+                className={`cat-pill ${camera.motion === 'auto-dialog-focus' ? 'active' : ''}`}
+                title="Smoothly zoom & pan toward whichever character is currently speaking"
+                onClick={() =>
+                  onChangeCamera({
+                    ...camera,
+                    motion:
+                      camera.motion === 'auto-dialog-focus' ? 'auto-context' : 'auto-dialog-focus',
+                  })
+                }
+              >
+                Auto Dialog Focus
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary small"
+                onClick={() =>
+                  onChangeCamera({ zoom: 1, panX: 0, panY: 0, motion: 'auto-context' })
+                }
+              >
+                Fit Reset
+              </button>
+            </div>
           </div>
           <label className="select-field" style={{ marginBottom: 8 }}>
             <span>Dynamic Camera Motion</span>
@@ -584,7 +637,12 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                                   : 'none';
                   onUpdateLayer((prev) =>
                     prev.kind === 'character'
-                      ? { ...prev, pose: nextPose, interactTool: impliedTool }
+                      ? {
+                          ...prev,
+                          pose: nextPose,
+                          interactTool: impliedTool,
+                          handPose: nextPose === 'namaste' ? 'namaste' : prev.handPose,
+                        }
                       : prev,
                   );
                 }}
@@ -596,6 +654,9 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <option value="run">Run Sprint</option>
                 <option value="jump">Jump Bounce</option>
                 <option value="sit">Sit Pose</option>
+                <option value="bending">Bending Down (IK)</option>
+                <option value="namaste">Namaste Greeting (IK)</option>
+                <option value="scared-cower">Scared Cower (IK)</option>
                 <option value="sleep">Sleeping</option>
                 <option value="haunt">Haunt (Erratic Horror)</option>
                 <option value="scared-shake">Scared Shake</option>
@@ -647,6 +708,43 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               </select>
             </label>
             <label className="select-field">
+              <span>Eye Gaze Target</span>
+              <select
+                value={layer.eyeGaze ?? 'auto'}
+                onChange={(e) =>
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character'
+                      ? { ...prev, eyeGaze: e.target.value as EyeGazeDirection }
+                      : prev,
+                  )
+                }
+              >
+                <option value="auto">Auto (Track Speaker / Partner)</option>
+                <option value="center">Center Forward</option>
+                <option value="left">Look Left</option>
+                <option value="right">Look Right</option>
+              </select>
+            </label>
+            <label className="select-field">
+              <span>Hand Gesture Pose</span>
+              <select
+                value={layer.handPose ?? 'auto'}
+                onChange={(e) =>
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character'
+                      ? { ...prev, handPose: e.target.value as HandGesturePose }
+                      : prev,
+                  )
+                }
+              >
+                {HAND_GESTURE_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="select-field">
               <span>Mustache / Beard</span>
               <select
                 value={layer.facialHair ?? 'none'}
@@ -659,6 +757,44 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 }
               >
                 {FACIAL_HAIR_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="select-field">
+              <span>Eyebrow Rig</span>
+              <select
+                value={layer.eyebrowStyle ?? 'auto'}
+                onChange={(e) =>
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character'
+                      ? { ...prev, eyebrowStyle: e.target.value as EyebrowRigStyle }
+                      : prev,
+                  )
+                }
+              >
+                {EYEBROW_RIG_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="select-field">
+              <span>2.5D Head Nod</span>
+              <select
+                value={layer.headNodMode ?? 'none'}
+                onChange={(e) =>
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character'
+                      ? { ...prev, headNodMode: e.target.value as HeadNodMode }
+                      : prev,
+                  )
+                }
+              >
+                {HEAD_NOD_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
                     {opt.name}
                   </option>
@@ -866,6 +1002,218 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               ))}
             </div>
           )}
+          <div className="section-between" style={{ marginTop: 8 }}>
+            <span style={{ fontSize: 12, color: '#94a3b8' }}>
+              2.5D Head Turn @ {currentTime.toFixed(1)}s
+            </span>
+            <div className="chip-row">
+              {HEAD_TURN_OPTIONS.map((ht) => {
+                const resolvedTurn = resolveHeadTurnAtTime(layer, currentTime, false).turn;
+                return (
+                  <button
+                    key={ht.id}
+                    type="button"
+                    className={`cat-pill ${resolvedTurn === ht.id ? 'active' : ''}`}
+                    onClick={() => {
+                      const snap = Math.round(currentTime * 100) / 100;
+                      onUpdateLayer((prev) =>
+                        prev.kind === 'character'
+                          ? {
+                              ...prev,
+                              headTurn: ht.id,
+                              headTurnKeyframes: [
+                                ...(prev.headTurnKeyframes ?? []).filter(
+                                  (k) => Math.abs(k.time - snap) > 0.05,
+                                ),
+                                {
+                                  id: makeId('ht'),
+                                  time: snap,
+                                  turn: ht.id,
+                                  nod: prev.headNodMode ?? 'none',
+                                },
+                              ].sort((a, b) => a.time - b.time),
+                            }
+                          : prev,
+                      );
+                    }}
+                  >
+                    {ht.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          {(layer.headTurnKeyframes?.length ?? 0) > 0 && (
+            <div className="scene-strip" style={{ marginTop: 4 }}>
+              {layer.headTurnKeyframes!.map((hkf) => (
+                <button
+                  key={hkf.id}
+                  type="button"
+                  className="cat-pill"
+                  onClick={() =>
+                    onUpdateLayer((prev) =>
+                      prev.kind === 'character'
+                        ? {
+                            ...prev,
+                            headTurnKeyframes: (prev.headTurnKeyframes ?? []).filter(
+                              (k) => k.id !== hkf.id,
+                            ),
+                          }
+                        : prev,
+                    )
+                  }
+                >
+                  Turn {hkf.turn} @ {hkf.time.toFixed(1)}s ×
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="section-between" style={{ marginTop: 8 }}>
+            <span style={{ fontSize: 12, color: '#94a3b8' }}>Smart Action Pose (IK)</span>
+            <div className="chip-row">
+              {(
+                [
+                  { pose: 'sit', label: 'Sitting' },
+                  { pose: 'bending', label: 'Bending' },
+                  { pose: 'namaste', label: 'Namaste' },
+                  { pose: 'scared-cower', label: 'Scared Cower' },
+                ] as Array<{ pose: CharacterPose; label: string }>
+              ).map((sp) => (
+                <button
+                  key={sp.pose}
+                  type="button"
+                  className={`cat-pill ${layer.pose === sp.pose ? 'active' : ''}`}
+                  onClick={() =>
+                    onUpdateLayer((prev) =>
+                      prev.kind === 'character'
+                        ? {
+                            ...prev,
+                            pose: sp.pose,
+                            interactTool: 'none',
+                            handPose: sp.pose === 'namaste' ? 'namaste' : prev.handPose,
+                            expression:
+                              sp.pose === 'scared-cower'
+                                ? 'scared'
+                                : sp.pose === 'namaste' && prev.expression === 'scared'
+                                  ? 'happy'
+                                  : prev.expression,
+                          }
+                        : prev,
+                    )
+                  }
+                >
+                  {sp.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="section-between" style={{ marginTop: 8 }}>
+            <span style={{ fontSize: 12, color: '#94a3b8' }}>Body Build &amp; Age</span>
+            <div className="chip-row">
+              {BODY_BUILD_OPTIONS.map((bb) => (
+                <button
+                  key={bb.id}
+                  type="button"
+                  className={`cat-pill ${(layer.bodyBuild ?? 'average') === bb.id ? 'active' : ''}`}
+                  onClick={() =>
+                    onUpdateLayer((prev) =>
+                      prev.kind === 'character'
+                        ? { ...prev, bodyBuild: bb.id as CharacterBodyBuild }
+                        : prev,
+                    )
+                  }
+                >
+                  {bb.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="chip-row" style={{ marginTop: 6, marginBottom: 4 }}>
+            <label className="checkbox-row" style={{ margin: 0 }}>
+              <input
+                type="checkbox"
+                checked={Boolean(layer.elderly)}
+                onChange={(e) =>
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character' ? { ...prev, elderly: e.target.checked } : prev,
+                  )
+                }
+              />
+              <span>Elder Wrinkles &amp; Grey Hair</span>
+            </label>
+            <label className="checkbox-row" style={{ margin: 0 }}>
+              <input
+                type="checkbox"
+                checked={Boolean(layer.facialFx?.sweatDrop)}
+                onChange={(e) =>
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character'
+                      ? {
+                          ...prev,
+                          facialFx: { ...prev.facialFx, sweatDrop: e.target.checked },
+                        }
+                      : prev,
+                  )
+                }
+              />
+              <span>Sweat Drop (Fear)</span>
+            </label>
+            <label className="checkbox-row" style={{ margin: 0 }}>
+              <input
+                type="checkbox"
+                checked={Boolean(layer.facialFx?.angryRedTint)}
+                onChange={(e) =>
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character'
+                      ? {
+                          ...prev,
+                          facialFx: { ...prev.facialFx, angryRedTint: e.target.checked },
+                        }
+                      : prev,
+                  )
+                }
+              />
+              <span>Red Angry Tint</span>
+            </label>
+          </div>
+          <div className="slider-grid" style={{ marginBottom: 4 }}>
+            <label className="slider-field">
+              <span>Eyebrow Lift / Furrow ({(layer.eyebrowLift ?? 0).toFixed(1)})</span>
+              <input
+                type="range"
+                min="-1"
+                max="1"
+                step="0.1"
+                value={layer.eyebrowLift ?? 0}
+                onChange={(e) => {
+                  const val = parseFloat(e.target.value);
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character' ? { ...prev, eyebrowLift: val } : prev,
+                  );
+                }}
+              />
+            </label>
+            <label className="slider-field">
+              <span>
+                Ghost / Chudail Morph ({Math.round((layer.facialFx?.ghostMorph ?? 0) * 100)}%)
+              </span>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={layer.facialFx?.ghostMorph ?? 0}
+                onChange={(e) => {
+                  const val = parseFloat(e.target.value);
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character'
+                      ? { ...prev, facialFx: { ...prev.facialFx, ghostMorph: val } }
+                      : prev,
+                  );
+                }}
+              />
+            </label>
+          </div>
           <label className="checkbox-row">
             <input
               type="checkbox"
@@ -903,7 +1251,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             <span>Audio-reactive horror twitch (erratic hands &amp; head)</span>
           </label>
           <div className="section-between" style={{ marginTop: 4 }}>
-            <span className="section-title">Puppet Joints</span>
+            <span className="section-title">Cyan Bone Rig &amp; IK Foot-Lock</span>
             <button
               type="button"
               className="btn btn-secondary small"
@@ -912,10 +1260,13 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   prev.kind === 'character'
                     ? {
                         ...prev,
+                        boneOverrides: {},
+                        selectedBoneId: null,
                         rigOffsets: {
                           headAngle: 0,
                           leftArmAngle: 0,
                           rightArmAngle: 0,
+                          pelvisY: 0,
                           blink: false,
                           liveViseme: 'rest',
                         },
@@ -926,6 +1277,36 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             >
               Reset Joints
             </button>
+          </div>
+          <div className="chip-row" style={{ marginBottom: 6 }}>
+            <label className="checkbox-row" style={{ margin: 0 }}>
+              <input
+                type="checkbox"
+                checked={layer.showRigGizmo !== false}
+                onChange={(e) =>
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character'
+                      ? { ...prev, showRigGizmo: e.target.checked }
+                      : prev,
+                  )
+                }
+              />
+              <span>Cyan Bone Gizmo</span>
+            </label>
+            <label className="checkbox-row" style={{ margin: 0 }}>
+              <input
+                type="checkbox"
+                checked={layer.ikFootLock !== false}
+                onChange={(e) =>
+                  onUpdateLayer((prev) =>
+                    prev.kind === 'character'
+                      ? { ...prev, ikFootLock: e.target.checked }
+                      : prev,
+                  )
+                }
+              />
+              <span>IK Foot-Lock (Keep Feet Planted)</span>
+            </label>
           </div>
           <div className="slider-grid">
             <label className="slider-field">

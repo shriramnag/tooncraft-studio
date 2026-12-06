@@ -3,8 +3,12 @@ import type {
   ActorFacialHair,
   AspectRatio,
   CharacterAngle,
+  CharacterBodyBuild,
   CharacterExpression,
   CharacterLayer,
+  EyebrowRigStyle,
+  HeadNodMode,
+  HeadTurnDirection,
   LayerMask,
   PerformanceProxyMode,
   StudioLayer,
@@ -60,6 +64,97 @@ export const MASK_SHAPE_OPTIONS: Array<{ id: LayerMask['shape']; name: string }>
   { id: 'circle', name: 'Circle Spotlight' },
   { id: 'doorway', name: 'Arched Doorway Cutout' },
 ];
+
+export const HEAD_TURN_OPTIONS: Array<{ id: HeadTurnDirection; name: string }> = [
+  { id: 'left', name: 'Left 3/4' },
+  { id: 'center', name: 'Center Front' },
+  { id: 'right', name: 'Right 3/4' },
+];
+
+export const HEAD_NOD_OPTIONS: Array<{ id: HeadNodMode; name: string }> = [
+  { id: 'none', name: 'No Nod' },
+  { id: 'yes', name: 'Nod Yes (Up/Down)' },
+  { id: 'no', name: 'Shake No (Left/Right)' },
+];
+
+export const EYEBROW_RIG_OPTIONS: Array<{ id: EyebrowRigStyle; name: string }> = [
+  { id: 'auto', name: 'Auto (Follow Expression)' },
+  { id: 'neutral', name: 'Neutral Arch' },
+  { id: 'angry-tilt', name: 'Angry V-Furrow' },
+  { id: 'scared-raise', name: 'Scared Raised Brows' },
+  { id: 'sad-curve', name: 'Sad Worried Droop' },
+  { id: 'happy-arch', name: 'Happy Lifted Brows' },
+];
+
+export const BODY_BUILD_OPTIONS: Array<{ id: CharacterBodyBuild; name: string }> = [
+  { id: 'slim', name: 'Slim' },
+  { id: 'average', name: 'Average' },
+  { id: 'heavy', name: 'Heavy / Seth' },
+  { id: 'child', name: 'Child' },
+];
+
+function headTurnToYaw(turn: HeadTurnDirection | undefined): number {
+  if (turn === 'left') return -1;
+  if (turn === 'center') return 0;
+  return 1;
+}
+
+function easeSmooth(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return c < 0.5 ? 2 * c * c : 1 - Math.pow(-2 * c + 2, 2) / 2;
+}
+
+/**
+ * Resolves smooth 2.5D head turn yaw (-1 Left .. 0 Center .. +1 Right)
+ * and head nod pitch (-1 Up .. +1 Down) from keyframes & nod mode.
+ */
+export function resolveHeadTurnAtTime(
+  layer: CharacterLayer,
+  time: number,
+  isPlaying = false,
+): { yaw: number; pitch: number; turn: HeadTurnDirection; nod: HeadNodMode } {
+  const kfs = layer.headTurnKeyframes;
+  let turn: HeadTurnDirection = layer.headTurn ?? 'right';
+  let nod: HeadNodMode = layer.headNodMode ?? 'none';
+  let yaw = headTurnToYaw(turn);
+
+  if (kfs && kfs.length > 0) {
+    const sorted = [...kfs].sort((a, b) => a.time - b.time);
+    if (time <= sorted[0].time + 1e-4) {
+      turn = sorted[0].turn;
+      nod = sorted[0].nod ?? nod;
+      yaw = headTurnToYaw(turn);
+    } else if (time >= sorted[sorted.length - 1].time - 1e-4) {
+      const last = sorted[sorted.length - 1];
+      turn = last.turn;
+      nod = last.nod ?? nod;
+      yaw = headTurnToYaw(turn);
+    } else {
+      for (let i = 1; i < sorted.length; i++) {
+        const prev = sorted[i - 1];
+        const next = sorted[i];
+        if (time <= next.time + 1e-4) {
+          const span = Math.max(1e-4, next.time - prev.time);
+          const u = easeSmooth((time - prev.time) / span);
+          yaw = headTurnToYaw(prev.turn) + (headTurnToYaw(next.turn) - headTurnToYaw(prev.turn)) * u;
+          turn = yaw < -0.35 ? 'left' : yaw > 0.35 ? 'right' : 'center';
+          nod = u >= 0.5 ? (next.nod ?? prev.nod ?? nod) : (prev.nod ?? nod);
+          break;
+        }
+      }
+    }
+  }
+
+  let pitch = 0;
+  const activeTime = isPlaying || time > 0 ? time : 0;
+  if (nod === 'yes' && activeTime > 0) {
+    pitch = Math.sin(activeTime * 7.2) * 0.85;
+  } else if (nod === 'no' && activeTime > 0) {
+    yaw = Math.max(-1, Math.min(1, yaw + Math.sin(activeTime * 8.4) * 0.45));
+  }
+
+  return { yaw, pitch, turn, nod };
+}
 
 export function resolveAngleAtTime(layer: StudioLayer, time: number): CharacterAngle {
   const kfs = layer.angleKeyframes;

@@ -34,6 +34,9 @@ export type CharacterPose =
   | 'run'
   | 'jump'
   | 'sit'
+  | 'bending'
+  | 'namaste'
+  | 'scared-cower'
   | 'sleep'
   | 'haunt'
   | 'scared-shake'
@@ -73,6 +76,7 @@ export type CharacterOutfit =
   | 'kurta-dhoti'
   | 'sadri-kurta'
   | 'nehru-kurta'
+  | 'villager-gamcha'
   | 'banyan-lungi'
   | 'constable-khaki'
   | 'chudail-horror'
@@ -82,6 +86,37 @@ export type CharacterOutfit =
   | 'salwar-suit';
 export type ActorEyeStyle = 'normal' | 'wide-scared' | 'angry-brows' | 'sad-droop' | 'glowing-ghost';
 export type ActorFacialHair = 'none' | 'handlebar' | 'villager-stubble' | 'elder-beard';
+export type EyeGazeDirection = 'auto' | 'left' | 'center' | 'right';
+export type HandGesturePose =
+  | 'auto'
+  | 'explaining'
+  | 'pointing'
+  | 'namaste'
+  | 'holding-prop'
+  | 'relaxed';
+export type HeadTurnDirection = 'left' | 'center' | 'right';
+export type HeadNodMode = 'none' | 'yes' | 'no';
+export type EyebrowRigStyle =
+  | 'auto'
+  | 'neutral'
+  | 'angry-tilt'
+  | 'scared-raise'
+  | 'sad-curve'
+  | 'happy-arch';
+export type CharacterBodyBuild = 'slim' | 'average' | 'heavy' | 'child';
+
+export interface HeadTurnKeyframe {
+  id: string;
+  time: number;
+  turn: HeadTurnDirection;
+  nod?: HeadNodMode;
+}
+
+export interface CharacterFacialFx {
+  sweatDrop?: boolean;
+  angryRedTint?: boolean;
+  ghostMorph?: number; // 0 (Normal) .. 1 (Full Horror Chudail/Ghost)
+}
 
 export interface AngleKeyframe {
   id: string;
@@ -112,6 +147,7 @@ export interface CharacterRigOffsets {
   headAngle: number; // degrees (-45..45)
   leftArmAngle: number; // degrees (-140..140)
   rightArmAngle: number; // degrees (-140..140)
+  pelvisY?: number; // vertical squat/crouch offset (-25..75) for IK foot-lock
   blink?: boolean;
   liveViseme?: VisemeShape;
 }
@@ -247,11 +283,25 @@ export interface CharacterLayer extends BaseLayer {
   secondaryColor: string;
   skinColor?: string;
   eyeStyle?: ActorEyeStyle;
+  eyeGaze?: EyeGazeDirection;
+  eyebrowStyle?: EyebrowRigStyle;
+  eyebrowLift?: number;
+  facialFx?: CharacterFacialFx;
+  headTurn?: HeadTurnDirection;
+  headNodMode?: HeadNodMode;
+  headTurnKeyframes?: HeadTurnKeyframe[];
+  bodyBuild?: CharacterBodyBuild;
+  elderly?: boolean;
   facialHair?: ActorFacialHair;
   glasses?: boolean;
   expression: CharacterExpression;
   emotionKeyframes?: EmotionKeyframe[];
   pose: CharacterPose;
+  handPose?: HandGesturePose;
+  leftHandPose?: HandGesturePose;
+  ikFootLock?: boolean;
+  showRigGizmo?: boolean;
+  selectedBoneId?: SkeletalBoneId | null;
   headwear?: CharacterHeadwear;
   outfit?: CharacterOutfit;
   interactTool?: InteractToolId;
@@ -443,10 +493,13 @@ export type WeatherEffectId =
 export type CameraMotionId =
   | 'static'
   | 'auto-context'
+  | 'auto-dialog-focus'
   | 'vehicle-shake'
   | 'cinematic-pan'
   | 'slow-push'
   | 'handheld';
+
+export type SceneLightingPreset = 'warm-day' | 'golden-sunset' | 'haunted-night';
 
 export interface HorrorCameraFilters {
   darkVignette?: boolean;
@@ -491,6 +544,7 @@ export interface Scene {
   name: string;
   duration: number; // seconds
   background: SceneBackground;
+  lighting?: SceneLightingPreset;
   weather?: WeatherEffectId;
   camera?: SceneCamera;
   studioEffects?: SceneStudioEffects;

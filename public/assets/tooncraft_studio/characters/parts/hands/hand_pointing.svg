@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 -12 48 56" data-brand="ToonCraft Studio" data-hand-pose="pointing">
+  <title>Pointing Hand — ToonCraft Studio</title>
+  <path d="M-7,0 L6,0 L12,13 L21,23 Q22,27 18,28 L8,19 L7,29 Q3,31 0,29 L-4,28 Q-9,26 -10,17 L-10,8 Z"
+        fill="#cf8d63" stroke="#241d18" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M-3,18 L4,18 M-2,23 L3,23" fill="none" stroke="#a3653f" stroke-width="1.3" stroke-linecap="round"/>
+</svg>

@@ -1,6 +1,8 @@
 import type {
   AspectRatio,
+  AudioClip,
   CameraMotionId,
+  CharacterExpression,
   CharacterLayer,
   EasingMode,
   Keyframe,
@@ -191,16 +193,146 @@ export function resolveContextCameraMotion(scene: Scene): CameraMotionId {
   return 'static';
 }
 
+function resolveExpressionAt(char: CharacterLayer, time: number): CharacterExpression {
+  const kfs = char.emotionKeyframes;
+  if (!kfs || kfs.length === 0) return char.expression;
+  const sorted = [...kfs].sort((a, b) => a.time - b.time);
+  let cur = sorted[0].expression;
+  for (const kf of sorted) {
+    if (kf.time <= time + 1e-4) cur = kf.expression;
+  }
+  return cur;
+}
+
+function sampleClipOpennessAt(
+  audioClips: AudioClip[] | undefined,
+  sceneId: string,
+  time: number,
+  globalOffset: number,
+  linkedClipId?: string | null,
+): number {
+  if (!audioClips || audioClips.length === 0 || linkedClipId === 'none') return 0;
+  const globalTime = globalOffset + time;
+  let best = 0;
+  for (const clip of audioClips) {
+    if (clip.muted || clip.volume <= 0 || !clip.mouthEnvelope?.length) continue;
+    if (linkedClipId && linkedClipId !== 'auto') {
+      if (clip.id !== linkedClipId) continue;
+    } else if (clip.sceneId !== null && clip.sceneId !== sceneId) {
+      continue;
+    }
+    const start = clip.sceneId === null ? clip.startTime : globalOffset + clip.startTime;
+    const rel = globalTime - start;
+    if (rel >= 0 && rel <= clip.duration) {
+      const idx = Math.min(
+        clip.mouthEnvelope.length - 1,
+        Math.max(0, Math.floor(rel * 30)),
+      );
+      best = Math.max(best, clip.mouthEnvelope[idx] ?? 0);
+    }
+  }
+  return best;
+}
+
+export function resolveSpeakingCharacterTarget(
+  scene: Scene,
+  time: number,
+  audioClips?: AudioClip[],
+  sceneGlobalOffset = 0,
+): CharacterLayer | null {
+  const chars = scene.layers.filter(
+    (l): l is CharacterLayer =>
+      l.visible &&
+      l.kind === 'character' &&
+      l.presetId !== 'village-dog' &&
+      l.presetId !== 'village-cat',
+  );
+  if (chars.length === 0) return null;
+
+  let winner: CharacterLayer | null = null;
+  let bestScore = 0;
+
+  for (const ch of chars) {
+    const expr = resolveExpressionAt(ch, time);
+    const open = sampleClipOpennessAt(audioClips, scene.id, time, sceneGlobalOffset, ch.linkedAudioClipId);
+    let score = 0;
+    if (ch.linkedAudioClipId && ch.linkedAudioClipId !== 'auto' && ch.linkedAudioClipId !== 'none') {
+      if (open > 0.06) score += 2.4 + open * 1.5;
+    } else if (ch.animateTalk && open > 0.08) {
+      score += 0.9 + open;
+    }
+    if (expr === 'talking') score += 1.25;
+    if (ch.pose === 'talk' || ch.skeletalClipId === 'walk-with-talk') score += 0.95;
+
+    if (score > bestScore) {
+      bestScore = score;
+      winner = ch;
+    }
+  }
+
+  return winner ?? chars[0];
+}
+
 export function computeDynamicCameraTransform(
   scene: Scene,
   time: number,
   isPlaying: boolean,
+  audioClips?: AudioClip[],
+  sceneGlobalOffset = 0,
+  viewportWidth = 1280,
+  viewportHeight = 720,
 ): DynamicCameraFrame {
   const baseZoom = scene.camera?.zoom ?? 1;
   const basePanX = scene.camera?.panX ?? 0;
   const basePanY = scene.camera?.panY ?? 0;
   const resolvedMotion = resolveContextCameraMotion(scene);
   const fearShake = Boolean(scene.camera?.filters?.fearShake);
+
+  if (
+    resolvedMotion === 'auto-dialog-focus' &&
+    (isPlaying || time > 0 || (audioClips?.length ?? 0) > 0)
+  ) {
+    const speakerNow = resolveSpeakingCharacterTarget(scene, time, audioClips, sceneGlobalOffset);
+    const speakerPrev = resolveSpeakingCharacterTarget(
+      scene,
+      Math.max(0, time - 0.35),
+      audioClips,
+      sceneGlobalOffset,
+    );
+    if (speakerNow) {
+      const computeTarget = (ch: CharacterLayer) => {
+        const tr = interpolateLayerTransform(ch, time);
+        const focusZoom = clamp(Math.max(baseZoom, 1.28), 1, 2.5);
+        const targetX = tr.x;
+        const targetY = tr.y - 95 * tr.scale;
+        return {
+          zoom: focusZoom,
+          panX: clamp(((targetX - viewportWidth / 2) / viewportWidth) * focusZoom, -0.4, 0.4),
+          panY: clamp(((targetY - viewportHeight / 2) / viewportHeight) * focusZoom, -0.36, 0.36),
+        };
+      };
+      const curT = computeTarget(speakerNow);
+      const prevT = speakerPrev && speakerPrev.id !== speakerNow.id ? computeTarget(speakerPrev) : curT;
+      const smoothWeight = speakerPrev && speakerPrev.id !== speakerNow.id ? 0.55 : 1;
+      const breathZoom = isPlaying ? Math.sin(time * 1.4) * 0.012 : 0;
+      const frame: DynamicCameraFrame = {
+        zoom: clamp(lerp(prevT.zoom, curT.zoom, smoothWeight) + breathZoom, 1, 2.5),
+        panX: lerp(prevT.panX, curT.panX, smoothWeight),
+        panY: lerp(prevT.panY, curT.panY, smoothWeight),
+        tiltRad: 0,
+        resolvedMotion,
+      };
+      if (fearShake && isPlaying) {
+        return {
+          ...frame,
+          panX: clamp(frame.panX + Math.sin(time * 38) * 0.018, -0.45, 0.45),
+          panY: clamp(frame.panY + Math.cos(time * 43) * 0.018, -0.45, 0.45),
+          tiltRad: Math.sin(time * 31) * 0.024,
+        };
+      }
+      return frame;
+    }
+  }
 
   if (!isPlaying || (resolvedMotion === 'static' && !fearShake)) {
     return { zoom: baseZoom, panX: basePanX, panY: basePanY, tiltRad: 0, resolvedMotion };

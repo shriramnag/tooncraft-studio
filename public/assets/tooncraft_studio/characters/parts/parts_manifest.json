@@ -1,0 +1,44 @@
+{
+  "brand": "ToonCraft Studio",
+  "version": "4.1.0",
+  "root": "/assets/tooncraft_studio/characters/parts",
+  "mouths": {
+    "rest": "/assets/tooncraft_studio/characters/parts/mouths/mouth_Neutral.svg",
+    "M": "/assets/tooncraft_studio/characters/parts/mouths/mouth_Neutral.svg",
+    "A": "/assets/tooncraft_studio/characters/parts/mouths/mouth_A.svg",
+    "E": "/assets/tooncraft_studio/characters/parts/mouths/mouth_E.svg",
+    "I": "/assets/tooncraft_studio/characters/parts/mouths/mouth_I.svg",
+    "O": "/assets/tooncraft_studio/characters/parts/mouths/mouth_O.svg",
+    "U": "/assets/tooncraft_studio/characters/parts/mouths/mouth_U.svg",
+    "smile": "/assets/tooncraft_studio/characters/parts/mouths/mouth_Smile.svg",
+    "scared": "/assets/tooncraft_studio/characters/parts/mouths/mouth_Scared.svg",
+    "angry": "/assets/tooncraft_studio/characters/parts/mouths/mouth_Angry.svg",
+    "sad": "/assets/tooncraft_studio/characters/parts/mouths/mouth_Sad.svg"
+  },
+  "hands": {
+    "explaining": "/assets/tooncraft_studio/characters/parts/hands/hand_explaining.svg",
+    "pointing": "/assets/tooncraft_studio/characters/parts/hands/hand_pointing.svg",
+    "namaste": "/assets/tooncraft_studio/characters/parts/hands/hand_namaste.svg",
+    "holding-prop": "/assets/tooncraft_studio/characters/parts/hands/hand_holding_prop.svg",
+    "relaxed": "/assets/tooncraft_studio/characters/parts/hands/hand_relaxed.svg"
+  },
+  "layers": [
+    "Ground Contact Shadow",
+    "Articulated Legs & Footwear (Jutti / Sandals)",
+    "Upper & Lower Torso + Secondary Cloth Sway",
+    "Head + Turban / Hair / Tilak / Mustache",
+    "Eyes & Eyebrows (3.5s Blink + Left/Center/Right Gaze)",
+    "Dynamic Mouth Set (9 Viseme/Expression Shapes)",
+    "Articulated Arms & Swap-able Hand Gestures",
+    "Facial FX Overlays (Sweat Drop, Red Angry Tint, Normal-to-Chudail Morph)"
+  ],
+  "actorRigging": {
+    "headTurn25D": true,
+    "independentEyebrowRig": true,
+    "idleBreathingAndWeightShift": true,
+    "bodyBuilds": ["slim", "average", "heavy", "child"],
+    "elderlyWrinklesAndGreyHair": true,
+    "smartIKActionPoses": ["sit", "bending", "namaste", "scared-cower"],
+    "audioIntensityAutoGestures": true
+  }
+}

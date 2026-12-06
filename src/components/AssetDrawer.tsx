@@ -24,6 +24,7 @@ import type {
   HandPropId,
   PropPresetId,
   SceneBackground,
+  SceneLightingPreset,
   SceneStudioEffects,
   StickerPresetId,
   StudioLayer,
@@ -44,6 +45,7 @@ import {
   createTextLayer,
   makeId,
   PROP_CATALOG,
+  SCENE_LIGHTING_OPTIONS,
   STICKER_CATALOG,
   toggleDayNightBackgroundPreset,
   WEATHER_CATALOG,
@@ -83,10 +85,12 @@ type GalleryCategory =
 interface AssetDrawerProps {
   aspectRatio: AspectRatio;
   background: SceneBackground;
+  lighting?: SceneLightingPreset;
   weather: WeatherEffectId;
   studioEffects?: SceneStudioEffects;
   onAddLayer: (layer: StudioLayer) => void;
   onChangeBackground: (bg: SceneBackground) => void;
+  onChangeLighting?: (lighting: SceneLightingPreset) => void;
   onChangeWeather: (weather: WeatherEffectId) => void;
   onChangeStudioEffects?: (patch: Partial<SceneStudioEffects>) => void;
   onAttachHandProp?: (propId: HandPropId) => void;
@@ -96,10 +100,12 @@ interface AssetDrawerProps {
 export const AssetDrawer: React.FC<AssetDrawerProps> = ({
   aspectRatio,
   background,
+  lighting = 'warm-day',
   weather,
   studioEffects,
   onAddLayer,
   onChangeBackground,
+  onChangeLighting,
   onChangeWeather,
   onChangeStudioEffects,
   onAttachHandProp,
@@ -986,6 +992,18 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
                   </>
                 )}
               </button>
+              {onChangeLighting &&
+                SCENE_LIGHTING_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    title={opt.desc}
+                    className={`cat-pill ${lighting === opt.id ? 'active' : ''}`}
+                    onClick={() => onChangeLighting(opt.id)}
+                  >
+                    {opt.name}
+                  </button>
+                ))}
             </div>
           </section>
           {(['village', 'interior', 'mythology', 'horror', 'city', 'nature'] as const).map((bgCat) => (

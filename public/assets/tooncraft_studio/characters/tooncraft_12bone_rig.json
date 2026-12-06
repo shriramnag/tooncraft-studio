@@ -1,8 +1,8 @@
 {
   "brand": "ToonCraft Studio",
   "collection": "ToonCraft 3/4 Indian Character Rig",
-  "version": "3.0.0",
-  "format": "tooncraft-12bone-humanoid-v3",
+  "version": "4.1.0",
+  "format": "tooncraft-12bone-humanoid-v4",
   "proportionRatio": "1:6.5",
   "perspective": "three-quarter",
   "anatomicalJoints12": [
@@ -184,5 +184,20 @@
     "O",
     "U",
     "M"
-  ]
+  ],
+  "headTurnDirections": ["left", "center", "right"],
+  "headNodModes": ["none", "yes", "no"],
+  "eyebrowRigStyles": ["auto", "neutral", "angry-tilt", "scared-raise", "sad-curve", "happy-arch"],
+  "facialFxOverlays": ["sweatDrop", "angryRedTint", "ghostMorph"],
+  "bodyBuilds": ["slim", "average", "heavy", "child"],
+  "smartActionPoses": ["sit", "bending", "namaste", "scared-cower"],
+  "idleMotion": {
+    "breathingLoop": true,
+    "weightShiftLoop": true,
+    "blinkIntervalSeconds": 3.5
+  },
+  "audioIntensityGestures": {
+    "quietThreshold": 0.25,
+    "shoutThreshold": 0.65
+  }
 }

@@ -9,7 +9,12 @@ import type {
   Scene,
   SkeletalBoneId,
 } from '../types/studio';
-import { getCanvasDimensions, interpolateLayerTransform } from '../engine/animation';
+import {
+  computeDynamicCameraTransform,
+  getCanvasDimensions,
+  interpolateLayerTransform,
+} from '../engine/animation';
+import { preloadToonCraftCharacterParts } from '../engine/characterAssembler';
 import { hitTestScene, renderSceneToCanvas } from '../engine/renderer';
 import { getProxyScaleForMode } from '../engine/studioPro';
 
@@ -48,6 +53,7 @@ interface StageCanvasProps {
     boneId: SkeletalBoneId,
     deltaDeg: number,
   ) => void;
+  onChangeLayerPelvisIK?: (layerId: string, pelvisY: number) => void;
 }
 
 type DragState =
@@ -85,6 +91,13 @@ type DragState =
       flipX: boolean;
     }
   | {
+      mode: 'pelvis-ik';
+      layerId: string;
+      startWorldY: number;
+      originPelvisY: number;
+      scale: number;
+    }
+  | {
       mode: 'bone-rotate';
       layerId: string;
       boneId: SkeletalBoneId;
@@ -110,6 +123,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
   onChangeLayerTransform,
   onChangeLayerAutoRigJoint,
   onChangeLayerBoneRotation,
+  onChangeLayerPelvisIK,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dragRef = useRef<DragState>({ mode: 'none' });
@@ -118,6 +132,10 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
   const proxyScale = getProxyScaleForMode(proxyMode);
   const bufferWidth = Math.round(width * proxyScale);
   const bufferHeight = Math.round(height * proxyScale);
+
+  useEffect(() => {
+    preloadToonCraftCharacterParts(() => setRedrawTick((t) => t + 1));
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -134,6 +152,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
       showSelection: !isPlaying,
       audioClips,
       sceneGlobalOffset,
+      proxyScale,
       onAssetLoad: () => setRedrawTick((t) => t + 1),
     });
 
@@ -180,12 +199,18 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
   };
 
   const canvasToWorld = (cx: number, cy: number) => {
-    const camZoom = scene.camera?.zoom ?? 1;
-    const camPanX = scene.camera?.panX ?? 0;
-    const camPanY = scene.camera?.panY ?? 0;
+    const cam = computeDynamicCameraTransform(
+      scene,
+      currentTime,
+      false,
+      audioClips,
+      sceneGlobalOffset,
+      width,
+      height,
+    );
     return {
-      x: (cx - width / 2 + camPanX * width) / camZoom + width / 2,
-      y: (cy - height / 2 + camPanY * height) / camZoom + height / 2,
+      x: (cx - width / 2 + cam.panX * width) / cam.zoom + width / 2,
+      y: (cy - height / 2 + cam.panY * height) / cam.zoom + height / 2,
     };
   };
 
@@ -195,7 +220,18 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const pt = clientToCanvas(e.clientX, e.clientY);
-    const hit = hitTestScene(ctx, scene, pt.x, pt.y, currentTime, selectedLayerId, width, height);
+    const hit = hitTestScene(
+      ctx,
+      scene,
+      pt.x,
+      pt.y,
+      currentTime,
+      selectedLayerId,
+      width,
+      height,
+      audioClips,
+      sceneGlobalOffset,
+    );
 
     if (hit.type === 'none') {
       onSelectLayer(null);
@@ -245,6 +281,14 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
         height: hit.height,
         originTransform: tr,
         flipX: layer.flipX,
+      };
+    } else if (hit.type === 'pelvis-ik') {
+      dragRef.current = {
+        mode: 'pelvis-ik',
+        layerId: layer.id,
+        startWorldY: wpt.y,
+        originPelvisY: hit.originPelvisY,
+        scale: tr.scale,
       };
     } else if (hit.type === 'bone-rotate') {
       const { lx, ly } = worldToLayerLocal(wpt, tr);
@@ -299,6 +343,10 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
       const nx = Math.max(-0.48, Math.min(0.48, Math.round((lx / (drag.width * sx)) * 1000) / 1000));
       const ny = Math.max(-0.48, Math.min(0.48, Math.round((ly / drag.height) * 1000) / 1000));
       onChangeLayerAutoRigJoint(drag.layerId, drag.jointKey, { x: nx, y: ny });
+    } else if (drag.mode === 'pelvis-ik' && onChangeLayerPelvisIK) {
+      const dyLocal = (wpt.y - drag.startWorldY) / Math.max(0.25, drag.scale);
+      const nextPelvisY = Math.max(-18, Math.min(72, Math.round(drag.originPelvisY + dyLocal)));
+      onChangeLayerPelvisIK(drag.layerId, nextPelvisY);
     } else if (drag.mode === 'bone-rotate' && onChangeLayerBoneRotation) {
       const { lx, ly } = worldToLayerLocal(wpt, drag.originTransform);
       const angleDeg = (Math.atan2(ly - drag.headY, lx - drag.headX) * 180) / Math.PI;

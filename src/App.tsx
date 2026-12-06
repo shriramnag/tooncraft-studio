@@ -20,6 +20,7 @@ import {
 import type {
   AspectRatio,
   AudioClip,
+  CharacterExpression,
   CharacterLayer,
   CharacterRigOffsets,
   EasingMode,
@@ -33,6 +34,7 @@ import type {
   Scene,
   SceneBackground,
   SceneCamera,
+  SceneLightingPreset,
   SceneStudioEffects,
   SkeletalBoneId,
   SkeletalClipId,
@@ -406,6 +408,48 @@ export function App() {
     updateActiveScene((scene) => ({ ...scene, camera }), false);
   };
 
+  const handleChangeLighting = (lighting: SceneLightingPreset) => {
+    updateActiveScene((scene) => ({ ...scene, lighting }));
+    notify(`Scene Lighting: ${lighting.replace('-', ' ')}`);
+  };
+
+  const handleSetEmotionKeyframe = (
+    layerId: string,
+    time: number,
+    expression: CharacterExpression,
+  ) => {
+    const snap = Math.round(time * 100) / 100;
+    updateActiveScene((scene) => ({
+      ...scene,
+      layers: scene.layers.map((layer) => {
+        if (layer.id !== layerId || layer.kind !== 'character') return layer;
+        return {
+          ...layer,
+          expression,
+          emotionKeyframes: [
+            ...(layer.emotionKeyframes ?? []).filter((k) => Math.abs(k.time - snap) > 0.05),
+            { id: makeId('emo'), time: snap, expression },
+          ].sort((a, b) => a.time - b.time),
+        };
+      }),
+    }));
+    notify(`Set ${expression} keyframe @ ${snap.toFixed(2)}s`);
+  };
+
+  const handleDeleteEmotionKeyframe = (layerId: string, keyframeId: string) => {
+    updateActiveScene((scene) => ({
+      ...scene,
+      layers: scene.layers.map((layer) =>
+        layer.id === layerId && layer.kind === 'character'
+          ? {
+              ...layer,
+              emotionKeyframes: (layer.emotionKeyframes ?? []).filter((k) => k.id !== keyframeId),
+            }
+          : layer,
+      ),
+    }));
+  };
+
   const handleChangeAutoRigJoint = (
     layerId: string,
     jointKey: PuppetJointKey,
@@ -441,16 +485,53 @@ export function App() {
       (scene) => ({
         ...scene,
         layers: scene.layers.map((layer) => {
-          if (layer.id !== layerId || layer.kind !== 'image' || !layer.autoRig) return layer;
-          return {
-            ...layer,
-            autoRig: {
-              ...layer.autoRig,
+          if (layer.id !== layerId) return layer;
+          if (layer.kind === 'character') {
+            return {
+              ...layer,
               selectedBoneId: boneId,
               boneOverrides: {
-                ...(layer.autoRig.boneOverrides ?? {}),
+                ...(layer.boneOverrides ?? {}),
                 [boneId]: deltaDeg,
               },
+            };
+          }
+          if (layer.kind === 'image' && layer.autoRig) {
+            return {
+              ...layer,
+              autoRig: {
+                ...layer.autoRig,
+                selectedBoneId: boneId,
+                boneOverrides: {
+                  ...(layer.autoRig.boneOverrides ?? {}),
+                  [boneId]: deltaDeg,
+                },
+              },
+            };
+          }
+          return layer;
+        }),
+      }),
+      false,
+    );
+  };
+
+  const handleChangeLayerPelvisIK = (layerId: string, pelvisY: number) => {
+    updateActiveScene(
+      (scene) => ({
+        ...scene,
+        layers: scene.layers.map((layer) => {
+          if (layer.id !== layerId || layer.kind !== 'character') return layer;
+          return {
+            ...layer,
+            selectedBoneId: 'pelvis',
+            rigOffsets: {
+              headAngle: layer.rigOffsets?.headAngle ?? 0,
+              leftArmAngle: layer.rigOffsets?.leftArmAngle ?? 0,
+              rightArmAngle: layer.rigOffsets?.rightArmAngle ?? 0,
+              pelvisY,
+              blink: layer.rigOffsets?.blink,
+              liveViseme: layer.rigOffsets?.liveViseme,
             },
           };
         }),
@@ -570,11 +651,13 @@ export function App() {
   };
 
   const handleDuplicateScene = (sceneId: string) => {
-    const src = project.scenes.find((s) => s.id === sceneId);
-    if (!src) return;
+    const srcIdx = project.scenes.findIndex((s) => s.id === sceneId);
+    if (srcIdx < 0) return;
+    const src = project.scenes[srcIdx];
+    const nextSceneId = makeId('scene');
     const copy: Scene = {
       ...structuredClone(src),
-      id: makeId('scene'),
+      id: nextSceneId,
       name: `${src.name} (Copy)`,
       layers: src.layers.map((l) => ({
         ...l,
@@ -582,12 +665,21 @@ export function App() {
         keyframes: l.keyframes.map((kf) => ({ ...kf, id: makeId('kf') })),
       })),
     };
-    commitProject((prev) => ({
-      ...prev,
-      scenes: [...prev.scenes, copy],
-    }));
+    const clonedSceneAudio = project.audioClips
+      .filter((c) => c.sceneId === src.id)
+      .map((c) => ({ ...structuredClone(c), id: makeId('aud'), sceneId: nextSceneId }));
+    commitProject((prev) => {
+      const nextScenes = [...prev.scenes];
+      nextScenes.splice(srcIdx + 1, 0, copy);
+      return {
+        ...prev,
+        scenes: nextScenes,
+        audioClips: [...prev.audioClips, ...clonedSceneAudio],
+      };
+    });
     setActiveSceneId(copy.id);
-    notify(`Duplicated ${src.name}`);
+    setCurrentTime(0);
+    notify(`Duplicated "${src.name}" into next timeline clip`);
   };
 
   const handleDeleteScene = (sceneId: string) => {
@@ -658,6 +750,7 @@ export function App() {
             expression: preset.expression,
             animateTalk: preset.animateTalk,
             horrorReactive: preset.horrorReactive ?? false,
+            handPose: preset.handPose ?? (preset.pose === 'namaste' ? 'namaste' : layer.handPose),
             interactTool: chosenTool,
             interactTint:
               matchingProp && matchingProp.kind === 'prop'
@@ -899,6 +992,7 @@ export function App() {
             onChangeLayerTransform={handleLayerTransformChange}
             onChangeLayerAutoRigJoint={handleChangeAutoRigJoint}
             onChangeLayerBoneRotation={handleChangeLayerBoneRotation}
+            onChangeLayerPelvisIK={handleChangeLayerPelvisIK}
           />
 
           <div className="transport-bar">
@@ -1025,10 +1119,12 @@ export function App() {
               <AssetDrawer
                 aspectRatio={project.aspectRatio}
                 background={activeScene.background}
+                lighting={activeScene.lighting ?? 'warm-day'}
                 weather={activeScene.weather ?? 'none'}
                 studioEffects={activeScene.studioEffects}
                 onAddLayer={handleAddLayer}
                 onChangeBackground={handleChangeBackground}
+                onChangeLighting={handleChangeLighting}
                 onChangeWeather={handleChangeWeather}
                 onChangeStudioEffects={handleChangeStudioEffects}
                 onAttachHandProp={handleAttachHandProp}
@@ -1060,9 +1156,11 @@ export function App() {
                 currentTime={currentTime}
                 sceneDuration={activeScene.duration}
                 camera={activeScene.camera ?? { zoom: 1, panX: 0, panY: 0 }}
+                lighting={activeScene.lighting ?? 'warm-day'}
                 background={activeScene.background}
                 audioClips={project.audioClips}
                 onChangeCamera={handleChangeCamera}
+                onChangeLighting={handleChangeLighting}
                 onChangeBackground={handleChangeBackground}
                 onUpdateLayer={(updater) => {
                   if (!selectedLayer) return;
@@ -1089,6 +1187,8 @@ export function App() {
                 activeSceneId={activeScene.id}
                 currentTime={currentTime}
                 selectedLayerId={selectedLayerId}
+                audioClips={project.audioClips}
+                sceneGlobalOffset={sceneGlobalOffset}
                 onSelectScene={(id) => {
                   setIsPlaying(false);
                   setActiveSceneId(id);
@@ -1113,6 +1213,8 @@ export function App() {
                 onSelectLayer={(id) => {
                   setSelectedLayerId(id);
                 }}
+                onSetEmotionKeyframe={handleSetEmotionKeyframe}
+                onDeleteEmotionKeyframe={handleDeleteEmotionKeyframe}
               />
             )}
 

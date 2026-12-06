@@ -535,6 +535,64 @@ export interface Character12BonePose {
   hasHandPropLeft: boolean;
   hasHandPropRight: boolean;
   activeTool: string;
+  ikFootLocked: boolean;
+}
+
+export interface TwoBoneIKResult {
+  upperDeg: number;
+  lowerDeg: number;
+  endX: number;
+  endY: number;
+}
+
+/**
+ * Analytical Law-of-Cosines 2-Bone Inverse Kinematics Solver for Canvas 2D downward limbs.
+ * `bendDir = 1` bends knees backward (-X relative to forward +X stance) and hips forward.
+ * `bendDir = -1` bends elbows forward (+X relative to resting downward arm).
+ */
+export function solveTwoBoneIK(
+  rootX: number,
+  rootY: number,
+  targetX: number,
+  targetY: number,
+  len1 = 78,
+  len2 = 78,
+  bendDir: 1 | -1 = 1,
+): TwoBoneIKResult {
+  const dx = targetX - rootX;
+  const dy = targetY - rootY;
+  const minDist = Math.abs(len1 - len2) + 2;
+  const maxDist = len1 + len2 - 0.5;
+  const rawDist = Math.hypot(dx, dy);
+  const dist = Math.max(minDist, Math.min(maxDist, rawDist));
+
+  const baseRad = Math.atan2(-dx, dy);
+  const cosAlpha = Math.max(
+    -1,
+    Math.min(1, (len1 * len1 + dist * dist - len2 * len2) / (2 * len1 * dist)),
+  );
+  const cosInterior = Math.max(
+    -1,
+    Math.min(1, (len1 * len1 + len2 * len2 - dist * dist) / (2 * len1 * len2)),
+  );
+  const alpha = Math.acos(cosAlpha);
+  const interior = Math.acos(cosInterior);
+
+  const upperRad = baseRad - alpha * bendDir;
+  const lowerRad = (Math.PI - interior) * bendDir;
+
+  const midX = rootX - Math.sin(upperRad) * len1;
+  const midY = rootY + Math.cos(upperRad) * len1;
+  const totalRad = upperRad + lowerRad;
+  const endX = midX - Math.sin(totalRad) * len2;
+  const endY = midY + Math.cos(totalRad) * len2;
+
+  return {
+    upperDeg: (upperRad * 180) / Math.PI,
+    lowerDeg: (lowerRad * 180) / Math.PI,
+    endX,
+    endY,
+  };
 }
 
 /**
@@ -582,11 +640,17 @@ export function solveToonCraft12BoneCharacterPose(
   const isDigging = activeTool === 'shovel' || activeTool === 'pickaxe' || activeTool === 'harvest';
   const isCarryPot = activeTool === 'carry-pot';
   const isSit = layer.pose === 'sit' || isDriving;
+  const isBending = layer.pose === 'bending';
+  const isNamastePose = layer.pose === 'namaste';
+  const isCower = layer.pose === 'scared-cower';
   const isSleep = layer.pose === 'sleep';
   const isRun = layer.pose === 'run' || clip === 'run';
   const isWalk =
     !isRun &&
     !isSit &&
+    !isBending &&
+    !isNamastePose &&
+    !isCower &&
     !isSleep &&
     (layer.pose === 'walk' ||
       isPloughing ||
@@ -596,8 +660,11 @@ export function solveToonCraft12BoneCharacterPose(
       clip === 'walk-left-prop' ||
       clip === 'walk-right-prop' ||
       clip === 'walk-both-prop');
-  const isScared = layer.pose === 'scared-shake' || activeExpression === 'scared';
-  const isHaunt = layer.pose === 'haunt' || (isGhost && layer.pose === 'idle' && isPlaying);
+  const isScared = layer.pose === 'scared-shake' || isCower || activeExpression === 'scared';
+  const isHaunt =
+    layer.pose === 'haunt' ||
+    (isGhost && layer.pose === 'idle' && isPlaying) ||
+    (layer.facialFx?.ghostMorph ?? 0) >= 0.7;
   const isWave = layer.pose === 'wave';
   const isJump = layer.pose === 'jump';
 
@@ -605,10 +672,12 @@ export function solveToonCraft12BoneCharacterPose(
   const isTalkingGesture =
     !isSleep &&
     !isDriving &&
+    !isNamastePose &&
+    !isCower &&
     (layer.pose === 'talk' ||
       activeExpression === 'talking' ||
       clip === 'walk-with-talk' ||
-      (isPlaying && layer.animateTalk && openness > 0.08));
+      (isPlaying && layer.animateTalk && openness > 0.06));
 
   const hasHandPropLeft =
     Boolean(layer.handProps?.left && layer.handProps.left !== 'none') ||
@@ -619,20 +688,24 @@ export function solveToonCraft12BoneCharacterPose(
     clip === 'walk-right-prop' ||
     clip === 'walk-both-prop';
 
-  let pelvisBobY = isPlaying ? Math.sin(t * 2.4) * 1.6 : 0;
-  let pelvisSwayX = isPlaying ? Math.sin(t * 1.2) * 1.2 : 0;
-  let pelvisDeg = 0;
-  let lowerTorsoDeg = 1.5;
-  let upperTorsoDeg = 0;
+  // Automatic Idle Breathing & Weight-Shift Loop (keeps characters alive even when silent)
+  const breathActive = isPlaying || time > 0.01;
+  const breathPhase = breathActive ? time * 2.2 : 0;
+  const weightPhase = breathActive ? time * 1.05 : 0;
+  let pelvisBobY = breathActive ? Math.sin(breathPhase) * 1.8 : 0;
+  let pelvisSwayX = breathActive ? Math.sin(weightPhase) * 2.4 : 0;
+  let pelvisDeg = breathActive ? Math.sin(weightPhase) * 0.9 : 0;
+  let lowerTorsoDeg = (layer.elderly ? 4 : 1.5) + (breathActive ? Math.cos(breathPhase) * 0.7 : 0);
+  let upperTorsoDeg = (layer.elderly ? 3 : 0) + (breathActive ? Math.sin(breathPhase) * 1.1 : 0);
   let neckDeg = 1.5;
   let headDeg = -1.5;
 
   // Natural relaxed 3/4 stance (default resting posture)
-  let leftUpperArmDeg = -5;
-  let leftForearmDeg = -10;
+  let leftUpperArmDeg = -5 + (breathActive ? Math.sin(breathPhase) * 1.6 : 0);
+  let leftForearmDeg = -10 - (breathActive ? Math.sin(breathPhase) * 1.2 : 0);
   let leftHandDeg = 2;
-  let rightUpperArmDeg = 6;
-  let rightForearmDeg = -12;
+  let rightUpperArmDeg = 6 - (breathActive ? Math.sin(breathPhase) * 1.6 : 0);
+  let rightForearmDeg = -12 + (breathActive ? Math.sin(breathPhase) * 1.2 : 0);
   let rightHandDeg = -2;
 
   let leftThighDeg = -4;
@@ -641,7 +714,7 @@ export function solveToonCraft12BoneCharacterPose(
   let rightThighDeg = 3;
   let rightCalfDeg = 3;
   let rightFootDeg = 0;
-  let breathScaleY = isPlaying ? 1 + Math.sin(t * 2.4) * 0.012 : 1;
+  let breathScaleY = breathActive ? 1 + Math.sin(breathPhase) * 0.018 : 1;
 
   if (isSleep) {
     pelvisBobY = 92;
@@ -736,22 +809,84 @@ export function solveToonCraft12BoneCharacterPose(
     rightForearmDeg = hasHandPropRight ? -42 : -16 - Math.max(0, s) * 18;
   }
 
-  // Talk (Hand Gestures) blends cleanly onto idle or walk!
+  // Smart Action Poses (Bending / Namaste / Scared Cower) + Audio-Intensity Auto Gestures
+  if (isBending) {
+    pelvisBobY += 12;
+    lowerTorsoDeg = 28;
+    upperTorsoDeg = 22;
+    headDeg = -24;
+    if (!hasHandPropLeft) {
+      leftUpperArmDeg = -48;
+      leftForearmDeg = -24;
+    }
+    if (!hasHandPropRight) {
+      rightUpperArmDeg = -44;
+      rightForearmDeg = -28;
+    }
+  } else if (isNamastePose) {
+    lowerTorsoDeg = 1;
+    upperTorsoDeg = 2;
+    headDeg = 5 + (breathActive ? Math.sin(breathPhase) * 1.2 : 0);
+    leftUpperArmDeg = -28;
+    leftForearmDeg = -88;
+    leftHandDeg = -18;
+    rightUpperArmDeg = -24;
+    rightForearmDeg = -90;
+    rightHandDeg = -22;
+  } else if (isCower) {
+    const tremble = isPlaying ? Math.sin(t * 36) * 4 : 0;
+    pelvisBobY += 28;
+    pelvisSwayX += tremble * 0.5;
+    lowerTorsoDeg = 14;
+    upperTorsoDeg = 11 + tremble * 0.35;
+    headDeg = -14 + tremble;
+    leftUpperArmDeg = -48 + tremble;
+    leftForearmDeg = -66;
+    leftHandDeg = -10;
+    rightUpperArmDeg = -42 - tremble;
+    rightForearmDeg = -70;
+    rightHandDeg = 10;
+  }
+
+  // Voice-Intensity Auto Body Gestures: strong (shouting) vs conversational vs quiet/cautious
   if (isTalkingGesture) {
     const beat = isPlaying ? t : 0.4;
-    const amp = 0.65 + openness * 0.65;
-    upperTorsoDeg += 2 + Math.sin(beat * 2.8) * 2.5;
-    headDeg += Math.sin(beat * 5.8) * (2.5 + openness * 4);
+    const hasAudioPeak = lipSample !== null;
+    const isShouting = hasAudioPeak && openness >= 0.65;
+    const isQuiet = hasAudioPeak && openness > 0 && openness < 0.25;
+    const amp = isShouting ? 1.55 : isQuiet ? 0.35 : 0.72 + openness * 0.55;
+    const freqScale = isShouting ? 1.4 : isQuiet ? 0.75 : 1.0;
+
+    upperTorsoDeg += (isShouting ? 5.5 : isQuiet ? 2.5 : 2) + Math.sin(beat * 2.8 * freqScale) * 2.5 * amp;
+    headDeg += Math.sin(beat * 5.8 * freqScale) * (isShouting ? 6.5 : isQuiet ? 1.8 : 2.8 + openness * 3.5);
+
     if (!hasHandPropRight) {
-      rightUpperArmDeg = -16 + Math.sin(beat * 3.4) * 9 * amp;
-      rightForearmDeg = -52 + Math.cos(beat * 5.2) * 16 * amp;
-      rightHandDeg = -10 + Math.sin(beat * 7.2) * 14 * amp;
+      rightUpperArmDeg =
+        (isShouting ? -32 : isQuiet ? -10 : -18) + Math.sin(beat * 3.6 * freqScale) * 11 * amp;
+      rightForearmDeg =
+        (isShouting ? -60 : isQuiet ? -34 : -52) + Math.cos(beat * 5.4 * freqScale) * 16 * amp;
+      rightHandDeg = -10 + Math.sin(beat * 7.2 * freqScale) * 12 * amp;
     }
     if (!hasHandPropLeft && !isWalk) {
-      leftUpperArmDeg = -10 + Math.cos(beat * 2.9) * 6 * amp;
-      leftForearmDeg = -38 + Math.sin(beat * 4.4) * 12 * amp;
-      leftHandDeg = 6 + Math.cos(beat * 6.4) * 10 * amp;
+      if (isShouting) {
+        leftUpperArmDeg = -24 + Math.cos(beat * 3.8 * freqScale) * 14;
+        leftForearmDeg = -56 + Math.sin(beat * 5.8 * freqScale) * 20;
+        leftHandDeg = 8 + Math.cos(beat * 7.0 * freqScale) * 14;
+      } else {
+        leftUpperArmDeg =
+          (isQuiet ? -4 : -10) + Math.cos(beat * 2.9 * freqScale) * 5 * amp;
+        leftForearmDeg =
+          (isQuiet ? -18 : -38) + Math.sin(beat * 4.4 * freqScale) * 10 * amp;
+        leftHandDeg = 6 + Math.cos(beat * 6.4 * freqScale) * 8 * amp;
+      }
     }
+  }
+
+  // Head Nod ('yes' / 'no') overlay
+  if (layer.headNodMode === 'yes' && breathActive) {
+    headDeg += Math.sin(time * 7.2) * 8;
+  } else if (layer.headNodMode === 'no' && breathActive) {
+    headDeg += Math.sin(time * 8.4) * 3.5;
   }
 
   if (isWave) {
@@ -781,7 +916,7 @@ export function solveToonCraft12BoneCharacterPose(
     leftHandDeg = -15;
   }
 
-  if (isScared) {
+  if (isScared && !isCower) {
     const tremble = isPlaying ? Math.sin(t * 38) * 4.5 : 0;
     pelvisSwayX += isPlaying ? Math.sin(t * 42) * 3 : 0;
     upperTorsoDeg -= 4 + tremble * 0.4;
@@ -790,7 +925,7 @@ export function solveToonCraft12BoneCharacterPose(
     leftForearmDeg = -68;
     rightUpperArmDeg = -58 - tremble * 1.4;
     rightForearmDeg = -72;
-  } else if (activeExpression === 'sad' && !isWalk && !isRun) {
+  } else if (activeExpression === 'sad' && !isWalk && !isRun && !isBending && !isCower) {
     lowerTorsoDeg += 4;
     upperTorsoDeg += 6;
     headDeg += 10;
@@ -829,18 +964,105 @@ export function solveToonCraft12BoneCharacterPose(
     rightForearmDeg = -46;
   }
 
+  // Dedicated switchable Hand Gesture poses
+  const handPose = layer.handPose ?? 'auto';
+  if (!isSleep && !isDriving) {
+    if (handPose === 'namaste') {
+      leftUpperArmDeg = -26;
+      leftForearmDeg = -84;
+      leftHandDeg = -18;
+      rightUpperArmDeg = -22;
+      rightForearmDeg = -86;
+      rightHandDeg = -22;
+    } else if (handPose === 'pointing' && !hasHandPropRight) {
+      rightUpperArmDeg = -48;
+      rightForearmDeg = -34;
+      rightHandDeg = 8;
+    } else if (handPose === 'explaining' && !isTalkingGesture && !hasHandPropRight) {
+      const sway = isPlaying ? Math.sin(t * 3.5) * 6 : 0;
+      rightUpperArmDeg = -18 + sway;
+      rightForearmDeg = -54 - sway * 0.8;
+      rightHandDeg = -8;
+    }
+  }
+
   // Apply Mocap / Audio-Sync + Manual Rig Offsets + Bone Overrides cleanly
   const rig = layer.rigOffsets;
   const bo = layer.boneOverrides ?? {};
   const mocapOn = mocap.hasActiveMotion;
 
+  const pelvisOffsetY = rig?.pelvisY ?? 0;
+  let finalPelvisBobY = pelvisBobY + pelvisOffsetY + (mocapOn ? mocap.bobPx : 0);
+  const finalPelvisSwayX = pelvisSwayX + (mocapOn ? mocap.swayPx : 0);
+  const finalPelvisDeg = pelvisDeg + (bo.pelvis ?? 0);
+  const finalLowerTorsoDeg =
+    lowerTorsoDeg + (mocapOn ? mocap.torsoDeg * 0.45 : 0) + (bo.lowerTorso ?? 0);
+  const finalUpperTorsoDeg =
+    upperTorsoDeg + (mocapOn ? mocap.torsoDeg * 0.55 : 0) + (bo.upperTorso ?? bo.torso ?? 0);
+
+  let outLeftThighDeg = leftThighDeg + (mocapOn ? mocap.leftLegDeg : 0) + (bo.leftThigh ?? 0);
+  let outLeftCalfDeg = leftCalfDeg + (bo.leftCalf ?? 0);
+  let outLeftFootDeg = leftFootDeg + (bo.leftFoot ?? 0);
+  let outRightThighDeg = rightThighDeg + (mocapOn ? mocap.rightLegDeg : 0) + (bo.rightThigh ?? 0);
+  let outRightCalfDeg = rightCalfDeg + (bo.rightCalf ?? 0);
+  let outRightFootDeg = rightFootDeg + (bo.rightFoot ?? 0);
+
+  // Analytical 2-Bone IK Foot-Lock: keeps standing/squatting/bending feet firmly planted at ground ankle level
+  const manualLegDrag =
+    bo.leftThigh !== undefined ||
+    bo.leftCalf !== undefined ||
+    bo.rightThigh !== undefined ||
+    bo.rightCalf !== undefined;
+  const ikFootLocked =
+    layer.ikFootLock !== false &&
+    !isWalk &&
+    !isRun &&
+    !isJump &&
+    !isSit &&
+    !isSleep &&
+    !isGhost &&
+    !manualLegDrag;
+
+  const build = layer.bodyBuild ?? 'average';
+  const buildWidthFactor =
+    build === 'slim' ? 0.84 : build === 'heavy' ? 1.24 : build === 'child' ? 0.9 : 1;
+
+  if (ikFootLocked) {
+    // Grounded ankle height in 1:6.5 local space is +180 (foot sole at +194); pelvis neutral y is +24
+    const solvedPelvisY = 24 + Math.max(-18, Math.min(72, finalPelvisBobY));
+    finalPelvisBobY = solvedPelvisY - 24;
+    const pRad = (finalPelvisDeg * Math.PI) / 180;
+    const wScale =
+      (layer.presetId === 'shopkeeper-seth'
+        ? 1.24
+        : layer.presetId === 'gaon-mahila' || layer.presetId === 'gaon-bahu'
+          ? 0.9
+          : 1.0) * buildWidthFactor;
+
+    const backHipX = finalPelvisSwayX + 9 * wScale * Math.cos(pRad) - 2 * Math.sin(pRad);
+    const backHipY = solvedPelvisY + 9 * wScale * Math.sin(pRad) + 2 * Math.cos(pRad);
+    const frontHipX = finalPelvisSwayX - 9 * wScale * Math.cos(pRad) - 2 * Math.sin(pRad);
+    const frontHipY = solvedPelvisY - 9 * wScale * Math.sin(pRad) + 2 * Math.cos(pRad);
+
+    const groundAnkleY = 180;
+    const leftIK = solveTwoBoneIK(backHipX, backHipY, 12 * wScale, groundAnkleY, 78, 78, 1);
+    const rightIK = solveTwoBoneIK(frontHipX, frontHipY, -14 * wScale, groundAnkleY, 78, 78, 1);
+
+    outLeftThighDeg = leftIK.upperDeg - finalPelvisDeg;
+    outLeftCalfDeg = leftIK.lowerDeg;
+    outLeftFootDeg = -(leftIK.upperDeg + leftIK.lowerDeg) + (bo.leftFoot ?? 0);
+
+    outRightThighDeg = rightIK.upperDeg - finalPelvisDeg;
+    outRightCalfDeg = rightIK.lowerDeg;
+    outRightFootDeg = -(rightIK.upperDeg + rightIK.lowerDeg) + (bo.rightFoot ?? 0);
+  }
+
   return {
-    pelvisBobY: pelvisBobY + (mocapOn ? mocap.bobPx : 0),
-    pelvisSwayX: pelvisSwayX + (mocapOn ? mocap.swayPx : 0),
-    pelvisDeg: pelvisDeg + (bo.pelvis ?? 0),
-    lowerTorsoDeg: lowerTorsoDeg + (mocapOn ? mocap.torsoDeg * 0.45 : 0) + (bo.lowerTorso ?? 0),
-    upperTorsoDeg:
-      upperTorsoDeg + (mocapOn ? mocap.torsoDeg * 0.55 : 0) + (bo.upperTorso ?? bo.torso ?? 0),
+    pelvisBobY: finalPelvisBobY,
+    pelvisSwayX: finalPelvisSwayX,
+    pelvisDeg: finalPelvisDeg,
+    lowerTorsoDeg: finalLowerTorsoDeg,
+    upperTorsoDeg: finalUpperTorsoDeg,
     neckDeg: neckDeg + (bo.neck ?? 0),
     headDeg: headDeg + (rig?.headAngle ?? 0) + (mocapOn ? mocap.headDeg : 0) + (bo.head ?? 0),
     leftUpperArmDeg:
@@ -859,16 +1081,144 @@ export function solveToonCraft12BoneCharacterPose(
     rightForearmDeg:
       rightForearmDeg + (mocapOn ? mocap.rightArmDeg * 0.3 : 0) + (bo.rightForearm ?? 0),
     rightHandDeg: rightHandDeg + (bo.rightHand ?? 0),
-    leftThighDeg: leftThighDeg + (mocapOn ? mocap.leftLegDeg : 0) + (bo.leftThigh ?? 0),
-    leftCalfDeg: leftCalfDeg + (bo.leftCalf ?? 0),
-    leftFootDeg: leftFootDeg + (bo.leftFoot ?? 0),
-    rightThighDeg: rightThighDeg + (mocapOn ? mocap.rightLegDeg : 0) + (bo.rightThigh ?? 0),
-    rightCalfDeg: rightCalfDeg + (bo.rightCalf ?? 0),
-    rightFootDeg: rightFootDeg + (bo.rightFoot ?? 0),
+    leftThighDeg: outLeftThighDeg,
+    leftCalfDeg: outLeftCalfDeg,
+    leftFootDeg: outLeftFootDeg,
+    rightThighDeg: outRightThighDeg,
+    rightCalfDeg: outRightCalfDeg,
+    rightFootDeg: outRightFootDeg,
     breathScaleY,
     isTalkingGesture,
     hasHandPropLeft,
     hasHandPropRight,
     activeTool,
+    ikFootLocked,
   };
+}
+
+export interface CharacterJointHandle {
+  key: string;
+  label: string;
+  boneId: SkeletalBoneId;
+  x: number;
+  y: number;
+  parentX: number;
+  parentY: number;
+  radius: number;
+}
+
+export interface CharacterRigWorldState {
+  pose: Character12BonePose;
+  handles: CharacterJointHandle[];
+  links: Array<[number, number]>;
+}
+
+/**
+ * Computes exact 2D local joint positions (matching `drawIndian34Character`)
+ * for interactive cyan bone lines & draggable joint handles on selected characters.
+ */
+export function computeToonCraftCharacterJoints(
+  layer: CharacterLayer,
+  time: number,
+  isPlaying: boolean,
+  lipSample: MouthSample | null,
+  mocap: MocapPoseSample & { hasActiveMotion: boolean },
+  activeExpression: CharacterExpression,
+): CharacterRigWorldState {
+  const pose = solveToonCraft12BoneCharacterPose(layer, time, isPlaying, lipSample, mocap, activeExpression, {
+    isGhost: layer.presetId === 'horror-chudail',
+  });
+  const deg2rad = (d: number) => (d * Math.PI) / 180;
+  const pt = (ox: number, oy: number, rad: number, lx: number, ly: number) => ({
+    x: ox + lx * Math.cos(rad) - ly * Math.sin(rad),
+    y: oy + lx * Math.sin(rad) + ly * Math.cos(rad),
+  });
+
+  const build = layer.bodyBuild ?? 'average';
+  const buildWidthFactor =
+    build === 'slim' ? 0.84 : build === 'heavy' ? 1.24 : build === 'child' ? 0.9 : 1;
+  const wScale =
+    (layer.presetId === 'shopkeeper-seth'
+      ? 1.24
+      : layer.presetId === 'gaon-mahila' || layer.presetId === 'gaon-bahu'
+        ? 0.9
+        : 1.0) * buildWidthFactor;
+
+  const pelvisX = pose.pelvisSwayX;
+  const pelvisY = 24 + pose.pelvisBobY;
+  const pRad = deg2rad(pose.pelvisDeg);
+
+  const ltOrigin = pt(pelvisX, pelvisY, pRad, 0, -10);
+  const ltRad = pRad + deg2rad(pose.lowerTorsoDeg);
+
+  const utOrigin = pt(ltOrigin.x, ltOrigin.y, ltRad, 0, -58);
+  const utRad = ltRad + deg2rad(pose.upperTorsoDeg);
+
+  const neckBase = pt(utOrigin.x, utOrigin.y, utRad, 0, -68);
+  const neckRad = utRad + deg2rad(pose.neckDeg);
+  const headBase = pt(neckBase.x, neckBase.y, neckRad, 0, -17);
+  const headRad = neckRad + deg2rad(pose.headDeg);
+  const headTop = pt(headBase.x, headBase.y, headRad, 2, -46);
+
+  // Arms (Back/Left + Front/Right)
+  const lSh = pt(utOrigin.x, utOrigin.y, utRad, 21 * wScale, -60);
+  const lUaRad = utRad + deg2rad(pose.leftUpperArmDeg);
+  const lElb = pt(lSh.x, lSh.y, lUaRad, 0, 64);
+  const lFaRad = lUaRad + deg2rad(pose.leftForearmDeg);
+  const lWr = pt(lElb.x, lElb.y, lFaRad, 0, 56);
+
+  const rSh = pt(utOrigin.x, utOrigin.y, utRad, -21 * wScale, -60);
+  const rUaRad = utRad + deg2rad(pose.rightUpperArmDeg);
+  const rElb = pt(rSh.x, rSh.y, rUaRad, 0, 64);
+  const rFaRad = rUaRad + deg2rad(pose.rightForearmDeg);
+  const rWr = pt(rElb.x, rElb.y, rFaRad, 0, 56);
+
+  // Legs (Back/Left + Front/Right)
+  const lHip = pt(pelvisX, pelvisY, pRad, 9 * wScale, 2);
+  const lThRad = pRad + deg2rad(pose.leftThighDeg);
+  const lKnee = pt(lHip.x, lHip.y, lThRad, 0, 78);
+  const lCaRad = lThRad + deg2rad(pose.leftCalfDeg);
+  const lAnk = pt(lKnee.x, lKnee.y, lCaRad, 0, 78);
+
+  const rHip = pt(pelvisX, pelvisY, pRad, -9 * wScale, 2);
+  const rThRad = pRad + deg2rad(pose.rightThighDeg);
+  const rKnee = pt(rHip.x, rHip.y, rThRad, 0, 78);
+  const rCaRad = rThRad + deg2rad(pose.rightCalfDeg);
+  const rAnk = pt(rKnee.x, rKnee.y, rCaRad, 0, 78);
+
+  const handles: CharacterJointHandle[] = [
+    { key: 'pelvis', label: 'Pelvis (IK Squat)', boneId: 'pelvis', x: pelvisX, y: pelvisY, parentX: pelvisX, parentY: pelvisY + 18, radius: 6.5 }, // 0
+    { key: 'chest', label: 'Torso', boneId: 'lowerTorso', x: utOrigin.x, y: utOrigin.y - 34, parentX: pelvisX, parentY: pelvisY, radius: 5.5 }, // 1
+    { key: 'neck', label: 'Neck', boneId: 'neck', x: neckBase.x, y: neckBase.y, parentX: utOrigin.x, parentY: utOrigin.y - 34, radius: 5.5 }, // 2
+    { key: 'head', label: 'Head', boneId: 'head', x: headTop.x, y: headTop.y, parentX: headBase.x, parentY: headBase.y, radius: 6.5 }, // 3
+    { key: 'leftShoulder', label: 'L Shoulder', boneId: 'upperTorso', x: lSh.x, y: lSh.y, parentX: utOrigin.x, parentY: utOrigin.y, radius: 5.5 }, // 4
+    { key: 'leftElbow', label: 'L Elbow', boneId: 'leftUpperArm', x: lElb.x, y: lElb.y, parentX: lSh.x, parentY: lSh.y, radius: 5.8 }, // 5
+    { key: 'leftWrist', label: 'L Wrist', boneId: 'leftForearm', x: lWr.x, y: lWr.y, parentX: lElb.x, parentY: lElb.y, radius: 6.2 }, // 6
+    { key: 'rightShoulder', label: 'R Shoulder', boneId: 'upperTorso', x: rSh.x, y: rSh.y, parentX: utOrigin.x, parentY: utOrigin.y, radius: 5.5 }, // 7
+    { key: 'rightElbow', label: 'R Elbow', boneId: 'rightUpperArm', x: rElb.x, y: rElb.y, parentX: rSh.x, parentY: rSh.y, radius: 5.8 }, // 8
+    { key: 'rightWrist', label: 'R Wrist', boneId: 'rightForearm', x: rWr.x, y: rWr.y, parentX: rElb.x, parentY: rElb.y, radius: 6.2 }, // 9
+    { key: 'leftKnee', label: 'L Knee', boneId: 'leftThigh', x: lKnee.x, y: lKnee.y, parentX: lHip.x, parentY: lHip.y, radius: 5.8 }, // 10
+    { key: 'leftAnkle', label: 'L Ankle', boneId: 'leftCalf', x: lAnk.x, y: lAnk.y, parentX: lKnee.x, parentY: lKnee.y, radius: 6 }, // 11
+    { key: 'rightKnee', label: 'R Knee', boneId: 'rightThigh', x: rKnee.x, y: rKnee.y, parentX: rHip.x, parentY: rHip.y, radius: 5.8 }, // 12
+    { key: 'rightAnkle', label: 'R Ankle', boneId: 'rightCalf', x: rAnk.x, y: rAnk.y, parentX: rKnee.x, parentY: rKnee.y, radius: 6 }, // 13
+  ];
+
+  // Clean anatomical cyan bone links matching reference gizmo screenshot
+  const links: Array<[number, number]> = [
+    [0, 1], // Pelvis -> Chest
+    [1, 2], // Chest -> Neck
+    [2, 3], // Neck -> Head
+    [2, 4], // Neck -> L Shoulder
+    [4, 5], // L Shoulder -> L Elbow
+    [5, 6], // L Elbow -> L Wrist
+    [2, 7], // Neck -> R Shoulder
+    [7, 8], // R Shoulder -> R Elbow
+    [8, 9], // R Elbow -> R Wrist
+    [0, 10], // Pelvis -> L Knee
+    [10, 11], // L Knee -> L Ankle
+    [0, 12], // Pelvis -> R Knee
+    [12, 13], // R Knee -> R Ankle
+  ];
+
+  return { pose, handles, links };
 }

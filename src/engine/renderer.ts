@@ -19,15 +19,21 @@ import type {
 import { computeDynamicCameraTransform, interpolateLayerTransform } from './animation';
 import { drawIndian34Character } from './indianCharacterRenderer';
 import { sampleMouthState, type MouthSample } from './lipsync';
+import { computeAutoSyncMotion } from './mocap';
 import { drawHorrorCameraFilters, drawModularVillageDog } from './modularRenderer';
 import { getSlicedSheetCanvas } from './sheetSlicer';
-import { BONE_DRAW_ORDER, solveSkeletalPose } from './skeletalRig';
+import {
+  BONE_DRAW_ORDER,
+  computeToonCraftCharacterJoints,
+  solveSkeletalPose,
+} from './skeletalRig';
 import { drawHandPropAtSocket } from './studioAssets';
 import {
   applyLayerMaskClip,
   computeParallaxOffset,
   getAngleVisualParams,
   resolveAngleAtTime,
+  resolveEmotionAtTime,
 } from './studioPro';
 
 const imageCache = new Map<string, HTMLImageElement>();
@@ -1584,6 +1590,8 @@ function drawCharacter(
   time: number,
   isPlaying: boolean,
   lipSample: MouthSample | null,
+  proxyScale = 1,
+  autoGazeOffset = 0,
 ) {
   const pid = layer.presetId as string;
   if (pid === 'village-dog' || pid === 'village-cat' || pid === 'dog' || pid === 'cat') {
@@ -1626,6 +1634,7 @@ function drawCharacter(
         );
       }
     },
+    { proxyScale, autoGazeOffset },
   );
 }
 
@@ -2691,6 +2700,235 @@ function drawAutoRigGizmo(
   ctx.restore();
 }
 
+function drawCharacterCyanBoneGizmo(
+  ctx: CanvasRenderingContext2D,
+  charLayer: CharacterLayer,
+  invS: number,
+  time: number,
+  isPlaying: boolean,
+  audioClips?: AudioClip[],
+  sceneId = '',
+  sceneGlobalOffset = 0,
+) {
+  const activeExpr = resolveEmotionAtTime(charLayer, time);
+  const activeAngle = resolveAngleAtTime(charLayer, time);
+  if (activeAngle === 'back') return;
+  const angleScaleX = activeAngle === 'side' ? 0.86 : activeAngle === 'front' ? 1.03 : 1;
+  const childScale = charLayer.bodyBuild === 'child' ? 0.72 : 1;
+  const sx = (charLayer.flipX ? -1 : 1) * angleScaleX * (childScale < 1 ? childScale * 1.14 : 1);
+  const mapY = (y: number) => (childScale < 1 ? 194 + (y - 194) * childScale : y);
+
+  const lipSample =
+    charLayer.animateTalk && audioClips
+      ? sampleMouthState(audioClips, sceneId, time, sceneGlobalOffset, charLayer.linkedAudioClipId)
+      : null;
+  const mocap = computeAutoSyncMotion(time, isPlaying, lipSample?.openness ?? 0, charLayer);
+  const rig = computeToonCraftCharacterJoints(
+    charLayer,
+    time,
+    isPlaying,
+    lipSample,
+    mocap,
+    activeExpr,
+  );
+
+  ctx.save();
+  const selBoneId = charLayer.selectedBoneId;
+
+  // Glowing Cyan Bone Lines
+  for (const [iA, iB] of rig.links) {
+    const a = rig.handles[iA];
+    const b = rig.handles[iB];
+    const x1 = a.x * sx;
+    const y1 = mapY(a.y);
+    const x2 = b.x * sx;
+    const y2 = mapY(b.y);
+    const isBoneActive = Boolean(selBoneId && b.boneId === selBoneId);
+
+    ctx.strokeStyle = isBoneActive ? 'rgba(251, 191, 36, 0.35)' : 'rgba(6, 182, 212, 0.35)';
+    ctx.lineWidth = 6 * invS;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    ctx.strokeStyle = isBoneActive ? '#fbbf24' : '#22d3ee';
+    ctx.lineWidth = 2.4 * invS;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  // Draggable Circular Joint Handles
+  for (const h of rig.handles) {
+    const hx = h.x * sx;
+    const hy = mapY(h.y);
+    const isSel = Boolean(selBoneId && h.boneId === selBoneId);
+    const r = h.radius * invS;
+
+    ctx.fillStyle = isSel ? 'rgba(251, 191, 36, 0.3)' : 'rgba(34, 211, 238, 0.28)';
+    ctx.beginPath();
+    ctx.arc(hx, hy, r * 1.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = isSel ? '#fbbf24' : '#67e8f9';
+    ctx.strokeStyle = '#083344';
+    ctx.lineWidth = 1.6 * invS;
+    ctx.beginPath();
+    ctx.arc(hx, hy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  if (rig.pose.ikFootLocked) {
+    ctx.fillStyle = 'rgba(8, 51, 68, 0.85)';
+    drawRoundedRect(ctx, -36 * invS, 182 * invS, 72 * invS, 16 * invS, 4 * invS);
+    ctx.fill();
+    ctx.fillStyle = '#67e8f9';
+    ctx.font = `700 ${Math.round(9.5 * invS)}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('IK FOOT LOCK', 0, 190 * invS);
+  }
+
+  ctx.restore();
+}
+
+function drawSceneLightingGrade(
+  ctx: CanvasRenderingContext2D,
+  scene: Scene,
+  width: number,
+  height: number,
+  time: number,
+) {
+  const lighting = scene.lighting;
+  if (!lighting || lighting === 'warm-day') {
+    if (lighting === 'warm-day') {
+      ctx.save();
+      const sun = ctx.createRadialGradient(
+        width * 0.78,
+        height * 0.14,
+        20,
+        width * 0.78,
+        height * 0.14,
+        width * 0.65,
+      );
+      sun.addColorStop(0, 'rgba(254, 240, 138, 0.14)');
+      sun.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = sun;
+      ctx.fillRect(0, 0, width, height);
+      ctx.restore();
+    }
+    return;
+  }
+
+  ctx.save();
+  if (lighting === 'golden-sunset') {
+    const grad = ctx.createLinearGradient(0, 0, 0, height);
+    grad.addColorStop(0, 'rgba(234, 88, 12, 0.24)');
+    grad.addColorStop(0.5, 'rgba(245, 158, 11, 0.18)');
+    grad.addColorStop(1, 'rgba(124, 45, 18, 0.22)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+
+    const orb = ctx.createRadialGradient(
+      width * 0.22,
+      height * 0.25,
+      10,
+      width * 0.22,
+      height * 0.25,
+      width * 0.45,
+    );
+    orb.addColorStop(0, 'rgba(253, 186, 116, 0.28)');
+    orb.addColorStop(1, 'rgba(253, 186, 116, 0)');
+    ctx.fillStyle = orb;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+    return;
+  }
+
+  // Haunted Moonlit Night: blue night tint + vignette + glowing lantern/mashal/campfire/chudail eye lights
+  ctx.fillStyle = 'rgba(7, 19, 58, 0.56)';
+  ctx.fillRect(0, 0, width, height);
+
+  const moonGlow = ctx.createRadialGradient(
+    width * 0.82,
+    height * 0.15,
+    12,
+    width * 0.82,
+    height * 0.15,
+    width * 0.45,
+  );
+  moonGlow.addColorStop(0, 'rgba(186, 230, 253, 0.22)');
+  moonGlow.addColorStop(1, 'rgba(15, 23, 42, 0)');
+  ctx.fillStyle = moonGlow;
+  ctx.fillRect(0, 0, width, height);
+
+  // Dark moonlit edge vignette
+  const vig = ctx.createRadialGradient(
+    width * 0.5,
+    height * 0.48,
+    Math.max(width, height) * 0.22,
+    width * 0.5,
+    height * 0.5,
+    Math.max(width, height) * 0.68,
+  );
+  vig.addColorStop(0, 'rgba(2, 6, 23, 0)');
+  vig.addColorStop(1, 'rgba(2, 6, 23, 0.72)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, width, height);
+
+  // Additive glowing radial halos for Mashal / Lantern / Campfire props & Horror eye glow
+  const flicker = 0.92 + Math.sin(time * 13) * 0.08;
+  for (const layer of scene.layers) {
+    if (!layer.visible) continue;
+    const tr = interpolateLayerTransform(layer, time);
+
+    if (layer.kind === 'prop' && layer.presetId === 'campfire') {
+      const glow = ctx.createRadialGradient(tr.x, tr.y, 12, tr.x, tr.y, 190 * flicker * tr.scale);
+      glow.addColorStop(0, 'rgba(254, 240, 138, 0.52)');
+      glow.addColorStop(0.45, 'rgba(249, 115, 22, 0.28)');
+      glow.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(tr.x, tr.y, 190 * flicker * tr.scale, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (layer.kind === 'character') {
+      const hasLamp =
+        layer.handProps?.left === 'lantern' ||
+        layer.handProps?.left === 'mashal' ||
+        layer.handProps?.right === 'lantern' ||
+        layer.handProps?.right === 'mashal';
+      if (hasLamp) {
+        const lx = tr.x + (layer.flipX ? -48 : 48) * tr.scale;
+        const ly = tr.y - 45 * tr.scale;
+        const glow = ctx.createRadialGradient(lx, ly, 10, lx, ly, 175 * flicker * tr.scale);
+        glow.addColorStop(0, 'rgba(254, 249, 195, 0.55)');
+        glow.addColorStop(0.5, 'rgba(245, 158, 11, 0.25)');
+        glow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 175 * flicker * tr.scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (layer.presetId === 'horror-chudail' || layer.eyeStyle === 'glowing-ghost') {
+        const ex = tr.x;
+        const ey = tr.y - 125 * tr.scale;
+        const eg = ctx.createRadialGradient(ex, ey, 4, ex, ey, 65 * tr.scale);
+        eg.addColorStop(0, 'rgba(224, 242, 254, 0.34)');
+        eg.addColorStop(1, 'rgba(224, 242, 254, 0)');
+        ctx.fillStyle = eg;
+        ctx.beginPath();
+        ctx.arc(ex, ey, 65 * tr.scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
+}
+
 export interface RenderOptions {
   time: number;
   isPlaying: boolean;
@@ -2698,6 +2936,7 @@ export interface RenderOptions {
   showSelection?: boolean;
   audioClips?: AudioClip[];
   sceneGlobalOffset?: number;
+  proxyScale?: number;
   onAssetLoad?: () => void;
 }
 
@@ -2710,7 +2949,15 @@ export function renderSceneToCanvas(
 ) {
   ctx.clearRect(0, 0, width, height);
 
-  const cam = computeDynamicCameraTransform(scene, options.time, options.isPlaying);
+  const cam = computeDynamicCameraTransform(
+    scene,
+    options.time,
+    options.isPlaying,
+    options.audioClips,
+    options.sceneGlobalOffset ?? 0,
+    width,
+    height,
+  );
 
   ctx.save();
   if (cam.zoom !== 1 || cam.panX !== 0 || cam.panY !== 0 || cam.tiltRad !== 0) {
@@ -2732,11 +2979,24 @@ export function renderSceneToCanvas(
     options.onAssetLoad,
   );
 
+  // Pre-collect visible human character X coordinates so characters auto-gaze toward partners
+  const humanCenters = scene.layers
+    .filter(
+      (l): l is CharacterLayer =>
+        l.visible &&
+        l.kind === 'character' &&
+        l.presetId !== 'village-dog' &&
+        l.presetId !== 'village-cat',
+    )
+    .map((l) => ({ id: l.id, x: interpolateLayerTransform(l, options.time).x, flipX: l.flipX }));
+
   let selectedOverlay: {
     layer: StudioLayer;
     transform: LayerTransform;
     width: number;
     height: number;
+    parallaxX: number;
+    parallaxY: number;
   } | null = null;
 
   for (const layer of scene.layers) {
@@ -2774,7 +3034,22 @@ export function renderSceneToCanvas(
                 layer.linkedAudioClipId,
               )
             : null;
-        drawCharacter(ctx, layer, options.time, options.isPlaying, lipSample);
+        const partner = humanCenters.find((h) => h.id !== layer.id);
+        let autoGaze = 0.25;
+        if (partner) {
+          const facingDir = layer.flipX ? -1 : 1;
+          const worldDirToPartner = partner.x >= transform.x ? 1 : -1;
+          autoGaze = worldDirToPartner === facingDir ? 1.15 : -1.15;
+        }
+        drawCharacter(
+          ctx,
+          layer,
+          options.time,
+          options.isPlaying,
+          lipSample,
+          options.proxyScale ?? 1,
+          autoGaze,
+        );
         break;
       }
       case 'prop':
@@ -2812,16 +3087,24 @@ export function renderSceneToCanvas(
     ctx.restore();
 
     if (options.showSelection && options.selectedLayerId === layer.id) {
-      selectedOverlay = { layer, transform, width: bounds.width, height: bounds.height };
+      selectedOverlay = {
+        layer,
+        transform,
+        width: bounds.width,
+        height: bounds.height,
+        parallaxX: parallax.dx,
+        parallaxY: parallax.dy,
+      };
     }
   }
 
   drawWeatherEffect(ctx, scene.weather, width, height, options.time);
+  drawSceneLightingGrade(ctx, scene, width, height, options.time);
 
   if (selectedOverlay) {
-    const { layer: selLayer, transform, width: bw, height: bh } = selectedOverlay;
+    const { layer: selLayer, transform, width: bw, height: bh, parallaxX, parallaxY } = selectedOverlay;
     ctx.save();
-    ctx.translate(transform.x, transform.y);
+    ctx.translate(transform.x + parallaxX, transform.y + parallaxY);
     ctx.rotate((transform.rotation * Math.PI) / 180);
     ctx.scale(transform.scale, transform.scale);
 
@@ -2850,6 +3133,24 @@ export function renderSceneToCanvas(
     ctx.arc(bw / 2 + 8, bh / 2 + 8, 10 * invS, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+
+    if (
+      selLayer.kind === 'character' &&
+      selLayer.showRigGizmo !== false &&
+      selLayer.presetId !== 'village-dog' &&
+      selLayer.presetId !== 'village-cat'
+    ) {
+      drawCharacterCyanBoneGizmo(
+        ctx,
+        selLayer,
+        invS,
+        options.time,
+        options.isPlaying,
+        options.audioClips,
+        scene.id,
+        options.sceneGlobalOffset ?? 0,
+      );
+    }
 
     if (
       selLayer.kind === 'image' &&
@@ -2891,6 +3192,7 @@ export type CanvasHitResult =
   | { type: 'rotate'; layerId: string }
   | { type: 'scale'; layerId: string }
   | { type: 'joint'; layerId: string; jointKey: PuppetJointKey; width: number; height: number }
+  | { type: 'pelvis-ik'; layerId: string; originPelvisY: number }
   | {
       type: 'bone-rotate';
       layerId: string;
@@ -2910,10 +3212,21 @@ export function hitTestScene(
   selectedLayerId: string | null,
   width = 1280,
   height = 720,
+  audioClips?: AudioClip[],
+  sceneGlobalOffset = 0,
 ): CanvasHitResult {
-  const camZoom = scene.camera?.zoom ?? 1;
-  const camPanX = scene.camera?.panX ?? 0;
-  const camPanY = scene.camera?.panY ?? 0;
+  const cam = computeDynamicCameraTransform(
+    scene,
+    time,
+    false,
+    audioClips,
+    sceneGlobalOffset,
+    width,
+    height,
+  );
+  const camZoom = cam.zoom;
+  const camPanX = cam.panX;
+  const camPanY = cam.panY;
   const worldX = (pointX - width / 2 + camPanX * width) / camZoom + width / 2;
   const worldY = (pointY - height / 2 + camPanY * height) / camZoom + height / 2;
 
@@ -2922,9 +3235,10 @@ export function hitTestScene(
     if (sel && !sel.locked) {
       const tr = interpolateLayerTransform(sel, time);
       const { width: bw, height: bh } = getLayerLocalBounds(ctx, sel);
+      const parallax = computeParallaxOffset(camPanX, camPanY, width, height, sel.parallaxDepth ?? 0);
       const rad = (-tr.rotation * Math.PI) / 180;
-      const dx = worldX - tr.x;
-      const dy = worldY - tr.y;
+      const dx = worldX - (tr.x + parallax.dx);
+      const dy = worldY - (tr.y + parallax.dy);
       const lx = (dx * Math.cos(rad) - dy * Math.sin(rad)) / tr.scale;
       const ly = (dx * Math.sin(rad) + dy * Math.cos(rad)) / tr.scale;
 
@@ -2934,6 +3248,48 @@ export function hitTestScene(
       }
       if (Math.hypot(lx - (bw / 2 + 8), ly - (bh / 2 + 8)) <= 22 * invS) {
         return { type: 'scale', layerId: sel.id };
+      }
+
+      if (
+        sel.kind === 'character' &&
+        sel.showRigGizmo !== false &&
+        sel.presetId !== 'village-dog' &&
+        sel.presetId !== 'village-cat'
+      ) {
+        const activeExpr = resolveEmotionAtTime(sel, time);
+        const activeAngle = resolveAngleAtTime(sel, time);
+        if (activeAngle !== 'back') {
+          const angleScaleX = activeAngle === 'side' ? 0.86 : activeAngle === 'front' ? 1.03 : 1;
+          const childScale = sel.bodyBuild === 'child' ? 0.72 : 1;
+          const sx = (sel.flipX ? -1 : 1) * angleScaleX * (childScale < 1 ? childScale * 1.14 : 1);
+          const mapY = (y: number) => (childScale < 1 ? 194 + (y - 194) * childScale : y);
+          const lipSample =
+            sel.animateTalk && audioClips
+              ? sampleMouthState(audioClips, scene.id, time, sceneGlobalOffset, sel.linkedAudioClipId)
+              : null;
+          const mocap = computeAutoSyncMotion(time, false, lipSample?.openness ?? 0, sel);
+          const rig = computeToonCraftCharacterJoints(sel, time, false, lipSample, mocap, activeExpr);
+
+          for (const h of rig.handles) {
+            if (Math.hypot(lx - h.x * sx, ly - mapY(h.y)) <= 18 * invS) {
+              if (h.key === 'pelvis') {
+                return {
+                  type: 'pelvis-ik',
+                  layerId: sel.id,
+                  originPelvisY: sel.rigOffsets?.pelvisY ?? 0,
+                };
+              }
+              return {
+                type: 'bone-rotate',
+                layerId: sel.id,
+                boneId: h.boneId,
+                headX: h.parentX * sx,
+                headY: mapY(h.parentY),
+                bindDeltaDeg: sel.boneOverrides?.[h.boneId] ?? 0,
+              };
+            }
+          }
+        }
       }
       if (sel.kind === 'image' && sel.autoRig?.enabled && sel.autoRig.showGizmo !== false) {
         const sx = sel.flipX ? -1 : 1;

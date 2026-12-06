@@ -1,0 +1,11 @@
+{
+  "brand": "ToonCraft Studio",
+  "category": "Characters/Parts/Hands",
+  "files": [
+    { "id": "explaining", "name": "Explaining / Talking", "file": "hand_explaining.svg" },
+    { "id": "pointing", "name": "Pointing", "file": "hand_pointing.svg" },
+    { "id": "namaste", "name": "Namaste", "file": "hand_namaste.svg" },
+    { "id": "holding-prop", "name": "Holding Prop", "file": "hand_holding_prop.svg" },
+    { "id": "relaxed", "name": "Relaxed", "file": "hand_relaxed.svg" }
+  ]
+}

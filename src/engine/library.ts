@@ -13,6 +13,7 @@ import type {
   PropPresetId,
   PuppetAutoRig,
   Scene,
+  SceneLightingPreset,
   SfxPresetId,
   SpriteMotion,
   SpriteSheetCrop,
@@ -51,7 +52,7 @@ export const CHARACTER_CATALOG: CharacterCatalogItem[] = [
     iconPath: '/assets/tooncraft_studio/characters/humans/sarpanch_elder.svg',
     primaryColor: '#f59e0b',
     secondaryColor: '#1e3a8a',
-    tagline: 'Yellow kurta, dark blue Sadri & white dhoti',
+    tagline: 'White pagdi, yellow kurta & dark blue Nehru jacket',
   },
   {
     id: 'gaon-kisan',
@@ -95,13 +96,13 @@ export const CHARACTER_CATALOG: CharacterCatalogItem[] = [
   },
   {
     id: 'gaon-villager',
-    name: 'Gaon Villager (Kurta)',
+    name: 'Gaon Villager (Gamcha & Dhoti)',
     category: 'story',
     tags: ['men'],
     iconPath: '/assets/tooncraft_studio/characters/humans/gaon_villager.svg',
-    primaryColor: '#86efac',
+    primaryColor: '#ded4bc',
     secondaryColor: '#f8fafc',
-    tagline: 'Light green kurta & white pajama',
+    tagline: 'Beige kurta, red checkered gamcha & white dhoti',
   },
   {
     id: 'gaon-laborer',
@@ -691,6 +692,7 @@ export const CHARACTER_OUTFIT_OPTIONS: Array<{ id: CharacterOutfit; name: string
   { id: 'default', name: 'Default (Preset)' },
   { id: 'sadri-kurta', name: 'Kurta + Sadri Jacket' },
   { id: 'nehru-kurta', name: 'Kurta + Nehru Jacket' },
+  { id: 'villager-gamcha', name: 'Beige Kurta + Red Checkered Gamcha' },
   { id: 'banyan-lungi', name: 'Banyan & Lungi' },
   { id: 'constable-khaki', name: 'Khaki Constable Uniform' },
   { id: 'kurta-dhoti', name: 'Villager Kurta & Dhoti' },
@@ -719,11 +721,26 @@ export const INTERACT_TOOL_OPTIONS: Array<{
 
 export const CAMERA_MOTION_OPTIONS: Array<{ id: CameraMotionId; name: string }> = [
   { id: 'auto-context', name: 'Auto Context (Smart Cinematic)' },
+  { id: 'auto-dialog-focus', name: 'Auto Dialog Focus (Speaker Zoom)' },
   { id: 'vehicle-shake', name: 'Vehicle Ride Sway + Engine Vibration' },
   { id: 'cinematic-pan', name: 'Cinematic Tracking Pan' },
   { id: 'slow-push', name: 'Dramatic Push-In Zoom' },
   { id: 'handheld', name: 'Handheld Action Cam' },
   { id: 'static', name: 'Static / Locked' },
+];
+
+export const SCENE_LIGHTING_OPTIONS: Array<{
+  id: SceneLightingPreset;
+  name: string;
+  desc: string;
+}> = [
+  { id: 'warm-day', name: 'Warm Village Day', desc: 'Crisp sunny daylight bounce' },
+  { id: 'golden-sunset', name: 'Golden Sunset', desc: 'Warm evening amber glow' },
+  {
+    id: 'haunted-night',
+    name: 'Haunted Moonlit Night',
+    desc: 'Blue moonlight tint, dark vignette & lamp glow',
+  },
 ];
 
 export function getPoseForProp(
@@ -765,7 +782,11 @@ export function createCharacterLayer(
     secondaryColor: preset.secondaryColor,
     ...(isTeacher ? { glasses: true } : {}),
     expression: isHorror ? 'spooky' : 'neutral',
-    pose: isHorror ? 'haunt' : preset.id === 'gaon-villager' ? 'walk' : 'idle',
+    pose: isHorror ? 'haunt' : preset.id === 'gaon-villager' ? 'idle' : 'idle',
+    eyeGaze: 'auto',
+    handPose: 'auto',
+    ikFootLock: true,
+    showRigGizmo: true,
     angle: 'three-quarter',
     headwear: 'default',
     outfit: 'default',
@@ -949,6 +970,7 @@ export function createEmptyScene(index: number): Scene {
       presetId: 'village-huts',
       solidColor: '#1e293b',
     },
+    lighting: 'warm-day',
     weather: 'none',
     camera: { zoom: 1, panX: 0, panY: 0 },
     layers: [],
@@ -958,27 +980,31 @@ export function createEmptyScene(index: number): Scene {
 export function createStarterProject(): StudioProject {
   const sarpanchPreset =
     CHARACTER_CATALOG.find((c) => c.id === 'sarpanch-elder') ?? CHARACTER_CATALOG[0];
-  const mahilaPreset =
-    CHARACTER_CATALOG.find((c) => c.id === 'gaon-mahila') ?? CHARACTER_CATALOG[1];
+  const villagerPreset =
+    CHARACTER_CATALOG.find((c) => c.id === 'gaon-villager') ??
+    CHARACTER_CATALOG.find((c) => c.id === 'gaon-mahila') ??
+    CHARACTER_CATALOG[1];
   const dogPreset =
     CHARACTER_CATALOG.find((c) => c.id === 'village-dog') ?? CHARACTER_CATALOG[2];
 
-  const sarpanch = createCharacterLayer(sarpanchPreset, 410, 470);
-  sarpanch.pose = 'walk';
-  sarpanch.expression = 'neutral';
-  sarpanch.keyframes = [
-    { id: makeId('kf'), time: 0, x: 320, y: 470, scale: 0.94, rotation: 0, opacity: 1, easing: 'easeInOut' },
-    { id: makeId('kf'), time: 2.5, x: 465, y: 472, scale: 0.96, rotation: 0, opacity: 1, easing: 'easeInOut' },
-  ];
+  const sarpanch = createCharacterLayer(sarpanchPreset, 455, 470);
+  sarpanch.pose = 'talk';
+  sarpanch.handPose = 'explaining';
+  sarpanch.eyeGaze = 'right';
+  sarpanch.expression = 'talking';
+  sarpanch.ikFootLock = true;
+  sarpanch.showRigGizmo = true;
 
-  const mahila = createCharacterLayer(mahilaPreset, 830, 470);
-  mahila.pose = 'talk';
-  mahila.flipX = true;
-  mahila.expression = 'talking';
+  const villager = createCharacterLayer(villagerPreset, 815, 470);
+  villager.pose = 'idle';
+  villager.flipX = true;
+  villager.eyeGaze = 'right';
+  villager.expression = 'neutral';
+  villager.ikFootLock = true;
 
-  const dog = createCharacterLayer(dogPreset, 650, 565);
-  dog.pose = 'walk';
-  dog.baseTransform.scale = 0.72;
+  const dog = createCharacterLayer(dogPreset, 635, 575);
+  dog.pose = 'idle';
+  dog.baseTransform.scale = 0.68;
 
   const sparrow = createPropLayer('sparrow', 'Chidiya (Sparrow)', '#d97706', 240, 135);
   sparrow.keyframes = [
@@ -986,10 +1012,10 @@ export function createStarterProject(): StudioProject {
     { id: makeId('kf'), time: 5, x: 1080, y: 115, scale: 0.75, rotation: 0, opacity: 1, easing: 'linear' },
   ];
 
-  const bubble = createTextLayer('Namaste Sarpanch ji! Gaon me aapka swagat hai!', 640, 175);
+  const bubble = createTextLayer('Gaon ke vikas ke liye sabhi ki sahmati zaroori hai!', 640, 145);
   bubble.keyframes = [
-    { id: makeId('kf'), time: 0, x: 640, y: 195, scale: 0.75, rotation: 0, opacity: 0, easing: 'easeInOut' },
-    { id: makeId('kf'), time: 0.7, x: 640, y: 175, scale: 1, rotation: 0, opacity: 1, easing: 'easeInOut' },
+    { id: makeId('kf'), time: 0, x: 640, y: 165, scale: 0.75, rotation: 0, opacity: 0, easing: 'easeInOut' },
+    { id: makeId('kf'), time: 0.7, x: 640, y: 145, scale: 1, rotation: 0, opacity: 1, easing: 'easeInOut' },
   ];
 
   return {
@@ -1001,15 +1027,16 @@ export function createStarterProject(): StudioProject {
     scenes: [
       {
         id: makeId('scene'),
-        name: 'Scene 1: Gaon Road',
+        name: 'Scene 1: Gaon Chabutra',
         duration: 5,
         background: {
           presetId: 'village-huts',
           solidColor: '#22c55e',
         },
+        lighting: 'warm-day',
         weather: 'none',
-        camera: { zoom: 1, panX: 0, panY: 0 },
-        layers: [sparrow, dog, sarpanch, mahila, bubble],
+        camera: { zoom: 1, panX: 0, panY: 0, motion: 'auto-context' },
+        layers: [sparrow, dog, sarpanch, villager, bubble],
       },
     ],
     audioClips: [

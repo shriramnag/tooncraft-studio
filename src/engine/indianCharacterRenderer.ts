@@ -3,14 +3,20 @@ import type {
   CharacterHeadwear,
   CharacterLayer,
   CharacterOutfit,
+  HandGesturePose,
   HandPropId,
   VisemeShape,
 } from '../types/studio';
+import { getOrCreateCachedPartTexture } from './characterAssembler';
 import type { MouthSample } from './lipsync';
 import { computeAutoSyncMotion } from './mocap';
 import { solveToonCraft12BoneCharacterPose } from './skeletalRig';
 import { drawHandPropAtSocket } from './studioAssets';
-import { resolveAngleAtTime, resolveEmotionAtTime } from './studioPro';
+import {
+  resolveAngleAtTime,
+  resolveEmotionAtTime,
+  resolveHeadTurnAtTime,
+} from './studioPro';
 
 interface CharacterVisualProfile {
   resolvedId: string;
@@ -19,6 +25,8 @@ interface CharacterVisualProfile {
   hairColor: string;
   hairStyle:
     | 'bald-white-sides'
+    | 'pagdi-white'
+    | 'pagdi-rajasthani'
     | 'gamcha'
     | 'parted'
     | 'bun'
@@ -35,15 +43,22 @@ interface CharacterVisualProfile {
   bottomColor: string;
   bottomShade: string;
   accentColor: string;
-  shoeType: 'sandals' | 'shoes' | 'barefoot' | 'boots';
+  shoeType: 'jutti' | 'sandals' | 'shoes' | 'barefoot' | 'boots';
   shoeColor: string;
   plump?: boolean;
+  buildWidthScale?: number;
+  childScale?: number;
+  elderly?: boolean;
+  ghostMorph?: number;
+  angryRedTint?: boolean;
+  sweatDrop?: boolean;
   female?: boolean;
   bareChest?: boolean;
   vestBanyan?: boolean;
   kurta?: boolean;
   longKurta?: boolean;
   halfSleeve?: boolean;
+  gamchaCheckered?: boolean;
   sashColor?: string;
   glasses?: boolean;
   mustache?: 'none' | 'thin' | 'thick' | 'handlebar';
@@ -100,6 +115,19 @@ function darkenHex(hex: string, factor = 0.78): string {
   return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
 }
 
+function blendHex(hexA: string, hexB: string, t: number): string {
+  const mA = hexA.trim().match(/^#([0-9a-f]{6})$/i);
+  const mB = hexB.trim().match(/^#([0-9a-f]{6})$/i);
+  if (!mA || !mB) return hexA;
+  const c = Math.max(0, Math.min(1, t));
+  const nA = parseInt(mA[1], 16);
+  const nB = parseInt(mB[1], 16);
+  const r = Math.round(((nA >> 16) & 255) * (1 - c) + ((nB >> 16) & 255) * c);
+  const g = Math.round(((nA >> 8) & 255) * (1 - c) + ((nB >> 8) & 255) * c);
+  const b = Math.round((nA & 255) * (1 - c) + (nB & 255) * c);
+  return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+}
+
 function resolveProfile(layer: CharacterLayer): CharacterVisualProfile {
   const rawId = layer.presetId;
   const resolvedId = LEGACY_PRESET_ALIAS[rawId] ?? rawId;
@@ -126,6 +154,9 @@ function resolveProfile(layer: CharacterLayer): CharacterVisualProfile {
       accentColor: layer.secondaryColor || '#facc15',
       shoeType: 'barefoot',
       shoeColor: '#78350f',
+      buildWidthScale: 1,
+      childScale: 1,
+      ghostMorph: 0,
       female: isDevi,
       bareChest: !isDevi,
       kurta: false,
@@ -139,10 +170,10 @@ function resolveProfile(layer: CharacterLayer): CharacterVisualProfile {
       case 'sarpanch-elder':
         base = {
           resolvedId,
-          skin: '#cf8b5e',
-          skinShade: '#ab6b43',
+          skin: '#e5ad82',
+          skinShade: '#c48559',
           hairColor: '#e2e8f0',
-          hairStyle: 'bald-white-sides',
+          hairStyle: 'pagdi-white',
           topColor: layer.primaryColor || '#f59e0b',
           topShade: darkenHex(layer.primaryColor || '#f59e0b', 0.78),
           jacketColor: layer.secondaryColor || '#1e3a8a',
@@ -151,11 +182,12 @@ function resolveProfile(layer: CharacterLayer): CharacterVisualProfile {
           bottomColor: '#f8fafc',
           bottomShade: '#cbd5e1',
           accentColor: layer.secondaryColor || '#1e3a8a',
-          shoeType: 'sandals',
-          shoeColor: '#451a03',
+          shoeType: 'jutti',
+          shoeColor: '#78350f',
           kurta: true,
           longKurta: true,
-          halfSleeve: true,
+          halfSleeve: false,
+          tilak: true,
           mustache: 'thick',
         };
         break;
@@ -268,21 +300,22 @@ function resolveProfile(layer: CharacterLayer): CharacterVisualProfile {
       case 'gaon-villager':
         base = {
           resolvedId,
-          skin: '#c98b5b',
-          skinShade: '#a3693d',
+          skin: '#d29263',
+          skinShade: '#ab6d42',
           hairColor: '#18181b',
           hairStyle: 'parted',
-          topColor: layer.primaryColor || '#86efac',
-          topShade: darkenHex(layer.primaryColor || '#86efac', 0.8),
-          bottomType: 'pants',
+          topColor: layer.primaryColor || '#ded4bc',
+          topShade: darkenHex(layer.primaryColor || '#ded4bc', 0.8),
+          bottomType: 'dhoti',
           bottomColor: layer.secondaryColor || '#f8fafc',
-          bottomShade: darkenHex(layer.secondaryColor || '#f8fafc', 0.85),
-          accentColor: '#475569',
+          bottomShade: darkenHex(layer.secondaryColor || '#f8fafc', 0.82),
+          accentColor: '#dc2626',
           shoeType: 'sandals',
-          shoeColor: '#334155',
+          shoeColor: '#78350f',
           kurta: true,
           longKurta: true,
-          halfSleeve: false,
+          halfSleeve: true,
+          gamchaCheckered: true,
           mustache: 'thick',
         };
         break;
@@ -454,6 +487,15 @@ function resolveProfile(layer: CharacterLayer): CharacterVisualProfile {
       base.jacketColor = '#1e1b18';
       base.jacketShade = '#09090b';
       base.bottomType = 'pants';
+    } else if (outfit === 'villager-gamcha') {
+      base.bareChest = false;
+      base.vestBanyan = false;
+      base.kurta = true;
+      base.longKurta = true;
+      base.halfSleeve = true;
+      base.jacketColor = undefined;
+      base.gamchaCheckered = true;
+      base.bottomType = 'dhoti';
     } else if (outfit === 'banyan-lungi') {
       base.bareChest = false;
       base.vestBanyan = true;
@@ -490,6 +532,40 @@ function resolveProfile(layer: CharacterLayer): CharacterVisualProfile {
       base.kurta = true;
       base.longKurta = true;
       base.bottomType = 'pants';
+    }
+  }
+
+  // Body Build & Age Morphing (Slim / Average / Heavy / Child + Elder Wrinkles & Grey Hair)
+  const build = layer.bodyBuild ?? 'average';
+  base.buildWidthScale =
+    build === 'slim' ? 0.84 : build === 'heavy' ? 1.24 : build === 'child' ? 0.9 : 1.0;
+  base.childScale = build === 'child' ? 0.72 : 1.0;
+  if (build === 'heavy') base.plump = true;
+  if (build === 'slim') base.plump = false;
+  if (build === 'child') {
+    base.plump = false;
+    base.mustache = 'none';
+    base.beard = false;
+  }
+
+  if (layer.elderly) {
+    base.elderly = true;
+    base.hairColor = '#e2e8f0';
+    if (!base.female) {
+      base.beard = true;
+    }
+  }
+
+  // Facial FX (Sweat, Red Angry Tint, Normal-to-Chudail Ghost Morph 0..1)
+  const gm = Math.max(0, Math.min(1, layer.facialFx?.ghostMorph ?? (base.ghost ? 1 : 0)));
+  base.ghostMorph = gm;
+  base.sweatDrop = Boolean(layer.facialFx?.sweatDrop);
+  base.angryRedTint = Boolean(layer.facialFx?.angryRedTint);
+  if (gm > 0 && !base.ghost) {
+    base.skin = blendHex(base.skin, '#cbd5e1', gm);
+    base.skinShade = blendHex(base.skinShade, '#94a3b8', gm);
+    if (gm >= 0.45) {
+      base.hairColor = blendHex(base.hairColor, '#090d16', (gm - 0.45) / 0.55);
     }
   }
 
@@ -581,6 +657,27 @@ function drawFootShape(
     ctx.beginPath();
     ctx.moveTo(2, 3);
     ctx.quadraticCurveTo(10, 5, 14, 10);
+    ctx.stroke();
+  } else if (p.shoeType === 'jutti') {
+    // Traditional Indian curved-toe Jutti / Mojari with embroidered piping
+    const juttiGrad = ctx.createLinearGradient(-7, 0, 26, 13);
+    juttiGrad.addColorStop(0, isBack ? '#57280a' : '#78350f');
+    juttiGrad.addColorStop(1, '#451a03');
+    ctx.fillStyle = juttiGrad;
+    ctx.beginPath();
+    ctx.moveTo(-7, 2);
+    ctx.lineTo(7, 2);
+    ctx.quadraticCurveTo(18, 6, 28, 3);
+    ctx.quadraticCurveTo(25, 14, 14, 14);
+    ctx.lineTo(-7, 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(-3, 7);
+    ctx.quadraticCurveTo(11, 10, 24, 6);
     ctx.stroke();
   } else {
     // Closed shoe / boot
@@ -751,6 +848,134 @@ function drawArticulatedLeg(
   ctx.restore();
 }
 
+function resolveEffectiveHandPose(
+  posePref: HandGesturePose | undefined,
+  layerPose: CharacterLayer['pose'],
+  hasProp: boolean,
+  isTalkingGesture: boolean,
+): Exclude<HandGesturePose, 'auto'> {
+  if (posePref && posePref !== 'auto') return posePref;
+  if (hasProp || ['plough', 'dig', 'harvest', 'carry-pot'].includes(layerPose)) {
+    return 'holding-prop';
+  }
+  if (isTalkingGesture || layerPose === 'talk' || layerPose === 'wave') {
+    return 'explaining';
+  }
+  return 'relaxed';
+}
+
+function drawHandGestureShape(
+  ctx: CanvasRenderingContext2D,
+  armSkin: string,
+  skinShade: string,
+  gesture: Exclude<HandGesturePose, 'auto'>,
+) {
+  ctx.fillStyle = armSkin;
+  ctx.strokeStyle = OUTLINE_INK;
+  ctx.lineWidth = 1.65;
+
+  if (gesture === 'explaining') {
+    // Open expressive 5-finger talking hand (Sarpanch gesture)
+    ctx.beginPath();
+    ctx.moveTo(-4.5, -1);
+    ctx.lineTo(5, -1);
+    ctx.quadraticCurveTo(9, 4, 11, 10);
+    ctx.lineTo(13, 18);
+    ctx.quadraticCurveTo(10.5, 20, 8.5, 14);
+    ctx.lineTo(9.5, 24);
+    ctx.quadraticCurveTo(7, 26, 5.5, 16);
+    ctx.lineTo(4.5, 26);
+    ctx.quadraticCurveTo(2, 27, 1, 16);
+    ctx.lineTo(-0.5, 25);
+    ctx.quadraticCurveTo(-3, 25, -3.5, 15);
+    ctx.lineTo(-6.5, 21);
+    ctx.quadraticCurveTo(-9, 20, -8, 12);
+    ctx.quadraticCurveTo(-8.5, 5, -4.5, -1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = skinShade;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(-2, 7);
+    ctx.quadraticCurveTo(2, 10, 5, 7);
+    ctx.stroke();
+  } else if (gesture === 'pointing') {
+    // Extended index finger with curled palm
+    ctx.beginPath();
+    ctx.moveTo(-4.5, -1);
+    ctx.lineTo(5, -1);
+    ctx.lineTo(9.5, 11);
+    ctx.lineTo(14.5, 21);
+    ctx.quadraticCurveTo(14, 24, 11, 23);
+    ctx.lineTo(5, 14);
+    ctx.lineTo(4, 21);
+    ctx.quadraticCurveTo(1, 23, -2, 21);
+    ctx.lineTo(-6, 17);
+    ctx.quadraticCurveTo(-8.5, 10, -4.5, -1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (gesture === 'namaste') {
+    // Upright joined palm profile for Namaste
+    ctx.beginPath();
+    ctx.moveTo(-4, -1);
+    ctx.lineTo(4.5, -1);
+    ctx.lineTo(6.5, 11);
+    ctx.quadraticCurveTo(7, 23, 1.5, 26);
+    ctx.quadraticCurveTo(-3.5, 26, -5, 17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = skinShade;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(1, 5);
+    ctx.lineTo(1.5, 23);
+    ctx.stroke();
+  } else if (gesture === 'holding-prop') {
+    // Closed C-grip wrapped hand for tools & props
+    ctx.beginPath();
+    ctx.moveTo(-5, -1);
+    ctx.lineTo(5.5, -1);
+    ctx.quadraticCurveTo(9, 7, 8, 16);
+    ctx.quadraticCurveTo(5, 21, -2, 20);
+    ctx.quadraticCurveTo(-7.5, 18, -7, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = skinShade;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-3, 9);
+    ctx.lineTo(5, 9);
+    ctx.moveTo(-2, 14);
+    ctx.lineTo(5, 14);
+    ctx.stroke();
+  } else {
+    // Relaxed natural curved palm & fingers
+    ctx.beginPath();
+    ctx.moveTo(-4.5, -1);
+    ctx.lineTo(5, -1);
+    ctx.quadraticCurveTo(8, 7, 6.5, 16);
+    ctx.quadraticCurveTo(4, 23, 0.5, 22);
+    ctx.quadraticCurveTo(-3, 21, -5, 14);
+    ctx.lineTo(-7, 9);
+    ctx.quadraticCurveTo(-8.5, 5, -4.5, -1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = skinShade;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(-1, 11);
+    ctx.lineTo(-0.5, 20);
+    ctx.moveTo(2, 10.5);
+    ctx.lineTo(2.5, 20);
+    ctx.stroke();
+  }
+}
+
 function drawArticulatedArm(
   ctx: CanvasRenderingContext2D,
   p: CharacterVisualProfile,
@@ -762,12 +987,14 @@ function drawArticulatedArm(
   isBack: boolean,
   time: number,
   isPlaying: boolean,
-  attachedProp?: HandPropId,
+  attachedProp: HandPropId | undefined,
+  handGesture: Exclude<HandGesturePose, 'auto'>,
 ) {
   const upperLen = 64;
   const foreLen = 56;
-  const upperW = p.plump ? 10 : p.female ? 7.2 : 8.2;
-  const foreW = p.plump ? 8 : p.female ? 5.8 : 6.8;
+  const armBuildW = p.buildWidthScale ?? 1;
+  const upperW = (p.plump ? 10 : p.female ? 7.2 : 8.2) * (armBuildW < 1 ? 0.88 : 1);
+  const foreW = (p.plump ? 8 : p.female ? 5.8 : 6.8) * (armBuildW < 1 ? 0.88 : 1);
   const armSkin = isBack ? p.skinShade : p.skin;
   const sleeveFill =
     p.bareChest || p.vestBanyan ? armSkin : isBack ? p.topShade : p.topColor;
@@ -797,7 +1024,7 @@ function drawArticulatedArm(
   ctx.fill();
   ctx.stroke();
 
-  // Rolled or crisp short-sleeve cuff if halfSleeve
+  // Rolled sleeve cuff on halfSleeve kurta (e.g. Villager mockup)
   if (p.halfSleeve && !p.bareChest && !p.vestBanyan) {
     ctx.fillStyle = armSkin;
     ctx.beginPath();
@@ -806,6 +1033,11 @@ function drawArticulatedArm(
     ctx.lineTo(upperW - 1.5, upperLen + 1);
     ctx.lineTo(-upperW + 1.5, upperLen + 1);
     ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = isBack ? p.topShade : p.topColor;
+    drawRounded(ctx, -upperW - 0.5, upperLen * 0.63, upperW * 2 + 1, 8, 2.5);
     ctx.fill();
     ctx.stroke();
   }
@@ -824,38 +1056,16 @@ function drawArticulatedArm(
   ctx.stroke();
 
   if (!p.halfSleeve && !p.bareChest && !p.vestBanyan && p.resolvedId === 'shopkeeper-seth') {
-    // Rolled shirt cuff accent near elbow
     ctx.fillStyle = isBack ? p.topShade : p.topColor;
     drawRounded(ctx, -foreW - 2, -2, (foreW + 2) * 2, 11, 3);
     ctx.fill();
     ctx.stroke();
   }
 
-  // Hand at Wrist Joint (articulated palm + thumb + fingers)
+  // Hand at Wrist Joint (Switchable 5 Hand Pose Gestures)
   ctx.translate(0, foreLen);
   ctx.rotate(handRad);
-  ctx.fillStyle = armSkin;
-  ctx.beginPath();
-  ctx.moveTo(-4.5, -1);
-  ctx.lineTo(5, -1);
-  ctx.quadraticCurveTo(8, 7, 6.5, 16);
-  ctx.quadraticCurveTo(4, 23, 0.5, 22);
-  ctx.quadraticCurveTo(-3, 21, -5, 14);
-  ctx.lineTo(-7, 9);
-  ctx.quadraticCurveTo(-8.5, 5, -4.5, -1);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Subtle finger separation creases
-  ctx.strokeStyle = p.skinShade;
-  ctx.lineWidth = 0.9;
-  ctx.beginPath();
-  ctx.moveTo(-1, 11);
-  ctx.lineTo(-0.5, 20);
-  ctx.moveTo(2, 10.5);
-  ctx.lineTo(2.5, 20);
-  ctx.stroke();
+  drawHandGestureShape(ctx, armSkin, p.skinShade, handGesture);
 
   // Hand Bone Prop Socket
   if (attachedProp && attachedProp !== 'none') {
@@ -866,6 +1076,75 @@ function drawArticulatedArm(
     ctx.restore();
   }
 
+  ctx.restore();
+}
+
+function drawGamchaCheckeredScarf(
+  ctx: CanvasRenderingContext2D,
+  proxyScale: number,
+  clothSway: number,
+) {
+  const w = 22;
+  const h = 92;
+  const cached = getOrCreateCachedPartTexture('gamcha_checkered_v1', w, h, proxyScale, (oCtx) => {
+    oCtx.fillStyle = '#f8fafc';
+    oCtx.fillRect(0, 0, w, h);
+    oCtx.fillStyle = '#dc2626';
+    for (let x = 0; x < w; x += 6) {
+      oCtx.fillRect(x, 0, 3, h);
+    }
+    oCtx.fillStyle = 'rgba(185, 28, 28, 0.72)';
+    for (let y = 0; y < h; y += 6) {
+      oCtx.fillRect(0, y, w, 3);
+    }
+  });
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(6, -71);
+  ctx.quadraticCurveTo(18, -72, 23, -63);
+  ctx.quadraticCurveTo(25 + clothSway * 0.6, -24, 24 + clothSway, 16);
+  ctx.lineTo(8 + clothSway, 16);
+  ctx.quadraticCurveTo(10 + clothSway * 0.4, -22, 6, -71);
+  ctx.closePath();
+
+  if (cached) {
+    ctx.save();
+    ctx.clip();
+    ctx.drawImage(
+      cached.surface as CanvasImageSource,
+      4 + Math.min(0, clothSway),
+      -72,
+      24 + Math.abs(clothSway),
+      90,
+    );
+    ctx.restore();
+  } else {
+    ctx.fillStyle = '#dc2626';
+    ctx.fill();
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(11, -69);
+    ctx.lineTo(13 + clothSway, 14);
+    ctx.moveTo(17, -69);
+    ctx.lineTo(19 + clothSway, 14);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = OUTLINE_INK;
+  ctx.lineWidth = 1.65;
+  ctx.stroke();
+
+  // Gamcha bottom tassel fringe swaying slightly behind fabric
+  ctx.strokeStyle = '#f8fafc';
+  ctx.lineWidth = 1.3;
+  for (let fx = 10; fx <= 22; fx += 4) {
+    ctx.beginPath();
+    ctx.moveTo(fx + clothSway, 16);
+    ctx.lineTo(fx + clothSway * 1.3, 24);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -883,8 +1162,10 @@ function drawTorsoAndGarments(
   utRad: number,
   breathScaleY: number,
   isBack: boolean,
+  clothSway: number,
+  proxyScale: number,
 ) {
-  const wScale = p.plump ? 1.24 : p.female ? 0.9 : 1.0;
+  const wScale = (p.plump ? 1.24 : p.female ? 0.9 : 1.0) * (p.buildWidthScale ?? 1);
   const bellyBulge = p.plump ? 9 : 0;
   const chestHalfW = 26 * wScale;
   const waistHalfW = 22 * wScale + (p.plump ? 6 : p.female ? -2.5 : 0);
@@ -1142,12 +1423,12 @@ function drawTorsoAndGarments(
     }
 
     if (p.female && !isBack) {
-      // Saree diagonal pallu over shoulder with gold zari trim & crisp folds
+      // Saree diagonal pallu over shoulder with gold zari trim & secondary sway folds
       ctx.fillStyle = p.bottomColor;
       ctx.beginPath();
       ctx.moveTo(-21, -69);
-      ctx.lineTo(22, 1);
-      ctx.lineTo(6, 1);
+      ctx.lineTo(22 + clothSway * 0.35, 2);
+      ctx.lineTo(6 + clothSway * 0.45, 2);
       ctx.lineTo(-23, -46);
       ctx.closePath();
       ctx.fill();
@@ -1157,19 +1438,23 @@ function drawTorsoAndGarments(
       ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.moveTo(-19, -60);
-      ctx.lineTo(14, -2);
+      ctx.lineTo(14 + clothSway * 0.35, -1);
       ctx.moveTo(-21, -52);
-      ctx.lineTo(10, 0);
+      ctx.lineTo(10 + clothSway * 0.35, 1);
       ctx.stroke();
 
       ctx.fillStyle = p.accentColor;
       ctx.beginPath();
       ctx.moveTo(-17, -69);
-      ctx.lineTo(22, 1);
-      ctx.lineTo(17, 1);
+      ctx.lineTo(22 + clothSway * 0.35, 2);
+      ctx.lineTo(17 + clothSway * 0.35, 2);
       ctx.lineTo(-21, -67);
       ctx.closePath();
       ctx.fill();
+    }
+
+    if (p.gamchaCheckered && !isBack) {
+      drawGamchaCheckeredScarf(ctx, proxyScale, clothSway);
     }
 
     if (p.tattered) {
@@ -1201,9 +1486,13 @@ function drawFaceMouth(
   activeViseme: VisemeShape | null,
   openVal: number,
   isGhost: boolean,
+  offsetX = 9,
+  offsetY = -12,
+  yawScale = 1,
 ) {
   ctx.save();
-  ctx.translate(9, -12);
+  ctx.translate(offsetX, offsetY);
+  ctx.scale(yawScale, 1);
   ctx.strokeStyle = OUTLINE_INK;
   ctx.lineWidth = 1.55;
   ctx.lineCap = 'round';
@@ -1273,12 +1562,22 @@ function drawFaceMouth(
     ctx.fill();
     ctx.stroke();
   } else if (expr === 'happy') {
+    // Rich cartoon open grin showing upper teeth + shaded interior
+    ctx.fillStyle = '#7f1d1d';
     ctx.beginPath();
-    ctx.moveTo(-5.5, -1);
-    ctx.quadraticCurveTo(0, 4, 6, -1.5);
+    ctx.moveTo(-6, -1.5);
+    ctx.quadraticCurveTo(0, 6.5, 6.5, -1.5);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(-5, -1.2);
+    ctx.quadraticCurveTo(0, 2.2, 5.5, -1.2);
+    ctx.closePath();
+    ctx.fill();
   } else {
-    // Neutral / M
+    // Crisp closed mouth with subtle lip shadow
     ctx.beginPath();
     ctx.moveTo(-5.5, 0);
     ctx.quadraticCurveTo(0, 1.8, 5.5, -0.5);
@@ -1303,12 +1602,17 @@ function drawNeckAndHead(
   isPlaying: boolean,
   isBack: boolean,
   isSide: boolean,
+  clothSway: number,
+  gazeShift: number,
+  proxyScale: number,
 ) {
   ctx.save();
   ctx.translate(utX, utY);
   ctx.rotate(utRad);
   ctx.translate(0, -68); // Neck origin at top of upperTorso
   ctx.rotate(neckRad);
+
+  const childHeadZoom = (p.childScale ?? 1) < 1 ? 1.2 : 1;
 
   // NECK
   ctx.strokeStyle = OUTLINE_INK;
@@ -1338,6 +1642,9 @@ function drawNeckAndHead(
   // HEAD
   ctx.translate(0, -17);
   ctx.rotate(headRad);
+  if (childHeadZoom !== 1) {
+    ctx.scale(childHeadZoom, childHeadZoom);
+  }
 
   if (isBack) {
     ctx.fillStyle = p.hairStyle === 'bald-white-sides' ? p.skin : p.hairColor;
@@ -1363,227 +1670,348 @@ function drawNeckAndHead(
     return;
   }
 
-  // Realistic 1:6.5 3/4 Sculpted Head Contour (height 60px: y=0 chin to y=-60 crown)
+  // Resolve 2.5D Head Turn Parallax (yaw: -1 Left .. 0 Center .. +1 Right, pitch: nod)
+  const headTurn = resolveHeadTurnAtTime(layer, time, isPlaying);
+  const yaw = isSide ? (headTurn.yaw >= 0 ? 1 : -1) : headTurn.yaw;
+  const pitch = headTurn.pitch;
+  const pitchY = pitch * 3.5;
+  const centerShift = yaw * 8.8;
+  const farSymFactor = Math.max(0, 1 - Math.abs(yaw) / 0.72);
+  const gm = p.ghostMorph ?? (p.ghost ? 1 : 0);
+
+  // Realistic 1:6.5 Sculpted Head Contour (height 60px: y=0 chin to y=-60 crown)
   const cheekPad = p.plump ? 3.5 : 0;
-  const hGrad = ctx.createLinearGradient(-20, -56, 22, -4);
+  const craniumW = 20 + cheekPad * 0.5;
+  const hGrad = ctx.createLinearGradient(-craniumW, -56, craniumW, -4);
   hGrad.addColorStop(0, p.skin);
   hGrad.addColorStop(1, p.skinShade);
   ctx.fillStyle = hGrad;
   ctx.beginPath();
-  ctx.moveTo(-17 - cheekPad * 0.5, -44);
-  ctx.quadraticCurveTo(-21 - cheekPad, -26, -15 - cheekPad * 0.5, -10);
-  ctx.quadraticCurveTo(-4, 2, 7 + cheekPad * 0.3, 1);
-  ctx.quadraticCurveTo(18 + cheekPad, -1, 21 + cheekPad * 0.4, -18);
-  ctx.quadraticCurveTo(23, -34, 19, -48);
-  ctx.quadraticCurveTo(10, -61, -6, -60);
-  ctx.quadraticCurveTo(-16, -58, -17 - cheekPad * 0.5, -44);
+  ctx.moveTo(-craniumW + 2, -44);
+  ctx.quadraticCurveTo(-craniumW - 2, -26, -15 - cheekPad * 0.5, -10);
+  ctx.quadraticCurveTo(yaw * 2 - 2, 2, yaw * 3 + 3 + cheekPad * 0.2, 1);
+  ctx.quadraticCurveTo(16 + cheekPad * 0.6, -2, craniumW - 1, -18);
+  ctx.quadraticCurveTo(craniumW + 2, -34, 17, -48);
+  ctx.quadraticCurveTo(8, -61, -7, -60);
+  ctx.quadraticCurveTo(-16, -58, -craniumW + 2, -44);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Near Ear (-X side)
-  ctx.fillStyle = p.skin;
-  ctx.beginPath();
-  ctx.ellipse(-18 - cheekPad * 0.3, -27, 4.2, 7.5, -0.1, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = p.skinShade;
-  ctx.lineWidth = 1.1;
-  ctx.beginPath();
-  ctx.arc(-18 - cheekPad * 0.3, -27, 2.2, -1.2, 1.4);
-  ctx.stroke();
+  // Facial FX: Red Angry Flush Tint inside face contour
+  if (p.angryRedTint) {
+    ctx.save();
+    const angryGrad = ctx.createRadialGradient(centerShift, -32, 4, centerShift, -28, 25);
+    angryGrad.addColorStop(0, 'rgba(220, 38, 38, 0.44)');
+    angryGrad.addColorStop(1, 'rgba(220, 38, 38, 0.14)');
+    ctx.fillStyle = angryGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, -29, craniumW - 1, 28, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Ears with 2.5D Left / Center / Right Parallax visibility
+  const drawSingleEar = (ex: number, ey: number, alpha: number) => {
+    if (alpha <= 0.05) return;
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.fillStyle = p.skin;
+    ctx.beginPath();
+    ctx.ellipse(ex, ey, 4.1, 7.2, ex < 0 ? -0.1 : 0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = p.skinShade;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(ex, ey, 2.1, -1.2, 1.4);
+    ctx.stroke();
+    ctx.restore();
+  };
+  const leftEarAlpha = yaw >= 0 ? 1 : farSymFactor;
+  const rightEarAlpha = yaw <= 0 ? 1 : farSymFactor;
+  drawSingleEar(-18.5 - cheekPad * 0.3, -27 + pitchY * 0.4, leftEarAlpha);
+  drawSingleEar(18.5 + cheekPad * 0.3, -27 + pitchY * 0.4, rightEarAlpha);
   ctx.strokeStyle = OUTLINE_INK;
   ctx.lineWidth = 1.75;
 
-  const shiftX = isSide ? 4 : 0;
-
-  // EYES & EYEBROWS (at mid-head y = -31)
-  const eyeY = -31;
-  const blink = Boolean(layer.rigOffsets?.blink) || (isPlaying && Math.sin(time * 1.95) > 0.965);
+  // EYES & INDEPENDENT EYEBROWS (3.5-second natural blink loop + 2.5D gaze & head parallax)
+  const eyeY = -31 + pitchY;
+  const blinkPhase = time >= 0 ? time % 3.5 : 0;
+  const blink = Boolean(layer.rigOffsets?.blink) || (time > 0.05 && blinkPhase >= 3.35);
   const isGhostEyes =
-    p.ghost || layer.eyeStyle === 'glowing-ghost' || expr === 'spooky';
+    p.ghost || layer.eyeStyle === 'glowing-ghost' || expr === 'spooky' || gm >= 0.5;
   const isScared = expr === 'scared' || layer.eyeStyle === 'wide-scared';
   const isAngry = expr === 'angry' || layer.eyeStyle === 'angry-brows';
   const isSad = expr === 'sad' || layer.eyeStyle === 'sad-droop';
   const isCool = expr === 'cool';
 
+  const eyeSpan = 6.6 - Math.abs(yaw) * 0.25;
+  const leftEyeX = centerShift - eyeSpan;
+  const rightEyeX = centerShift + eyeSpan;
+  const rxL = (isScared ? 4.5 : 4.0) * (yaw < 0 ? 1 + yaw * 0.18 : 1);
+  const rxR = (isScared ? 4.5 : 4.0) * (yaw > 0 ? 1 - yaw * 0.18 : 1);
+  const ryBase = isScared ? 4.4 : isSad ? 2.8 : 3.2;
+
   if (isCool) {
     ctx.fillStyle = '#0f172a';
-    drawRounded(ctx, -3 + shiftX, eyeY - 5, 11, 8, 2);
-    drawRounded(ctx, 11 + shiftX, eyeY - 5, 10, 8, 2);
+    drawRounded(ctx, leftEyeX - 5.5, eyeY - 5, 11, 8, 2);
+    drawRounded(ctx, rightEyeX - 5, eyeY - 5, 10.5, 8, 2);
     ctx.fill();
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(8 + shiftX, eyeY - 2);
-    ctx.lineTo(11 + shiftX, eyeY - 2);
-    ctx.moveTo(-3 + shiftX, eyeY - 2);
-    ctx.lineTo(-16, eyeY - 3);
+    ctx.moveTo(leftEyeX + 5.5, eyeY - 2);
+    ctx.lineTo(rightEyeX - 5, eyeY - 2);
+    if (yaw >= -0.2) {
+      ctx.moveTo(leftEyeX - 5.5, eyeY - 2);
+      ctx.lineTo(-17, eyeY - 3);
+    }
     ctx.stroke();
-  } else if (isGhostEyes) {
-    ctx.save();
-    ctx.fillStyle = '#1e293b';
-    ctx.beginPath();
-    ctx.ellipse(2 + shiftX, eyeY, 4.8, 3.6, 0, 0, Math.PI * 2);
-    ctx.ellipse(15 + shiftX, eyeY, 4.1, 3.3, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = '#e0f2fe';
-    ctx.shadowBlur = 9;
-    ctx.beginPath();
-    ctx.arc(2.5 + shiftX, eyeY, 2.7, 0, Math.PI * 2);
-    ctx.arc(15 + shiftX, eyeY, 2.3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  } else if (blink) {
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.moveTo(-2 + shiftX, eyeY);
-    ctx.quadraticCurveTo(2.5 + shiftX, eyeY + 2, 7 + shiftX, eyeY);
-    ctx.moveTo(11 + shiftX, eyeY);
-    ctx.quadraticCurveTo(15 + shiftX, eyeY + 2, 18.5 + shiftX, eyeY);
-    ctx.stroke();
-  } else {
-    const rxNear = isScared ? 4.6 : 4;
-    const ryNear = isScared ? 4.6 : isSad ? 2.8 : 3.2;
-    const rxFar = isScared ? 3.9 : 3.3;
-    const ryFar = isScared ? 4.2 : isSad ? 2.6 : 3;
-
-    ctx.fillStyle = '#ffffff';
-    ctx.lineWidth = 1.25;
-    ctx.beginPath();
-    ctx.ellipse(2.5 + shiftX, eyeY, rxNear, ryNear, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(15 + shiftX, eyeY, rxFar, ryFar, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    const jitter = isScared && isPlaying ? Math.sin(time * 26) * 0.7 : 0;
-    ctx.fillStyle = '#18181b';
-    ctx.beginPath();
-    ctx.arc(3.3 + shiftX + jitter, eyeY, isScared ? 1.5 : 1.9, 0, Math.PI * 2);
-    ctx.arc(15.5 + shiftX + jitter, eyeY, isScared ? 1.3 : 1.7, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Catchlights
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(3.8 + shiftX, eyeY - 0.7, 0.7, 0, Math.PI * 2);
-    ctx.arc(16 + shiftX, eyeY - 0.7, 0.6, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (p.female) {
-      ctx.strokeStyle = '#18181b';
-      ctx.lineWidth = 1.4;
+  } else if (isGhostEyes || gm > 0.15) {
+    if (gm > 0 && gm < 0.5 && !isGhostEyes) {
+      ctx.save();
+      ctx.globalAlpha = gm * 1.4;
+      ctx.fillStyle = '#1e293b';
       ctx.beginPath();
-      ctx.moveTo(-1.5 + shiftX, eyeY - 2);
-      ctx.quadraticCurveTo(2.5 + shiftX, eyeY - 4, 6.5 + shiftX, eyeY - 1.5);
+      ctx.ellipse(leftEyeX, eyeY, rxL + 1.1, ryBase + 0.9, 0, 0, Math.PI * 2);
+      ctx.ellipse(rightEyeX, eyeY, rxR + 1.1, ryBase + 0.9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    if (isGhostEyes) {
+      ctx.save();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.ellipse(leftEyeX, eyeY, rxL + 0.8, 3.6, 0, 0, Math.PI * 2);
+      ctx.ellipse(rightEyeX, eyeY, rxR + 0.8, 3.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      if (proxyScale > 0.6) {
+        ctx.shadowColor = '#e0f2fe';
+        ctx.shadowBlur = 9 * Math.max(0.5, gm);
+      }
+      ctx.beginPath();
+      ctx.arc(leftEyeX + gazeShift * 0.45, eyeY, 2.6, 0, Math.PI * 2);
+      ctx.arc(rightEyeX + gazeShift * 0.45, eyeY, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  if (!isCool && !isGhostEyes) {
+    if (blink) {
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(leftEyeX - rxL, eyeY);
+      ctx.quadraticCurveTo(leftEyeX, eyeY + 2, leftEyeX + rxL, eyeY);
+      ctx.moveTo(rightEyeX - rxR, eyeY);
+      ctx.quadraticCurveTo(rightEyeX, eyeY + 2, rightEyeX + rxR, eyeY);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#ffffff';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.ellipse(leftEyeX, eyeY, rxL, ryBase, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(rightEyeX, eyeY, rxR, ryBase * 0.96, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      const jitter = isScared && isPlaying ? Math.sin(time * 26) * 0.7 : 0;
+      const pupilDx = Math.max(-2.1, Math.min(2.1, gazeShift + jitter));
+      ctx.fillStyle = '#18181b';
+      ctx.beginPath();
+      ctx.arc(leftEyeX + pupilDx, eyeY, isScared ? 1.5 : 1.9, 0, Math.PI * 2);
+      ctx.arc(rightEyeX + pupilDx, eyeY, isScared ? 1.4 : 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(leftEyeX + pupilDx + 0.5, eyeY - 0.7, 0.7, 0, Math.PI * 2);
+      ctx.arc(rightEyeX + pupilDx + 0.4, eyeY - 0.7, 0.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = p.female ? '#18181b' : OUTLINE_INK;
+      ctx.lineWidth = p.female ? 1.45 : 1.15;
+      ctx.beginPath();
+      ctx.moveTo(leftEyeX - rxL, eyeY - ryBase * 0.55);
+      ctx.quadraticCurveTo(leftEyeX, eyeY - ryBase - 0.8, leftEyeX + rxL, eyeY - ryBase * 0.45);
       ctx.stroke();
     }
   }
 
-  // EYEBROWS
+  // INDEPENDENT EYEBROW RIGGING
   const browColor =
-    p.hairStyle === 'bald-white-sides' || p.hairStyle === 'grey-swept' ? p.hairColor : '#18181b';
+    p.elderly || p.hairStyle === 'bald-white-sides' || p.hairStyle === 'grey-swept'
+      ? p.hairColor
+      : '#18181b';
+  const browMode =
+    layer.eyebrowStyle && layer.eyebrowStyle !== 'auto'
+      ? layer.eyebrowStyle
+      : isAngry
+        ? 'angry-tilt'
+        : isScared
+          ? 'scared-raise'
+          : isSad
+            ? 'sad-curve'
+            : expr === 'happy'
+              ? 'happy-arch'
+              : 'neutral';
+  const browLiftY = (layer.eyebrowLift ?? 0) * -0.8;
+  const bY = eyeY - 6 + browLiftY;
+
   ctx.strokeStyle = browColor;
-  ctx.lineWidth = 1.8;
+  ctx.lineWidth = 1.9;
   ctx.beginPath();
-  if (isAngry) {
-    ctx.moveTo(-2 + shiftX, eyeY - 7.5);
-    ctx.lineTo(7 + shiftX, eyeY - 4.5);
-    ctx.moveTo(19 + shiftX, eyeY - 7.5);
-    ctx.lineTo(11 + shiftX, eyeY - 4.5);
-  } else if (isSad) {
-    ctx.moveTo(-2 + shiftX, eyeY - 5);
-    ctx.lineTo(6.5 + shiftX, eyeY - 8);
-    ctx.moveTo(11.5 + shiftX, eyeY - 8);
-    ctx.lineTo(19 + shiftX, eyeY - 5);
-  } else if (isScared) {
-    ctx.moveTo(-2 + shiftX, eyeY - 7);
-    ctx.quadraticCurveTo(2.5 + shiftX, eyeY - 11, 7 + shiftX, eyeY - 7);
-    ctx.moveTo(11 + shiftX, eyeY - 7);
-    ctx.quadraticCurveTo(15 + shiftX, eyeY - 11, 19 + shiftX, eyeY - 7);
+  if (browMode === 'angry-tilt') {
+    ctx.moveTo(leftEyeX - rxL, bY - 1.5);
+    ctx.lineTo(leftEyeX + rxL, bY + 2);
+    ctx.moveTo(rightEyeX + rxR, bY - 1.5);
+    ctx.lineTo(rightEyeX - rxR, bY + 2);
+  } else if (browMode === 'sad-curve') {
+    ctx.moveTo(leftEyeX - rxL, bY + 1);
+    ctx.lineTo(leftEyeX + rxL, bY - 2);
+    ctx.moveTo(rightEyeX - rxR, bY - 2);
+    ctx.lineTo(rightEyeX + rxR, bY + 1);
+  } else if (browMode === 'scared-raise') {
+    ctx.moveTo(leftEyeX - rxL, bY - 1.5);
+    ctx.quadraticCurveTo(leftEyeX, bY - 5.5, leftEyeX + rxL, bY - 1.5);
+    ctx.moveTo(rightEyeX - rxR, bY - 1.5);
+    ctx.quadraticCurveTo(rightEyeX, bY - 5.5, rightEyeX + rxR, bY - 1.5);
+  } else if (browMode === 'happy-arch') {
+    ctx.moveTo(leftEyeX - rxL, bY);
+    ctx.quadraticCurveTo(leftEyeX, bY - 4, leftEyeX + rxL, bY);
+    ctx.moveTo(rightEyeX - rxR, bY);
+    ctx.quadraticCurveTo(rightEyeX, bY - 4, rightEyeX + rxR, bY);
   } else {
-    ctx.moveTo(-2 + shiftX, eyeY - 6);
-    ctx.quadraticCurveTo(2.5 + shiftX, eyeY - 8, 7 + shiftX, eyeY - 5.5);
-    ctx.moveTo(11 + shiftX, eyeY - 5.5);
-    ctx.quadraticCurveTo(15 + shiftX, eyeY - 8, 18.5 + shiftX, eyeY - 6);
+    ctx.moveTo(leftEyeX - rxL, bY);
+    ctx.quadraticCurveTo(leftEyeX, bY - 2, leftEyeX + rxL, bY + 0.4);
+    ctx.moveTo(rightEyeX - rxR, bY + 0.4);
+    ctx.quadraticCurveTo(rightEyeX, bY - 2, rightEyeX + rxR, bY);
   }
   ctx.stroke();
 
-  // 3/4 NOSE
+  // ELDER WRINKLES
+  if (p.elderly) {
+    ctx.strokeStyle = p.skinShade;
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.moveTo(centerShift - 8, eyeY - 12);
+    ctx.quadraticCurveTo(centerShift, eyeY - 13.5, centerShift + 8, eyeY - 12);
+    ctx.moveTo(centerShift - 6, eyeY - 15.5);
+    ctx.quadraticCurveTo(centerShift, eyeY - 17, centerShift + 6, eyeY - 15.5);
+    ctx.moveTo(leftEyeX - 3, eyeY + 4.5);
+    ctx.quadraticCurveTo(leftEyeX, eyeY + 6, leftEyeX + 3, eyeY + 4.5);
+    ctx.moveTo(rightEyeX - 3, eyeY + 4.5);
+    ctx.quadraticCurveTo(rightEyeX, eyeY + 6, rightEyeX + 3, eyeY + 4.5);
+    ctx.stroke();
+  }
+
+  // 2.5D PARALLAX NOSE
+  const noseRootX = centerShift + yaw * 1.8;
+  const noseTipX = centerShift + yaw * 4.8;
+  const noseY = -29 + pitchY * 1.15;
   ctx.strokeStyle = OUTLINE_INK;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(10.5 + shiftX, -30);
-  ctx.lineTo(13.5 + shiftX, -21);
-  ctx.lineTo(9 + shiftX, -19);
+  if (Math.abs(yaw) < 0.28) {
+    ctx.moveTo(noseRootX, noseY);
+    ctx.lineTo(noseRootX + yaw * 2, noseY + 8);
+    ctx.quadraticCurveTo(noseRootX, noseY + 11, noseRootX - 2.8, noseY + 9.5);
+    ctx.moveTo(noseRootX, noseY + 10);
+    ctx.quadraticCurveTo(noseRootX + 2.8, noseY + 11, noseRootX + 3.2, noseY + 9.2);
+  } else {
+    ctx.moveTo(noseRootX, noseY);
+    ctx.lineTo(noseTipX, noseY + 8.5);
+    ctx.lineTo(noseRootX - Math.sign(yaw) * 0.5, noseY + 10.5);
+  }
   ctx.stroke();
 
-  // GLASSES (Masterji / Custom)
+  // GLASSES (Masterji / Custom — follows 2.5D head turn)
   if (p.glasses) {
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.arc(2.5 + shiftX, eyeY, 6, 0, Math.PI * 2);
+    ctx.arc(leftEyeX, eyeY, Math.max(4.6, rxL + 1.8), 0, Math.PI * 2);
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(15 + shiftX, eyeY, 5.2, 0, Math.PI * 2);
+    ctx.arc(rightEyeX, eyeY, Math.max(4.6, rxR + 1.8), 0, Math.PI * 2);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(8.5 + shiftX, eyeY);
-    ctx.lineTo(10 + shiftX, eyeY);
-    ctx.moveTo(-3.5 + shiftX, eyeY);
-    ctx.lineTo(-16, eyeY - 1);
+    ctx.moveTo(leftEyeX + rxL + 1.8, eyeY);
+    ctx.lineTo(rightEyeX - rxR - 1.8, eyeY);
+    if (yaw >= -0.3) {
+      ctx.moveTo(leftEyeX - rxL - 1.8, eyeY);
+      ctx.lineTo(-17, eyeY - 1);
+    }
+    if (yaw <= 0.3) {
+      ctx.moveTo(rightEyeX + rxR + 1.8, eyeY);
+      ctx.lineTo(17, eyeY - 1);
+    }
     ctx.stroke();
   }
 
   // BINDI / TILAK
-  if (p.bindi && !p.ghost) {
+  if (p.bindi && !p.ghost && gm < 0.7) {
     ctx.fillStyle = '#dc2626';
     ctx.beginPath();
-    ctx.arc(9.5 + shiftX, -39, 1.9, 0, Math.PI * 2);
+    ctx.arc(centerShift + yaw * 1.1, eyeY - 8, 1.9, 0, Math.PI * 2);
     ctx.fill();
   }
-  if (p.tilak) {
+  if (p.tilak && gm < 0.7) {
+    const tx = centerShift + yaw * 1.0;
     ctx.strokeStyle = '#f8fafc';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.moveTo(6 + shiftX, -43);
-    ctx.lineTo(13 + shiftX, -43);
-    ctx.moveTo(6.5 + shiftX, -40);
-    ctx.lineTo(12.5 + shiftX, -40);
+    ctx.moveTo(tx - 3.5, eyeY - 12);
+    ctx.lineTo(tx + 3.5, eyeY - 12);
+    ctx.moveTo(tx - 3, eyeY - 9);
+    ctx.lineTo(tx + 3, eyeY - 9);
     ctx.stroke();
     ctx.fillStyle = '#dc2626';
     ctx.beginPath();
-    ctx.arc(9.5 + shiftX, -37.5, 1.6, 0, Math.PI * 2);
+    ctx.arc(tx, eyeY - 6.5, 1.6, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // MOUTH (Neutral, A/E/I/O/U Lip-Sync, Scared, Angry, Sad)
-  drawFaceMouth(ctx, expr, activeViseme, openVal, Boolean(p.ghost));
+  // MOUTH (Shifted cleanly with 2.5D head turn + gradual ghost horror grin)
+  const mouthOffsetX = centerShift + yaw * 0.6;
+  const mouthOffsetY = -12 + pitchY * 0.9;
+  drawFaceMouth(
+    ctx,
+    expr,
+    activeViseme,
+    openVal,
+    Boolean(p.ghost || gm >= 0.6),
+    mouthOffsetX,
+    mouthOffsetY,
+    0.88 + farSymFactor * 0.12,
+  );
 
-  // FACIAL HAIR (drawn slightly above upper lip line!)
+  // FACIAL HAIR
   if (p.mustache && p.mustache !== 'none') {
     ctx.fillStyle = browColor;
     ctx.strokeStyle = OUTLINE_INK;
     ctx.lineWidth = 1;
+    const mx = mouthOffsetX;
+    const my = mouthOffsetY - 4;
     if (p.mustache === 'handlebar') {
       ctx.beginPath();
-      ctx.moveTo(9 + shiftX, -17);
-      ctx.quadraticCurveTo(2 + shiftX, -20, -3 + shiftX, -13);
-      ctx.quadraticCurveTo(3 + shiftX, -13, 9 + shiftX, -15);
-      ctx.quadraticCurveTo(15 + shiftX, -13, 20 + shiftX, -14);
-      ctx.quadraticCurveTo(16 + shiftX, -20, 9 + shiftX, -17);
+      ctx.moveTo(mx, my);
+      ctx.quadraticCurveTo(mx - 7, my - 3, mx - 12, my + 4);
+      ctx.quadraticCurveTo(mx - 6, my + 4, mx, my + 2);
+      ctx.quadraticCurveTo(mx + 6, my + 4, mx + 11, my + 3);
+      ctx.quadraticCurveTo(mx + 7, my - 3, mx, my);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
     } else {
       ctx.beginPath();
-      ctx.moveTo(2 + shiftX, -15);
-      ctx.quadraticCurveTo(9.5 + shiftX, -20, 17 + shiftX, -15.5);
-      ctx.quadraticCurveTo(9.5 + shiftX, -13.5, 2 + shiftX, -15);
+      ctx.moveTo(mx - 7.5, my + 1);
+      ctx.quadraticCurveTo(mx, my - 4, mx + 8, my + 0.5);
+      ctx.quadraticCurveTo(mx, my + 2.5, mx - 7.5, my + 1);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -1594,15 +2022,54 @@ function drawNeckAndHead(
     ctx.strokeStyle = OUTLINE_INK;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(-9, -15);
-    ctx.quadraticCurveTo(6, 12, 20, -14);
-    ctx.quadraticCurveTo(7, -1, -9, -15);
+    ctx.moveTo(centerShift - 14, -15 + pitchY * 0.6);
+    ctx.quadraticCurveTo(centerShift, 13 + pitchY * 0.5, centerShift + 14, -14 + pitchY * 0.6);
+    ctx.quadraticCurveTo(centerShift, 0, centerShift - 14, -15 + pitchY * 0.6);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
   }
 
-  // HAIR & HEADGEAR (supports preset + customizer headwear)
+  // FACIAL FX: Falling Sweat Drop & Angry Vein
+  if (p.sweatDrop || (isScared && layer.facialFx?.sweatDrop !== false && time > 0.1)) {
+    const dropCycle = (time * 1.1) % 1;
+    const sweatX = yaw >= 0 ? -13 : 13;
+    const sweatY = -43 + dropCycle * 18;
+    ctx.save();
+    ctx.globalAlpha = 1 - Math.max(0, dropCycle - 0.72) * 3.5;
+    ctx.fillStyle = '#7dd3fc';
+    ctx.strokeStyle = '#0369a1';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(sweatX, sweatY - 5.5);
+    ctx.quadraticCurveTo(sweatX + 3.5, sweatY, sweatX, sweatY + 3.5);
+    ctx.quadraticCurveTo(sweatX - 3.5, sweatY, sweatX, sweatY - 5.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(sweatX - 0.7, sweatY, 0.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  if (p.angryRedTint) {
+    ctx.save();
+    const vx = centerShift + (yaw >= 0 ? -9 : 9);
+    ctx.strokeStyle = '#991b1b';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(vx - 3, -47);
+    ctx.quadraticCurveTo(vx, -44, vx - 3, -41);
+    ctx.moveTo(vx + 3, -47);
+    ctx.quadraticCurveTo(vx, -44, vx + 3, -41);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // HAIR & HEADGEAR (with 2.5D Layer Parallax shift + Ghost Morph horror tendrils)
+  ctx.save();
+  ctx.translate(-yaw * 2.1, -pitch * 2.0);
   const hw: CharacterHeadwear = layer.headwear ?? 'default';
   ctx.strokeStyle = OUTLINE_INK;
   ctx.lineWidth = 1.75;
@@ -1612,17 +2079,58 @@ function drawNeckAndHead(
     ctx.beginPath();
     ctx.ellipse(-4, -52, 6, 2.5, -0.35, 0, Math.PI * 2);
     ctx.fill();
-  } else if (hw === 'pagdi-rajasthani' || hw === 'pagdi-white') {
-    ctx.fillStyle = hw === 'pagdi-white' ? '#f8fafc' : '#f59e0b';
+  } else if (
+    hw === 'pagdi-rajasthani' ||
+    hw === 'pagdi-white' ||
+    (hw === 'default' && (p.hairStyle === 'pagdi-white' || p.hairStyle === 'pagdi-rajasthani'))
+  ) {
+    const isWhitePagdi =
+      hw === 'pagdi-white' || (hw === 'default' && p.hairStyle === 'pagdi-white');
+    const mainFill = isWhitePagdi ? '#f8fafc' : '#f59e0b';
+    const foldFill = isWhitePagdi ? '#e2e8f0' : '#d97706';
+
+    // Secondary swaying turban tail behind back of neck
+    ctx.fillStyle = foldFill;
     ctx.beginPath();
-    ctx.ellipse(0, -54, 24, 11, -0.06, 0, Math.PI * 2);
+    ctx.moveTo(-18, -42);
+    ctx.quadraticCurveTo(-28 + clothSway * 0.7, -30, -24 + clothSway, -14);
+    ctx.lineTo(-16 + clothSway * 0.6, -16);
+    ctx.quadraticCurveTo(-18, -32, -13, -42);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = hw === 'pagdi-white' ? '#cbd5e1' : '#dc2626';
+
+    // Layered pleated Indian Pagdi / Turban crown
+    ctx.fillStyle = mainFill;
     ctx.beginPath();
-    ctx.ellipse(1, -60, 18, 8, -0.1, 0, Math.PI * 2);
+    ctx.ellipse(0, -54, 25, 12, -0.05, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+
+    ctx.fillStyle = foldFill;
+    ctx.beginPath();
+    ctx.ellipse(1, -61, 19, 8.5, -0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Diagonal criss-cross turban wrap seams & center kalgi brooch dot
+    ctx.strokeStyle = isWhitePagdi ? '#94a3b8' : '#b45309';
+    ctx.lineWidth = 1.35;
+    ctx.beginPath();
+    ctx.moveTo(-21, -50);
+    ctx.quadraticCurveTo(0, -61, 22, -49);
+    ctx.moveTo(-17, -58);
+    ctx.quadraticCurveTo(4, -67, 19, -56);
+    ctx.stroke();
+
+    ctx.fillStyle = '#b91c1c';
+    ctx.strokeStyle = OUTLINE_INK;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(4, -58, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.lineWidth = 1.75;
   } else if (hw === 'constable-cap' || (hw === 'default' && p.hairStyle === 'constable-cap')) {
     ctx.fillStyle = p.hairColor;
     ctx.beginPath();
@@ -1788,7 +2296,36 @@ function drawNeckAndHead(
     }
   }
 
+  // Gradual Horror Hair Growth (Normal-to-Chudail transformation 0..1)
+  if (gm > 0.18 && hw !== 'long-horror-hair' && p.hairStyle !== 'horror-long') {
+    const reach = gm * 52;
+    const wind = isPlaying ? Math.sin(time * 5.2) * 5 * gm : 0;
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.92, gm * 1.15);
+    ctx.fillStyle = '#090d16';
+    ctx.beginPath();
+    ctx.moveTo(-21, -38);
+    ctx.lineTo(-27 + wind, -36 + reach);
+    ctx.lineTo(-16, -24 + reach * 0.45);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(20, -38);
+    ctx.lineTo(27 + wind, -34 + reach);
+    ctx.lineTo(15, -24 + reach * 0.45);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Close 2.5D Hair Parallax save group
   ctx.restore();
+  ctx.restore();
+}
+
+export interface DrawCharacterRenderOptions {
+  proxyScale?: number;
+  autoGazeOffset?: number;
 }
 
 /**
@@ -1808,6 +2345,7 @@ export function drawIndian34Character(
     time: number,
     isPlaying: boolean,
   ) => void,
+  renderOpts?: DrawCharacterRenderOptions,
 ): void {
   const profile = resolveProfile(layer);
   const activeExpression = resolveEmotionAtTime(layer, time);
@@ -1815,6 +2353,7 @@ export function drawIndian34Character(
   const isBack = activeAngle === 'back';
   const isSide = activeAngle === 'side';
   const angleScaleX = isSide ? 0.86 : activeAngle === 'front' ? 1.03 : 1;
+  const proxyScale = renderOpts?.proxyScale ?? 1;
 
   const mocap = computeAutoSyncMotion(time, isPlaying, lipSample?.openness ?? 0, layer);
   const skel = solveToonCraft12BoneCharacterPose(layer, time, isPlaying, lipSample, mocap, activeExpression, {
@@ -1834,7 +2373,24 @@ export function drawIndian34Character(
           : null;
 
   const openVal = lipSample?.openness ?? 0.65;
-  const wScale = profile.plump ? 1.24 : profile.female ? 0.9 : 1.0;
+  const wScale = (profile.plump ? 1.24 : profile.female ? 0.9 : 1.0) * (profile.buildWidthScale ?? 1);
+  const childScale = profile.childScale ?? 1;
+
+  // Secondary cloth & hair follow-through physics sway during motion
+  const motionImpulse =
+    (layer.pose === 'walk' || layer.pose === 'run' ? Math.sin(time * 7.2) * 3.8 : 0) +
+    (isPlaying ? Math.sin(time * 2.4 + 0.5) * 1.4 : 0);
+  const clothSway = Math.max(-7, Math.min(7, motionImpulse));
+
+  // Eye-Gaze horizontal offset (-1.6..+1.6)
+  const gazeShift =
+    layer.eyeGaze === 'left'
+      ? -1.6
+      : layer.eyeGaze === 'right'
+        ? 1.6
+        : layer.eyeGaze === 'center'
+          ? 0
+          : renderOpts?.autoGazeOffset ?? 0.35;
 
   // Resolve 12-Bone World Chain Transforms
   const pelvisX = skel.pelvisSwayX;
@@ -1852,14 +2408,60 @@ export function drawIndian34Character(
   const backShoulder = transformPoint(utOrigin.x, utOrigin.y, utRad, 21 * wScale, -60);
   const frontShoulder = transformPoint(utOrigin.x, utOrigin.y, utRad, -21 * wScale, -60);
 
+  // Compute solved ankle contact positions so elliptical Ground Contact Shadow follows feet
+  const backKnee = transformPoint(backHip.x, backHip.y, pRad + degToRad(skel.leftThighDeg), 0, 78);
+  const backAnkle = transformPoint(
+    backKnee.x,
+    backKnee.y,
+    pRad + degToRad(skel.leftThighDeg + skel.leftCalfDeg),
+    0,
+    78,
+  );
+  const frontKnee = transformPoint(frontHip.x, frontHip.y, pRad + degToRad(skel.rightThighDeg), 0, 78);
+  const frontAnkle = transformPoint(
+    frontKnee.x,
+    frontKnee.y,
+    pRad + degToRad(skel.rightThighDeg + skel.rightCalfDeg),
+    0,
+    78,
+  );
+  const footCenterX = (backAnkle.x + frontAnkle.x) * 0.5;
+  const lowestFootY = Math.max(backAnkle.y + 14, frontAnkle.y + 14);
+  const footGroundGap = Math.max(0, 194 - lowestFootY);
+
+  const rightHandGesture = resolveEffectiveHandPose(
+    layer.handPose,
+    layer.pose,
+    skel.hasHandPropRight,
+    skel.isTalkingGesture,
+  );
+  const leftHandGesture = resolveEffectiveHandPose(
+    layer.leftHandPose ?? (layer.handPose === 'namaste' ? 'namaste' : layer.handPose),
+    layer.pose,
+    skel.hasHandPropLeft,
+    skel.isTalkingGesture,
+  );
+
   ctx.save();
   ctx.scale(angleScaleX, 1);
+  if (childScale < 1) {
+    ctx.translate(0, 194);
+    ctx.scale(childScale * 1.14, childScale);
+    ctx.translate(0, -194);
+  }
 
-  // Ground contact shadow (stays anchored at ground level y = +194)
-  const shadowScale = Math.max(0.65, 1 - Math.abs(skel.pelvisBobY) * 0.012);
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+  // Soft Radial Ground Contact Shadow directly beneath character's feet
+  const shadowScale = Math.max(0.55, 1 - footGroundGap * 0.015);
+  const stridePad = Math.min(18, Math.abs(frontAnkle.x - backAnkle.x) * 0.25);
+  const shadowRx = (42 + stridePad) * shadowScale * wScale;
+  const shadowRy = 10 * shadowScale;
+  const shGrad = ctx.createRadialGradient(footCenterX, 194, 4, footCenterX, 194, shadowRx);
+  shGrad.addColorStop(0, `rgba(15, 23, 42, ${(0.34 * shadowScale).toFixed(2)})`);
+  shGrad.addColorStop(0.65, `rgba(15, 23, 42, ${(0.18 * shadowScale).toFixed(2)})`);
+  shGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+  ctx.fillStyle = shGrad;
   ctx.beginPath();
-  ctx.ellipse(pelvisX * 0.4, 194, 44 * shadowScale * wScale, 9.5 * shadowScale, 0, 0, Math.PI * 2);
+  ctx.ellipse(footCenterX, 194, shadowRx, shadowRy, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // 1. Back Leg (Thigh -> Calf -> Foot)
@@ -1887,9 +2489,10 @@ export function drawIndian34Character(
     time,
     isPlaying,
     layer.handProps?.left,
+    leftHandGesture,
   );
 
-  // 3. Pelvis + LowerTorso + UpperTorso
+  // 3. Pelvis + LowerTorso + UpperTorso (+ Secondary Cloth Sway)
   drawTorsoAndGarments(
     ctx,
     profile,
@@ -1904,9 +2507,11 @@ export function drawIndian34Character(
     utRad,
     skel.breathScaleY,
     isBack,
+    clothSway,
+    proxyScale,
   );
 
-  // 4. Neck + Head + Facial Expressions + Lip-Sync
+  // 4. Neck + Head + Facial Expressions + Lip-Sync + 3.5s Blink + Gaze + 2.5D Turn
   drawNeckAndHead(
     ctx,
     profile,
@@ -1923,6 +2528,9 @@ export function drawIndian34Character(
     isPlaying,
     isBack,
     isSide,
+    clothSway,
+    gazeShift,
+    proxyScale,
   );
 
   // 5. Front Leg (Thigh -> Calf -> Foot)
@@ -1950,6 +2558,7 @@ export function drawIndian34Character(
     time,
     isPlaying,
     layer.handProps?.right,
+    rightHandGesture,
   );
 
   // Interactive Prop / Vehicle Overlay (if driving tractor/car or using plough/shovel/matka)

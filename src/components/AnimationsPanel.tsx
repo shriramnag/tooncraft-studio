@@ -22,6 +22,7 @@ import type {
   CharacterExpression,
   CharacterLayer,
   CharacterPose,
+  HandGesturePose,
   HandPropAttachment,
   HandPropId,
   ImageLayer,
@@ -42,6 +43,7 @@ export interface AnimationActionPreset {
   animateTalk: boolean;
   horrorReactive?: boolean;
   interactTool?: InteractToolId;
+  handPose?: HandGesturePose;
 }
 
 export const CHARACTER_ANIMATION_PRESETS: AnimationActionPreset[] = [
@@ -115,6 +117,34 @@ export const CHARACTER_ANIMATION_PRESETS: AnimationActionPreset[] = [
     pose: 'sit',
     expression: 'happy',
     animateTalk: true,
+    horrorReactive: false,
+  },
+  {
+    id: 'bending',
+    label: 'Bending',
+    subtitle: 'Torso lean forward (IK grounded)',
+    pose: 'bending',
+    expression: 'neutral',
+    animateTalk: false,
+    horrorReactive: false,
+  },
+  {
+    id: 'namaste',
+    label: 'Namaste',
+    subtitle: 'Respectful greeting bow + palms',
+    pose: 'namaste',
+    expression: 'happy',
+    animateTalk: true,
+    horrorReactive: false,
+    handPose: 'namaste',
+  },
+  {
+    id: 'scared-cower',
+    label: 'Scared Cower',
+    subtitle: 'Defensive recoil + trembling crouch',
+    pose: 'scared-cower',
+    expression: 'scared',
+    animateTalk: false,
     horrorReactive: false,
   },
   {
@@ -246,6 +276,12 @@ function getActionIcon(id: string) {
       return <BedDouble size={18} />;
     case 'sit':
       return <Armchair size={18} />;
+    case 'bending':
+      return <Activity size={18} />;
+    case 'namaste':
+      return <Hand size={18} />;
+    case 'scared-cower':
+      return <Zap size={18} />;
     case 'haunt':
       return <Skull size={18} />;
     case 'plough':
