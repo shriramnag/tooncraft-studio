@@ -1,5 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { OFFLINE_SFX_CATALOG, playOfflineSfx } from '../engine/sfxCatalog';
+import {
+  VOICE_FILTER_PRESETS,
+  previewWithVoiceFilter,
+  type VoiceFilterPreset,
+} from '../engine/offlineVoiceChanger';
 import { Mic, Music, Play, Sliders, Square, Trash2, Upload, Volume2, VolumeX, Wand2 } from 'lucide-react';
 import type { AudioClip, AudioMixerState, AudioTrackRole, SfxPresetId } from '../types/studio';
 import {
@@ -318,6 +323,33 @@ export const AudioPanel: React.FC<AudioPanelProps> = ({
               onClick={() => void playOfflineSfx(sfx.url, 0.85)}
             >
               ▶ {sfx.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="tool-section">
+        <div className="section-title">
+          <Music size={14} /> <span>Offline Voice Changer &amp; Ghost Echo</span>
+        </div>
+        <div className="sfx-grid">
+          {VOICE_FILTER_PRESETS.map((vf) => (
+            <button
+              key={vf.id}
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => {
+                const target = audioClips.find((c) => Boolean(c.dataUrl));
+                if (!target?.dataUrl) return;
+                stopPreviewRef.current?.();
+                void previewWithVoiceFilter(target.dataUrl, vf.id as VoiceFilterPreset, target.volume).then(
+                  (stop) => {
+                    stopPreviewRef.current = stop;
+                  },
+                );
+              }}
+            >
+              {vf.label}
             </button>
           ))}
         </div>
