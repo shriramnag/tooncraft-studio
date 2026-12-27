@@ -27,6 +27,7 @@ import type {
 import { buildAudioWaveformBars } from '../engine/characterAssembler';
 import { sampleMouthState } from '../engine/lipsync';
 import { OPEN_MONTAGE_TRANSITIONS } from '../engine/extraStudioUpgrades';
+import { ColourGradingPanel } from './ColourGradingPanel';
 
 const TIMELINE_EXPRESSIONS: Array<{ id: CharacterExpression; label: string; color: string }> = [
   { id: 'neutral', label: 'Normal', color: '#94a3b8' },
@@ -523,6 +524,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
           </div>
         </div>
       </section>
+      <ColourGradingPanel />
     </div>
   );
 };
