@@ -7,6 +7,8 @@ import type {
   HandPropId,
   VisemeShape,
 } from '../types/studio';
+import { resolvePoseAtTime } from './animation';
+import { evaluateWalkPath } from './cameraAndWalkPaths';
 import { getOrCreateCachedPartTexture } from './characterAssembler';
 import type { MouthSample } from './lipsync';
 import { computeAutoSyncMotion } from './mocap';
@@ -2355,8 +2357,13 @@ export function drawIndian34Character(
   const angleScaleX = isSide ? 0.86 : activeAngle === 'front' ? 1.03 : 1;
   const proxyScale = renderOpts?.proxyScale ?? 1;
 
-  const mocap = computeAutoSyncMotion(time, isPlaying, lipSample?.openness ?? 0, layer);
-  const skel = solveToonCraft12BoneCharacterPose(layer, time, isPlaying, lipSample, mocap, activeExpression, {
+  const walkEval = layer.walkPath ? evaluateWalkPath(layer.walkPath, time) : null;
+  const timedPose = resolvePoseAtTime(layer, time);
+  const effectivePose = walkEval?.walking && timedPose === 'idle' ? 'walk' : timedPose;
+  const effectiveLayer = effectivePose === layer.pose ? layer : { ...layer, pose: effectivePose };
+
+  const mocap = computeAutoSyncMotion(time, isPlaying, lipSample?.openness ?? 0, effectiveLayer);
+  const skel = solveToonCraft12BoneCharacterPose(effectiveLayer, time, isPlaying, lipSample, mocap, activeExpression, {
     isGhost: Boolean(profile.ghost),
   });
 

@@ -1,32 +1,47 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { OFFLINE_SFX_CATALOG, playOfflineSfx } from '../engine/sfxCatalog';
-import { Mic, Music, Play, Square, Trash2, Upload, Volume2, VolumeX, Wand2 } from 'lucide-react';
-import type { AudioClip, SfxPresetId } from '../types/studio';
+import { Mic, Music, Play, Sliders, Square, Trash2, Upload, Volume2, VolumeX, Wand2 } from 'lucide-react';
+import type { AudioClip, AudioMixerState, AudioTrackRole, SfxPresetId } from '../types/studio';
 import {
   blobToDataUrl,
   getAudioDurationFromDataUrl,
   previewAudioClip,
+  resolveClipTrackRole,
 } from '../engine/audio';
 import { extractLipSyncData } from '../engine/lipsync';
 import { makeId, SFX_CATALOG } from '../engine/library';
 
 interface AudioPanelProps {
   audioClips: AudioClip[];
+  audioMixer?: AudioMixerState;
   activeSceneId: string;
   currentTime: number;
   onAddClip: (clip: AudioClip) => void;
   onUpdateClip: (clipId: string, updater: (clip: AudioClip) => AudioClip) => void;
   onDeleteClip: (clipId: string) => void;
+  onChangeAudioMixer?: (mixer: AudioMixerState) => void;
   onNotify: (msg: string) => void;
 }
 
+const DEFAULT_MIXER: AudioMixerState = {
+  voiceVol: 1,
+  bgmVol: 0.65,
+  sfxVol: 0.85,
+  voiceMuted: false,
+  bgmMuted: false,
+  sfxMuted: false,
+  soloTrack: null,
+};
+
 export const AudioPanel: React.FC<AudioPanelProps> = ({
   audioClips,
+  audioMixer = DEFAULT_MIXER,
   activeSceneId,
   currentTime,
   onAddClip,
   onUpdateClip,
   onDeleteClip,
+  onChangeAudioMixer,
   onNotify,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -56,6 +71,7 @@ export const AudioPanel: React.FC<AudioPanelProps> = ({
       id: makeId('aud'),
       name,
       sourceKind: 'sfx',
+      trackRole: 'sfx',
       sceneId: activeSceneId,
       startTime: Math.round(currentTime * 10) / 10,
       duration,
@@ -81,6 +97,7 @@ export const AudioPanel: React.FC<AudioPanelProps> = ({
         id: makeId('aud'),
         name: file.name.replace(/\.[^.]+$/, ''),
         sourceKind: 'upload',
+        trackRole: 'bgm',
         sceneId: null,
         startTime: 0,
         duration,
@@ -128,6 +145,7 @@ export const AudioPanel: React.FC<AudioPanelProps> = ({
           id: makeId('vo'),
           name: `Voiceover ${audioClips.length + 1}`,
           sourceKind: 'recording',
+          trackRole: 'voice',
           sceneId: targetSceneId,
           startTime: startAt,
           duration,
@@ -161,6 +179,86 @@ export const AudioPanel: React.FC<AudioPanelProps> = ({
 
   return (
     <div className="panel-scroll">
+      {onChangeAudioMixer && (
+        <section className="tool-section">
+          <div className="section-title">
+            <Sliders size={16} /> <span>Multi-Track Audio Mixer (Voice · BGM · SFX)</span>
+          </div>
+          <div className="slider-grid">
+            {(
+              [
+                { role: 'voice', label: 'Voice / Dialog', volKey: 'voiceVol', muteKey: 'voiceMuted' },
+                { role: 'bgm', label: 'BGM / Music', volKey: 'bgmVol', muteKey: 'bgmMuted' },
+                { role: 'sfx', label: 'SFX / Horror', volKey: 'sfxVol', muteKey: 'sfxMuted' },
+              ] as const
+            ).map((ch) => {
+              const vol = audioMixer[ch.volKey];
+              const muted = Boolean(audioMixer[ch.muteKey]);
+              const solo = audioMixer.soloTrack === ch.role;
+              const count = audioClips.filter((c) => resolveClipTrackRole(c) === ch.role).length;
+              return (
+                <div
+                  key={ch.role}
+                  style={{
+                    padding: 8,
+                    borderRadius: 8,
+                    background: '#0f172a',
+                    border: '1px solid #334155',
+                  }}
+                >
+                  <div className="section-between" style={{ marginBottom: 4 }}>
+                    <span style={{ fontSize: 11, fontWeight: 700 }}>
+                      {ch.label} ({count})
+                    </span>
+                    <div className="chip-row" style={{ gap: 4 }}>
+                      <button
+                        type="button"
+                        className={`cat-pill ${muted ? 'active' : ''}`}
+                        style={{ padding: '2px 6px', fontSize: 10 }}
+                        onClick={() =>
+                          onChangeAudioMixer({ ...audioMixer, [ch.muteKey]: !muted })
+                        }
+                      >
+                        M
+                      </button>
+                      <button
+                        type="button"
+                        className={`cat-pill ${solo ? 'active' : ''}`}
+                        style={{ padding: '2px 6px', fontSize: 10 }}
+                        onClick={() =>
+                          onChangeAudioMixer({
+                            ...audioMixer,
+                            soloTrack: solo ? null : ch.role,
+                          })
+                        }
+                      >
+                        S
+                      </button>
+                    </div>
+                  </div>
+                  <label className="slider-field">
+                    <span>Level ({Math.round(vol * 100)}%)</span>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      value={vol}
+                      onChange={(e) =>
+                        onChangeAudioMixer({
+                          ...audioMixer,
+                          [ch.volKey]: parseFloat(e.target.value),
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       <section className="tool-section">
         <div className="section-title">
           <Mic size={16} /> <span>Voiceover &amp; Music</span>
@@ -307,6 +405,22 @@ export const AudioPanel: React.FC<AudioPanelProps> = ({
                         }))
                       }
                     />
+                  </label>
+                  <label className="select-field">
+                    <span>Mixer Track</span>
+                    <select
+                      value={resolveClipTrackRole(clip)}
+                      onChange={(e) =>
+                        onUpdateClip(clip.id, (prev) => ({
+                          ...prev,
+                          trackRole: e.target.value as AudioTrackRole,
+                        }))
+                      }
+                    >
+                      <option value="voice">Voice</option>
+                      <option value="bgm">BGM</option>
+                      <option value="sfx">SFX</option>
+                    </select>
                   </label>
                 </div>
               </div>

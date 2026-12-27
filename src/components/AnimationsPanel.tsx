@@ -18,6 +18,7 @@ import {
   Wheat,
   Zap,
 } from 'lucide-react';
+import type { CustomRigPart } from '../engine/customPartImporter';
 import type {
   CharacterExpression,
   CharacterLayer,
@@ -259,6 +260,10 @@ interface AnimationsPanelProps {
     layerId: string,
     patch: { skeletalClipId?: SkeletalClipId; handProps?: HandPropAttachment },
   ) => void;
+  onUpdateCharacterCustom?: (
+    layerId: string,
+    patch: { customPart?: CustomRigPart; customMouthPath?: string },
+  ) => void;
   onOpenCamTracker: (layerId: string) => void;
   onTogglePlay: () => void;
   onNotify: (msg: string) => void;
@@ -313,6 +318,7 @@ export const AnimationsPanel: React.FC<AnimationsPanelProps> = ({
   onApplyCharacterAnimation,
   onUpdateCharacterMocap,
   onUpdateLayerSkeletalOrProp,
+  onUpdateCharacterCustom,
   onOpenCamTracker,
   onTogglePlay,
   onNotify,
@@ -410,7 +416,16 @@ export const AnimationsPanel: React.FC<AnimationsPanelProps> = ({
               })
             }
           />
-          <ModularCharacterPanel />
+          <ModularCharacterPanel
+            onSelectMouth={(mouthId, path) => {
+              onUpdateCharacterCustom?.(activeCharacter.id, { customMouthPath: path });
+              onNotify(`Applied ${mouthId} SVG to ${activeCharacter.name}`);
+            }}
+            onAttachCustomPart={(part) => {
+              onUpdateCharacterCustom?.(activeCharacter.id, { customPart: part });
+              onNotify(`Attached "${part.name}" (${part.slot}) to ${activeCharacter.name}`);
+            }}
+          />
         </section>
       )}
 

@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Camera, Download, FileJson, RotateCcw, Upload, Video, X } from 'lucide-react';
-import type { Scene, StudioProject } from '../types/studio';
+import type { ExportFormatId, ExportPresetId, Scene, StudioProject } from '../types/studio';
 import {
   exportProjectJsonFile,
   exportProjectWebmVideo,
@@ -9,6 +9,12 @@ import {
   type VideoExportResult,
 } from '../engine/exporter';
 import { parseProjectJson } from '../engine/storage';
+
+const EXPORT_PRESETS: Array<{ id: ExportPresetId; label: string; desc: string }> = [
+  { id: '720p-fast', label: '720p Fast', desc: 'Fast 4GB RAM render' },
+  { id: '1080p-hd', label: '1080p HD', desc: 'YouTube Full HD' },
+  { id: '4k-uhd', label: '4K Ultra HD', desc: '2160p Sharp Export' },
+];
 
 interface ExportModalProps {
   project: StudioProject;
@@ -37,6 +43,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [presetId, setPresetId] = useState<ExportPresetId>('1080p-hd');
+  const [format, setFormat] = useState<ExportFormatId>('mp4');
 
   const handleRenderVideo = async () => {
     setErrorMsg(null);
@@ -51,11 +59,14 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     abortRef.current = controller;
 
     try {
-      const result = await exportProjectWebmVideo(project, setProgress, controller.signal);
+      const result = await exportProjectWebmVideo(project, setProgress, controller.signal, {
+        presetId,
+        format,
+      });
       const url = URL.createObjectURL(result.blob);
       setVideoResult(result);
       setVideoUrl(url);
-      onNotify('Video render complete!');
+      onNotify(`Render complete (${result.width}x${result.height} .${result.fileExt})`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Video export failed.';
       setErrorMsg(msg);
@@ -72,7 +83,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const handleDownloadVideo = () => {
     if (!videoResult) return;
     const safeName = project.title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'tooncraft';
-    triggerBlobDownload(videoResult.blob, `${safeName}.webm`);
+    triggerBlobDownload(videoResult.blob, `${safeName}-${presetId}.${videoResult.fileExt}`);
   };
 
   const handleSnapshot = async () => {
@@ -116,15 +127,45 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
         <div className="tool-section">
           <div className="section-title">
-            <Video size={16} /> <span>Render Animated Video (.webm)</span>
+            <Video size={16} /> <span>One-Tap MP4 / 4K Local Export</span>
           </div>
           <p className="muted-note">
-            Renders all {project.scenes.length} scene(s) with keyframe motion and audio tracks in real time.
+            Renders all {project.scenes.length} scene(s) locally with mixed Voice/BGM/SFX audio.
           </p>
+          <div className="chip-row" style={{ marginBottom: 8 }}>
+            {EXPORT_PRESETS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className={`cat-pill ${presetId === p.id ? 'active' : ''}`}
+                title={p.desc}
+                onClick={() => setPresetId(p.id)}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <div className="chip-row" style={{ marginBottom: 8 }}>
+            <span style={{ fontSize: 11, color: '#94a3b8' }}>Format:</span>
+            <button
+              type="button"
+              className={`cat-pill ${format === 'mp4' ? 'active' : ''}`}
+              onClick={() => setFormat('mp4')}
+            >
+              MP4 (H.264 / Auto Fallback)
+            </button>
+            <button
+              type="button"
+              className={`cat-pill ${format === 'webm' ? 'active' : ''}`}
+              onClick={() => setFormat('webm')}
+            >
+              WebM (VP9)
+            </button>
+          </div>
           <div className="chip-row">
             {!exporting ? (
               <button type="button" className="btn btn-primary" onClick={handleRenderVideo}>
-                <Video size={15} /> Render Video
+                <Video size={15} /> Export {presetId === '4k-uhd' ? '4K' : presetId === '1080p-hd' ? '1080p' : '720p'} {format.toUpperCase()}
               </button>
             ) : (
               <button type="button" className="btn btn-danger" onClick={handleCancelRender}>
@@ -144,7 +185,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             <div className="export-preview">
               <video src={videoUrl} controls playsInline className="export-video" />
               <button type="button" className="btn btn-primary" onClick={handleDownloadVideo}>
-                <Download size={15} /> Download Video ({(videoResult.blob.size / 1024).toFixed(0)} KB)
+                <Download size={15} /> Download .{videoResult.fileExt.toUpperCase()} ({videoResult.width}×{videoResult.height} · {(videoResult.blob.size / 1024).toFixed(0)} KB)
               </button>
             </div>
           )}

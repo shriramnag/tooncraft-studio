@@ -1,4 +1,31 @@
-import type { AudioClip, SfxPresetId } from '../types/studio';
+import type { AudioClip, AudioMixerState, AudioTrackRole, SfxPresetId } from '../types/studio';
+
+export function resolveClipTrackRole(clip: Pick<AudioClip, 'sourceKind' | 'trackRole'>): AudioTrackRole {
+  if (clip.trackRole) return clip.trackRole;
+  if (clip.sourceKind === 'sfx') return 'sfx';
+  if (clip.sourceKind === 'recording') return 'voice';
+  return 'bgm';
+}
+
+export function resolveEffectiveClipGain(
+  clip: Pick<AudioClip, 'sourceKind' | 'trackRole' | 'volume' | 'muted'>,
+  mixer?: AudioMixerState,
+): number {
+  if (clip.muted || clip.volume <= 0) return 0;
+  if (!mixer) return Math.max(0, Math.min(1, clip.volume));
+  const role = resolveClipTrackRole(clip);
+  if (mixer.soloTrack && mixer.soloTrack !== role) return 0;
+  const muted =
+    role === 'voice'
+      ? mixer.voiceMuted
+      : role === 'bgm'
+        ? mixer.bgmMuted
+        : mixer.sfxMuted;
+  if (muted) return 0;
+  const channelGain =
+    role === 'voice' ? mixer.voiceVol : role === 'bgm' ? mixer.bgmVol : mixer.sfxVol;
+  return Math.max(0, Math.min(1, clip.volume * Math.max(0, Math.min(1, channelGain))));
+}
 
 /**
  * Plays a synthesized sound effect on the given AudioContext and destination node.

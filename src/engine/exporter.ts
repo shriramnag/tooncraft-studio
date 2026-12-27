@@ -1,12 +1,12 @@
-import type { Scene, StudioProject } from '../types/studio';
+import type { ExportFormatId, ExportPresetId, Scene, StudioProject } from '../types/studio';
 import {
   getCanvasDimensions,
   getProjectTotalDuration,
   resolveSceneAtGlobalTime,
 } from './animation';
-import { decodeDataUrlAudio, playSynthSfx } from './audio';
+import { decodeDataUrlAudio, playSynthSfx, resolveEffectiveClipGain } from './audio';
 import { renderSceneToCanvas } from './renderer';
-import { getExportDimensions1080p } from './studioPro';
+import { getExportDimensionsForPreset } from './studioPro';
 
 export function triggerBlobDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
@@ -59,33 +59,50 @@ export function exportSceneSnapshotPng(
   });
 }
 
-function pickBestVideoMimeType(): string | undefined {
+function pickBestVideoMimeType(format: ExportFormatId = 'webm'): string | undefined {
   if (typeof MediaRecorder === 'undefined') return undefined;
-  const candidates = [
+  const mp4Candidates = [
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+    'video/mp4;codecs=avc1',
+    'video/mp4',
+  ];
+  const webmCandidates = [
     'video/webm;codecs=vp9,opus',
     'video/webm;codecs=vp8,opus',
     'video/webm;codecs=vp9',
     'video/webm;codecs=vp8',
     'video/webm',
   ];
-  return candidates.find((mime) => MediaRecorder.isTypeSupported(mime));
+  const ordered = format === 'mp4' ? [...mp4Candidates, ...webmCandidates] : webmCandidates;
+  return ordered.find((mime) => MediaRecorder.isTypeSupported(mime));
+}
+
+export interface VideoExportOptions {
+  presetId?: ExportPresetId;
+  format?: ExportFormatId;
 }
 
 export interface VideoExportResult {
   blob: Blob;
   mimeType: string;
   duration: number;
+  width: number;
+  height: number;
+  fileExt: 'mp4' | 'webm';
 }
 
 export async function exportProjectWebmVideo(
   project: StudioProject,
   onProgress: (percent: number) => void,
   signal?: AbortSignal,
+  options?: VideoExportOptions,
 ): Promise<VideoExportResult> {
   if (typeof MediaRecorder === 'undefined') {
     throw new Error('MediaRecorder is not supported in this browser.');
   }
-  const hd = getExportDimensions1080p(project.aspectRatio);
+  const presetId: ExportPresetId = options?.presetId ?? '1080p-hd';
+  const format: ExportFormatId = options?.format ?? 'webm';
+  const hd = getExportDimensionsForPreset(project.aspectRatio, presetId);
   const canvas = document.createElement('canvas');
   canvas.width = hd.width;
   canvas.height = hd.height;
@@ -117,7 +134,9 @@ export async function exportProjectWebmVideo(
   const AudioCtx =
     window.AudioContext ||
     (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  const activeClips = project.audioClips.filter((c) => !c.muted && c.volume > 0);
+  const activeClips = project.audioClips.filter(
+    (c) => resolveEffectiveClipGain(c, project.audioMixer) > 0,
+  );
 
   if (AudioCtx && activeClips.length > 0) {
     try {
@@ -132,17 +151,19 @@ export async function exportProjectWebmVideo(
 
       const now = audioCtx.currentTime + 0.05;
       for (const clip of activeClips) {
+        const gainVal = resolveEffectiveClipGain(clip, project.audioMixer);
+        if (gainVal <= 0) continue;
         const baseOffset = clip.sceneId ? (sceneStartOffsets.get(clip.sceneId) ?? 0) : 0;
         const when = now + baseOffset + Math.max(0, clip.startTime);
         if (clip.sourceKind === 'sfx' && clip.sfxPreset) {
-          playSynthSfx(audioCtx, dest, clip.sfxPreset, when, clip.volume);
+          playSynthSfx(audioCtx, dest, clip.sfxPreset, when, gainVal);
         } else if (clip.dataUrl) {
           try {
             const buf = await decodeDataUrlAudio(audioCtx, clip.dataUrl);
             const src = audioCtx.createBufferSource();
             src.buffer = buf;
             const gain = audioCtx.createGain();
-            gain.gain.value = clip.volume;
+            gain.gain.value = gainVal;
             src.connect(gain).connect(dest);
             src.start(when);
             activeAudioSources.push(src);
@@ -160,9 +181,9 @@ export async function exportProjectWebmVideo(
     }
   }
 
-  const mimeType = pickBestVideoMimeType();
+  const mimeType = pickBestVideoMimeType(format);
   const recorder = mimeType
-    ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 2_500_000 })
+    ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: hd.videoBitsPerSecond })
     : new MediaRecorder(stream);
 
   const chunks: BlobPart[] = [];
@@ -224,7 +245,14 @@ export async function exportProjectWebmVideo(
       const finalMime = recorder.mimeType || mimeType || 'video/webm';
       const blob = new Blob(chunks, { type: finalMime });
       onProgress(100);
-      resolve({ blob, mimeType: finalMime, duration: totalDuration });
+      resolve({
+        blob,
+        mimeType: finalMime,
+        duration: totalDuration,
+        width: hd.width,
+        height: hd.height,
+        fileExt: finalMime.includes('mp4') ? 'mp4' : 'webm',
+      });
     };
 
     // Draw initial frame before starting recorder at native 1080p HD resolution

@@ -6,6 +6,7 @@ import type {
   CharacterBodyBuild,
   CharacterExpression,
   CharacterLayer,
+  ExportPresetId,
   EyebrowRigStyle,
   HeadNodMode,
   HeadTurnDirection,
@@ -210,11 +211,13 @@ export function computeParallaxOffset(
   width: number,
   height: number,
   depth = 0,
+  strength = 1,
 ): { dx: number; dy: number } {
   const clampedDepth = Math.max(-1, Math.min(1, depth));
+  const clampedStrength = Math.max(0, Math.min(2, strength));
   return {
-    dx: -camPanX * width * clampedDepth * 0.35,
-    dy: -camPanY * height * clampedDepth * 0.25,
+    dx: -camPanX * width * clampedDepth * 0.35 * clampedStrength,
+    dy: -camPanY * height * clampedDepth * 0.25 * clampedStrength,
   };
 }
 
@@ -267,13 +270,55 @@ export function getExportDimensions1080p(aspectRatio: AspectRatio): {
   logicalHeight: number;
   renderScale: number;
 } {
+  const { width, height, logicalWidth, logicalHeight, renderScale } =
+    getExportDimensionsForPreset(aspectRatio, '1080p-hd');
+  return { width, height, logicalWidth, logicalHeight, renderScale };
+}
+
+export function getExportDimensionsForPreset(
+  aspectRatio: AspectRatio,
+  presetId: ExportPresetId,
+): {
+  width: number;
+  height: number;
+  logicalWidth: number;
+  logicalHeight: number;
+  renderScale: number;
+  videoBitsPerSecond: number;
+} {
+  const scaleFactor = presetId === '720p-fast' ? 1 : presetId === '4k-uhd' ? 3 : 1.5;
+  const bitrate =
+    presetId === '720p-fast' ? 2_400_000 : presetId === '4k-uhd' ? 12_000_000 : 4_500_000;
   switch (aspectRatio) {
     case '9:16':
-      return { width: 1080, height: 1920, logicalWidth: 720, logicalHeight: 1280, renderScale: 1.5 };
-    case '1:1':
-      return { width: 1080, height: 1080, logicalWidth: 720, logicalHeight: 720, renderScale: 1.5 };
+      return {
+        width: Math.round(720 * scaleFactor),
+        height: Math.round(1280 * scaleFactor),
+        logicalWidth: 720,
+        logicalHeight: 1280,
+        renderScale: scaleFactor,
+        videoBitsPerSecond: bitrate,
+      };
+    case '1:1': {
+      const dim = Math.round(720 * scaleFactor);
+      return {
+        width: dim,
+        height: dim,
+        logicalWidth: 720,
+        logicalHeight: 720,
+        renderScale: scaleFactor,
+        videoBitsPerSecond: bitrate,
+      };
+    }
     case '16:9':
     default:
-      return { width: 1920, height: 1080, logicalWidth: 1280, logicalHeight: 720, renderScale: 1.5 };
+      return {
+        width: Math.round(1280 * scaleFactor),
+        height: Math.round(720 * scaleFactor),
+        logicalWidth: 1280,
+        logicalHeight: 720,
+        renderScale: scaleFactor,
+        videoBitsPerSecond: bitrate,
+      };
   }
 }

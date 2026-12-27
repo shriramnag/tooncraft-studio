@@ -17,11 +17,14 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
+import type { CustomRigPart } from './engine/customPartImporter';
 import type {
   AspectRatio,
   AudioClip,
+  AudioMixerState,
   CharacterExpression,
   CharacterLayer,
+  CharacterPose,
   CharacterRigOffsets,
   EasingMode,
   HandPropAttachment,
@@ -40,6 +43,7 @@ import type {
   SkeletalClipId,
   StudioLayer,
   StudioProject,
+  VfxEffectId,
   WeatherEffectId,
 } from './types/studio';
 import {
@@ -50,7 +54,7 @@ import {
   resolveSceneAtGlobalTime,
   upsertKeyframe,
 } from './engine/animation';
-import { playSynthSfx } from './engine/audio';
+import { playSynthSfx, resolveEffectiveClipGain } from './engine/audio';
 import {
   createEmptyScene,
   createStarterProject,
@@ -255,7 +259,8 @@ export function App() {
 
         // Trigger audio clips crossing playhead
         for (const clip of project.audioClips) {
-          if (clip.muted || clip.volume <= 0) continue;
+          const effGain = resolveEffectiveClipGain(clip, project.audioMixer);
+          if (effGain <= 0) continue;
           const clipKey = `${clip.id}`;
           if (triggeredClipsRef.current.has(clipKey)) continue;
 
@@ -281,11 +286,11 @@ export function App() {
                 audioCtxRef.current.destination,
                 clip.sfxPreset,
                 audioCtxRef.current.currentTime,
-                clip.volume,
+                effGain,
               );
             } else if (clip.dataUrl) {
               const audio = new Audio(clip.dataUrl);
-              audio.volume = clamp(clip.volume, 0, 1);
+              audio.volume = clamp(effGain, 0, 1);
               audio.playbackRate = playbackSpeed;
               activeHtmlAudioRef.current.push(audio);
               void audio.play().catch(() => {});
@@ -305,6 +310,7 @@ export function App() {
     playbackSpeed,
     project.scenes,
     project.audioClips,
+    project.audioMixer,
     activeScene.id,
     activeSceneId,
     stopPlaybackAudio,
@@ -382,6 +388,30 @@ export function App() {
     }));
   };
 
+  const handleUpdateCharacterCustom = (
+    layerId: string,
+    patch: { customPart?: CustomRigPart; customMouthPath?: string },
+  ) => {
+    updateActiveScene((scene) => ({
+      ...scene,
+      layers: scene.layers.map((layer) => {
+        if (layer.id !== layerId || layer.kind !== 'character') return layer;
+        return {
+          ...layer,
+          ...(patch.customMouthPath !== undefined ? { customMouthPath: patch.customMouthPath } : {}),
+          ...(patch.customPart
+            ? {
+                customParts: {
+                  ...(layer.customParts ?? {}),
+                  [patch.customPart.slot]: patch.customPart,
+                },
+              }
+            : {}),
+        };
+      }),
+    }));
+  };
+
   const handleAttachHandProp = (propId: HandPropId) => {
     const target =
       activeScene.layers.find(
@@ -448,6 +478,108 @@ export function App() {
           : layer,
       ),
     }));
+  };
+
+  const handleSetActionKeyframe = (layerId: string, time: number, pose: CharacterPose) => {
+    const snap = Math.round(time * 100) / 100;
+    updateActiveScene((scene) => ({
+      ...scene,
+      layers: scene.layers.map((layer) => {
+        if (layer.id !== layerId || layer.kind !== 'character') return layer;
+        return {
+          ...layer,
+          pose,
+          actionKeyframes: [
+            ...(layer.actionKeyframes ?? []).filter((k) => Math.abs(k.time - snap) > 0.05),
+            { id: makeId('act'), time: snap, pose },
+          ].sort((a, b) => a.time - b.time),
+        };
+      }),
+    }));
+    notify(`Action "${pose}" @ ${snap.toFixed(2)}s`);
+  };
+
+  const handleDeleteActionKeyframe = (layerId: string, keyframeId: string) => {
+    updateActiveScene((scene) => ({
+      ...scene,
+      layers: scene.layers.map((layer) =>
+        layer.id === layerId && layer.kind === 'character'
+          ? {
+              ...layer,
+              actionKeyframes: (layer.actionKeyframes ?? []).filter((k) => k.id !== keyframeId),
+            }
+          : layer,
+      ),
+    }));
+  };
+
+  const handleChangeWalkPathPoint = (
+    layerId: string,
+    point: 'a' | 'b',
+    x: number,
+    y: number,
+  ) => {
+    updateActiveScene(
+      (scene) => ({
+        ...scene,
+        layers: scene.layers.map((layer) => {
+          if (layer.id !== layerId || !layer.walkPath) return layer;
+          return {
+            ...layer,
+            walkPath:
+              point === 'a'
+                ? { ...layer.walkPath, startX: x, startY: y }
+                : { ...layer.walkPath, endX: x, endY: y },
+          };
+        }),
+      }),
+      false,
+    );
+  };
+
+  const handleToggleWeatherStack = (w: WeatherEffectId) => {
+    updateActiveScene((scene) => {
+      const base = scene.weatherStack ?? (scene.weather && scene.weather !== 'none' ? [scene.weather] : []);
+      const exists = base.includes(w);
+      const nextStack = exists ? base.filter((x) => x !== w) : [...base, w];
+      return {
+        ...scene,
+        weather: nextStack[0] ?? 'none',
+        weatherStack: nextStack,
+      };
+    });
+  };
+
+  const handleToggleVfxStack = (v: VfxEffectId) => {
+    updateActiveScene((scene) => {
+      const base =
+        scene.vfxStack ??
+        (scene.studioEffects?.vfx && scene.studioEffects.vfx !== 'none'
+          ? [scene.studioEffects.vfx]
+          : []);
+      const exists = base.includes(v);
+      const nextStack = exists ? base.filter((x) => x !== v) : [...base, v];
+      return {
+        ...scene,
+        vfxStack: nextStack,
+        studioEffects: { ...(scene.studioEffects ?? {}), vfx: nextStack[0] ?? 'none' },
+      };
+    });
+  };
+
+  const handleClearParticleStack = () => {
+    updateActiveScene((scene) => ({
+      ...scene,
+      weather: 'none',
+      weatherStack: [],
+      vfxStack: [],
+      studioEffects: { ...(scene.studioEffects ?? {}), vfx: 'none' },
+    }));
+    notify('Cleared Weather & VFX stack');
+  };
+
+  const handleChangeAudioMixer = (audioMixer: AudioMixerState) => {
+    commitProject((prev) => ({ ...prev, audioMixer }), false);
   };
 
   const handleChangeAutoRigJoint = (
@@ -993,6 +1125,7 @@ export function App() {
             onChangeLayerAutoRigJoint={handleChangeAutoRigJoint}
             onChangeLayerBoneRotation={handleChangeLayerBoneRotation}
             onChangeLayerPelvisIK={handleChangeLayerPelvisIK}
+            onChangeWalkPathPoint={handleChangeWalkPathPoint}
           />
 
           <div className="transport-bar">
@@ -1121,11 +1254,16 @@ export function App() {
                 background={activeScene.background}
                 lighting={activeScene.lighting ?? 'warm-day'}
                 weather={activeScene.weather ?? 'none'}
+                weatherStack={activeScene.weatherStack}
+                vfxStack={activeScene.vfxStack}
                 studioEffects={activeScene.studioEffects}
                 onAddLayer={handleAddLayer}
                 onChangeBackground={handleChangeBackground}
                 onChangeLighting={handleChangeLighting}
                 onChangeWeather={handleChangeWeather}
+                onToggleWeatherStack={handleToggleWeatherStack}
+                onToggleVfxStack={handleToggleVfxStack}
+                onClearParticleStack={handleClearParticleStack}
                 onChangeStudioEffects={handleChangeStudioEffects}
                 onAttachHandProp={handleAttachHandProp}
                 onNotify={notify}
@@ -1141,6 +1279,7 @@ export function App() {
                 onApplyCharacterAnimation={handleApplyCharacterAnimation}
                 onUpdateCharacterMocap={handleUpdateCharacterMocap}
                 onUpdateLayerSkeletalOrProp={handleUpdateLayerSkeletalOrProp}
+                onUpdateCharacterCustom={handleUpdateCharacterCustom}
                 onOpenCamTracker={(id) => {
                   setIsPlaying(false);
                   setCamTrackerLayerId(id);
@@ -1215,17 +1354,72 @@ export function App() {
                 }}
                 onSetEmotionKeyframe={handleSetEmotionKeyframe}
                 onDeleteEmotionKeyframe={handleDeleteEmotionKeyframe}
+                onSetActionKeyframe={handleSetActionKeyframe}
+                onDeleteActionKeyframe={handleDeleteActionKeyframe}
+                onToggleLayerVisible={(id) =>
+                  updateActiveScene((scene) => ({
+                    ...scene,
+                    layers: scene.layers.map((l) =>
+                      l.id === id ? { ...l, visible: !l.visible } : l,
+                    ),
+                  }))
+                }
+                onToggleLayerLocked={(id) =>
+                  updateActiveScene((scene) => ({
+                    ...scene,
+                    layers: scene.layers.map((l) =>
+                      l.id === id ? { ...l, locked: !l.locked } : l,
+                    ),
+                  }))
+                }
+                onToggleLayerAudioMute={(id) =>
+                  updateActiveScene((scene) => ({
+                    ...scene,
+                    layers: scene.layers.map((l) =>
+                      l.id === id && l.kind === 'character'
+                        ? { ...l, animateTalk: !l.animateTalk }
+                        : l,
+                    ),
+                  }))
+                }
+                onAddCameraKeyframe={(t) => {
+                  const snap = Math.round(t * 100) / 100;
+                  const cam = activeScene.camera ?? { zoom: 1, panX: 0, panY: 0 };
+                  const existing = (cam.cameraKeyframes ?? []).filter(
+                    (k) => Math.abs(k.time - snap) > 0.05,
+                  );
+                  handleChangeCamera({
+                    ...cam,
+                    cameraKeyframes: [
+                      ...existing,
+                      { time: snap, zoom: cam.zoom, panX: cam.panX, panY: cam.panY },
+                    ].sort((a, b) => a.time - b.time),
+                  });
+                  notify(`Saved Camera Keyframe @ ${snap.toFixed(2)}s`);
+                }}
+                onDeleteCameraKeyframe={(idx) => {
+                  const cam = activeScene.camera ?? { zoom: 1, panX: 0, panY: 0 };
+                  handleChangeCamera({
+                    ...cam,
+                    cameraKeyframes: (cam.cameraKeyframes ?? []).filter((_, i) => i !== idx),
+                  });
+                }}
+                onChangeSceneTransition={(transition) =>
+                  handleChangeStudioEffects({ transition })
+                }
               />
             )}
 
             {activeTab === 'audio' && (
               <AudioPanel
                 audioClips={project.audioClips}
+                audioMixer={project.audioMixer}
                 activeSceneId={activeScene.id}
                 currentTime={currentTime}
                 onAddClip={handleAddAudioClip}
                 onUpdateClip={handleUpdateAudioClip}
                 onDeleteClip={handleDeleteAudioClip}
+                onChangeAudioMixer={handleChangeAudioMixer}
                 onNotify={notify}
               />
             )}

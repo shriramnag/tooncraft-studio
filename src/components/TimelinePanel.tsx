@@ -1,17 +1,32 @@
 import React from 'react';
-import { Copy, Film, Layers, Mic, Plus, Smile, Trash2 } from 'lucide-react';
+import {
+  Camera,
+  Copy,
+  Eye,
+  EyeOff,
+  Film,
+  Footprints,
+  Layers,
+  Lock,
+  Mic,
+  Plus,
+  Smile,
+  Trash2,
+  Unlock,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import type {
   AudioClip,
   CharacterExpression,
   CharacterLayer,
+  CharacterPose,
   Scene,
+  TransitionEffectId,
 } from '../types/studio';
 import { buildAudioWaveformBars } from '../engine/characterAssembler';
 import { sampleMouthState } from '../engine/lipsync';
-import {
-  OPEN_MONTAGE_TRANSITIONS,
-  type SceneCssTransition,
-} from '../engine/extraStudioUpgrades';
+import { OPEN_MONTAGE_TRANSITIONS } from '../engine/extraStudioUpgrades';
 
 const TIMELINE_EXPRESSIONS: Array<{ id: CharacterExpression; label: string; color: string }> = [
   { id: 'neutral', label: 'Normal', color: '#94a3b8' },
@@ -19,6 +34,17 @@ const TIMELINE_EXPRESSIONS: Array<{ id: CharacterExpression; label: string; colo
   { id: 'scared', label: 'Scared', color: '#facc15' },
   { id: 'angry', label: 'Angry', color: '#f87171' },
   { id: 'spooky', label: 'Ghost Eyes', color: '#c084fc' },
+];
+
+const TIMELINE_ACTIONS: Array<{ id: CharacterPose; label: string; color: string }> = [
+  { id: 'idle', label: 'Idle', color: '#94a3b8' },
+  { id: 'walk', label: 'Walk', color: '#22d3ee' },
+  { id: 'sit', label: 'Sit', color: '#f59e0b' },
+  { id: 'talk', label: 'Talk', color: '#38bdf8' },
+  { id: 'run', label: 'Run', color: '#fb7185' },
+  { id: 'namaste', label: 'Namaste', color: '#34d399' },
+  { id: 'scared-cower', label: 'Scared', color: '#facc15' },
+  { id: 'haunt', label: 'Haunt', color: '#c084fc' },
 ];
 
 interface TimelinePanelProps {
@@ -41,6 +67,14 @@ interface TimelinePanelProps {
     expression: CharacterExpression,
   ) => void;
   onDeleteEmotionKeyframe?: (layerId: string, keyframeId: string) => void;
+  onSetActionKeyframe?: (layerId: string, time: number, pose: CharacterPose) => void;
+  onDeleteActionKeyframe?: (layerId: string, keyframeId: string) => void;
+  onToggleLayerVisible?: (layerId: string) => void;
+  onToggleLayerLocked?: (layerId: string) => void;
+  onToggleLayerAudioMute?: (layerId: string) => void;
+  onAddCameraKeyframe?: (time: number) => void;
+  onDeleteCameraKeyframe?: (index: number) => void;
+  onChangeSceneTransition?: (transition: TransitionEffectId) => void;
 }
 
 export const TimelinePanel: React.FC<TimelinePanelProps> = ({
@@ -59,9 +93,17 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
   onSelectLayer,
   onSetEmotionKeyframe,
   onDeleteEmotionKeyframe,
+  onSetActionKeyframe,
+  onDeleteActionKeyframe,
+  onToggleLayerVisible,
+  onToggleLayerLocked,
+  onToggleLayerAudioMute,
+  onAddCameraKeyframe,
+  onDeleteCameraKeyframe,
+  onChangeSceneTransition,
 }) => {
-  const [activeTransition, setActiveTransition] = React.useState<SceneCssTransition>('none');
   const activeScene = scenes.find((s) => s.id === activeSceneId) ?? scenes[0];
+  const activeTransition = activeScene.studioEffects?.transition ?? 'none';
   const dur = Math.max(0.5, activeScene.duration);
   const playheadPct = Math.min(99, Math.max(1, (currentTime / dur) * 100));
 
@@ -125,7 +167,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
               type="button"
               className={`cat-pill ${activeTransition === tr.id ? 'active' : ''}`}
               onClick={() => {
-                setActiveTransition(tr.id);
+                onChangeSceneTransition?.(tr.id as TransitionEffectId);
                 const stage = document.querySelector('.stage-wrapper, .canvas-stage, main');
                 if (stage && tr.id !== 'none') {
                   stage.classList.remove('css-blur', 'css-dissolve', 'css-scale', 'css-light');
@@ -221,6 +263,53 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
             </div>
           </div>
 
+          <div className="track-row">
+            <div className="track-label">
+              <span className="track-kind" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <Camera size={11} /> camera track
+              </span>
+              <span className="track-name">
+                {(activeScene.camera?.cameraKeyframes?.length ?? 0)} kf · {(activeScene.camera?.zoom ?? 1).toFixed(1)}x
+              </span>
+            </div>
+            <div className="track-bar" onClick={scrubFromBarClick}>
+              <span className="playhead-needle" style={{ left: `${playheadPct}%` }} />
+              {(activeScene.camera?.cameraKeyframes ?? []).map((ckf, idx) => {
+                const pct = (ckf.time / dur) * 100;
+                return (
+                  <button
+                    key={`${ckf.time}-${idx}`}
+                    type="button"
+                    className="kf-diamond"
+                    style={{ left: `${Math.min(98, Math.max(2, pct))}%`, background: '#f59e0b' }}
+                    title={`Cam ${ckf.zoom.toFixed(1)}x @ ${ckf.time.toFixed(2)}s (Right-click to remove)`}
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      onScrubTime(ckf.time);
+                    }}
+                    onContextMenu={(ev) => {
+                      ev.preventDefault();
+                      onDeleteCameraKeyframe?.(idx);
+                    }}
+                  />
+                );
+              })}
+              {onAddCameraKeyframe && (
+                <button
+                  type="button"
+                  className="cat-pill"
+                  style={{ position: 'absolute', right: 4, top: 2, padding: '1px 6px', fontSize: 10 }}
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    onAddCameraKeyframe(currentTime);
+                  }}
+                >
+                  + Cam KF
+                </button>
+              )}
+            </div>
+          </div>
+
           {[...activeScene.layers].reverse().map((layer) => (
             <div
               key={layer.id}
@@ -230,6 +319,38 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
               <div className="track-label">
                 <span className="track-kind">{layer.kind}</span>
                 <span className="track-name">{layer.name}</span>
+                <span className="chip-row" style={{ gap: 2, marginTop: 2 }} onClick={(e) => e.stopPropagation()}>
+                  {onToggleLayerVisible && (
+                    <button
+                      type="button"
+                      className="icon-btn tiny"
+                      title={layer.visible ? 'Hide layer' : 'Show layer'}
+                      onClick={() => onToggleLayerVisible(layer.id)}
+                    >
+                      {layer.visible ? <Eye size={11} /> : <EyeOff size={11} />}
+                    </button>
+                  )}
+                  {onToggleLayerLocked && (
+                    <button
+                      type="button"
+                      className="icon-btn tiny"
+                      title={layer.locked ? 'Unlock layer' : 'Lock layer'}
+                      onClick={() => onToggleLayerLocked(layer.id)}
+                    >
+                      {layer.locked ? <Lock size={11} /> : <Unlock size={11} />}
+                    </button>
+                  )}
+                  {onToggleLayerAudioMute && layer.kind === 'character' && (
+                    <button
+                      type="button"
+                      className="icon-btn tiny"
+                      title={layer.animateTalk ? 'Mute talk lip-sync' : 'Unmute talk lip-sync'}
+                      onClick={() => onToggleLayerAudioMute(layer.id)}
+                    >
+                      {layer.animateTalk ? <Volume2 size={11} /> : <VolumeX size={11} />}
+                    </button>
+                  )}
+                </span>
               </div>
               <div className="track-bar" onClick={scrubFromBarClick}>
                 <span className="playhead-needle" style={{ left: `${playheadPct}%` }} />
@@ -312,6 +433,65 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
                   type="button"
                   className="cat-pill"
                   onClick={() => onSetEmotionKeyframe(targetChar.id, currentTime, item.id)}
+                >
+                  <span className="swatch-dot small" style={{ background: item.color }} />
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Dedicated Character Action Track (Walk -> Sit -> Talk) */}
+          {targetChar && (
+            <div className="track-row active">
+              <div className="track-label">
+                <span className="track-kind" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <Footprints size={11} /> action track
+                </span>
+                <span className="track-name">{targetChar.name} ({targetChar.pose})</span>
+              </div>
+              <div className="track-bar" onClick={scrubFromBarClick}>
+                <span className="playhead-needle" style={{ left: `${playheadPct}%` }} />
+                {(targetChar.actionKeyframes ?? []).map((akf) => {
+                  const pct = (akf.time / dur) * 100;
+                  const meta = TIMELINE_ACTIONS.find((m) => m.id === akf.pose);
+                  return (
+                    <button
+                      key={akf.id}
+                      type="button"
+                      className="kf-diamond"
+                      style={{
+                        left: `${Math.min(98, Math.max(2, pct))}%`,
+                        background: meta?.color ?? '#22d3ee',
+                      }}
+                      title={`${meta?.label ?? akf.pose} @ ${akf.time.toFixed(2)}s (Right-click to remove)`}
+                      onClick={(ev) => {
+                        ev.stopPropagation();
+                        onSelectLayer(targetChar.id);
+                        onScrubTime(akf.time);
+                      }}
+                      onContextMenu={(ev) => {
+                        ev.preventDefault();
+                        onDeleteActionKeyframe?.(targetChar.id, akf.id);
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {targetChar && onSetActionKeyframe && (
+            <div className="chip-row" style={{ padding: '2px 4px' }}>
+              <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
+                Frame {currentTime.toFixed(2)}s Action:
+              </span>
+              {TIMELINE_ACTIONS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="cat-pill"
+                  onClick={() => onSetActionKeyframe(targetChar.id, currentTime, item.id)}
                 >
                   <span className="swatch-dot small" style={{ background: item.color }} />
                   <span>{item.label}</span>

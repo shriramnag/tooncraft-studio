@@ -28,6 +28,7 @@ import type {
   SceneStudioEffects,
   StickerPresetId,
   StudioLayer,
+  VfxEffectId,
   WeatherEffectId,
 } from '../types/studio';
 import { getCanvasDimensions } from '../engine/animation';
@@ -64,6 +65,10 @@ import {
 } from '../engine/sheetSlicer';
 import { parseExternalCutOutPack } from '../engine/skeletalRig';
 import {
+  EXTRA_STUDIO_ASSETS,
+  type ExtraAssetEntry,
+} from '../engine/extraStudioUpgrades';
+import {
   STUDIO_FOLDER_ITEMS,
   STUDIO_SUBFOLDERS,
   type StudioFolderItem,
@@ -87,11 +92,16 @@ interface AssetDrawerProps {
   background: SceneBackground;
   lighting?: SceneLightingPreset;
   weather: WeatherEffectId;
+  weatherStack?: WeatherEffectId[];
+  vfxStack?: VfxEffectId[];
   studioEffects?: SceneStudioEffects;
   onAddLayer: (layer: StudioLayer) => void;
   onChangeBackground: (bg: SceneBackground) => void;
   onChangeLighting?: (lighting: SceneLightingPreset) => void;
   onChangeWeather: (weather: WeatherEffectId) => void;
+  onToggleWeatherStack?: (weather: WeatherEffectId) => void;
+  onToggleVfxStack?: (vfx: VfxEffectId) => void;
+  onClearParticleStack?: () => void;
   onChangeStudioEffects?: (patch: Partial<SceneStudioEffects>) => void;
   onAttachHandProp?: (propId: HandPropId) => void;
   onNotify: (msg: string) => void;
@@ -102,11 +112,16 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
   background,
   lighting = 'warm-day',
   weather,
+  weatherStack = [],
+  vfxStack = [],
   studioEffects,
   onAddLayer,
   onChangeBackground,
   onChangeLighting,
   onChangeWeather,
+  onToggleWeatherStack,
+  onToggleVfxStack,
+  onClearParticleStack,
   onChangeStudioEffects,
   onAttachHandProp,
   onNotify,
@@ -166,6 +181,28 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
       onNotify(`Added ${item.name}`);
     };
     img.src = item.src;
+  };
+
+  const handleAddExtraImageAsset = (item: ExtraAssetEntry, yRatio = 0.65) => {
+    const img = new Image();
+    img.onload = () => {
+      onAddLayer(
+        createImageLayer(
+          item.name,
+          item.url,
+          img.naturalWidth || 220,
+          img.naturalHeight || 180,
+          centerX,
+          Math.round(height * yRatio),
+        ),
+      );
+      onNotify(`Added ${item.name}`);
+    };
+    img.onerror = () => {
+      onAddLayer(createImageLayer(item.name, item.url, 220, 180, centerX, Math.round(height * yRatio)));
+      onNotify(`Added ${item.name}`);
+    };
+    img.src = item.url;
   };
 
   const handleAddProp = (id: PropPresetId, name: string, tint: string, isBird = false) => {
@@ -706,6 +743,46 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
                   </button>
                 );
               })}
+
+              {EXTRA_STUDIO_ASSETS.filter(
+                (extra) =>
+                  (activeFolderPath === 'Library/Backgrounds' && extra.category === 'room-bg') ||
+                  (activeFolderPath === 'Characters/Vehicles' && extra.category === 'vehicle-prop') ||
+                  (activeFolderPath === 'Characters/Animals' && extra.category === 'animal-svg'),
+              ).map((extra) => (
+                <button
+                  key={`folder-${extra.id}`}
+                  type="button"
+                  className={`asset-card sprite-card ${
+                    extra.category === 'room-bg' && background.customImageSrc === extra.url
+                      ? 'active'
+                      : ''
+                  }`}
+                  onClick={() => {
+                    if (extra.category === 'room-bg') {
+                      onChangeBackground({ ...background, customImageSrc: extra.url });
+                      onNotify(`Applied Room: ${extra.name}`);
+                    } else {
+                      handleAddExtraImageAsset(
+                        extra,
+                        extra.category === 'animal-svg' ? 0.76 : 0.68,
+                      );
+                    }
+                  }}
+                >
+                  <img src={extra.url} alt={extra.name} className="sprite-thumb" />
+                  <div>
+                    <span className="asset-name">{extra.name}</span>
+                    <span className="asset-sub">
+                      {extra.category === 'room-bg'
+                        ? 'Indoor Room'
+                        : extra.category === 'vehicle-prop'
+                          ? 'Vehicle SVG'
+                          : 'Animal SVG'}
+                    </span>
+                  </div>
+                </button>
+              ))}
             </div>
           </section>
           <input
@@ -749,12 +826,12 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
             </div>
             <div className="asset-grid">
               {vectorCharsForCat.map((char) => (
-                <button
-                  key={char.id}
-                  type="button"
-                  className={`asset-card ${char.iconPath ? 'sprite-card' : ''}`}
-                  onClick={() => handleAddCharacter(char)}
-                >
+                  <button
+                    key={char.id}
+                    type="button"
+                    className={`asset-card ${char.iconPath ? 'sprite-card' : ''}`}
+                    onClick={() => handleAddCharacter(char)}
+                  >
                   {char.iconPath ? (
                     <img src={char.iconPath} alt={char.name} className="sprite-thumb" />
                   ) : (
@@ -771,6 +848,21 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
                   </div>
                 </button>
               ))}
+              {category === 'animals' &&
+                EXTRA_STUDIO_ASSETS.filter((a) => a.category === 'animal-svg').map((extra) => (
+                  <button
+                    key={extra.id}
+                    type="button"
+                    className="asset-card sprite-card"
+                    onClick={() => handleAddExtraImageAsset(extra, 0.76)}
+                  >
+                    <img src={extra.url} alt={extra.name} className="sprite-thumb" />
+                    <div>
+                      <span className="asset-name">{extra.name}</span>
+                      <span className="asset-sub">Vector Animal SVG</span>
+                    </div>
+                  </button>
+                ))}
             </div>
           </section>
 
@@ -958,6 +1050,20 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
                   <span className="asset-name">{prop.name}</span>
                 </button>
               ))}
+              {EXTRA_STUDIO_ASSETS.filter((a) => a.category === 'vehicle-prop').map((extra) => (
+                <button
+                  key={extra.id}
+                  type="button"
+                  className="asset-card sprite-card"
+                  onClick={() => handleAddExtraImageAsset(extra, 0.68)}
+                >
+                  <img src={extra.url} alt={extra.name} className="sprite-thumb" />
+                  <div>
+                    <span className="asset-name">{extra.name}</span>
+                    <span className="asset-sub">External Moving Vehicle</span>
+                  </div>
+                </button>
+              ))}
             </div>
           </section>
         </>
@@ -1006,6 +1112,31 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
                 ))}
             </div>
           </section>
+          <section className="tool-section">
+            <div className="section-title">
+              <Palette size={16} />
+              <span>Indoor Rooms (घर के अंदर के कमरे)</span>
+            </div>
+            <div className="asset-grid">
+              {EXTRA_STUDIO_ASSETS.filter((a) => a.category === 'room-bg').map((room) => (
+                <button
+                  key={room.id}
+                  type="button"
+                  className={`asset-card ${
+                    background.customImageSrc === room.url ? 'active' : ''
+                  }`}
+                  onClick={() => {
+                    onChangeBackground({ ...background, customImageSrc: room.url });
+                    onNotify(`Applied Room: ${room.name}`);
+                  }}
+                >
+                  <img src={room.url} alt={room.name} className="bg-thumb-img" />
+                  <span className="asset-name">{room.name}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
           {(['village', 'interior', 'mythology', 'horror', 'city', 'nature'] as const).map((bgCat) => (
             <section key={bgCat} className="tool-section">
               <div className="section-title">
@@ -1091,23 +1222,82 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
           </section>
 
           <section className="tool-section">
-            <div className="section-title">
-              <CloudRain size={16} /> <span>Weather &amp; Atmosphere FX</span>
+            <div className="section-between">
+              <div className="section-title">
+                <Palette size={16} /> <span>Background Parallax Layers</span>
+              </div>
+              <span style={{ fontSize: 11, color: '#94a3b8' }}>
+                {(background.parallaxStrength ?? 1).toFixed(1)}x Depth
+              </span>
             </div>
-            <div className="chip-row">
-              {WEATHER_CATALOG.map((fx) => (
-                <button
-                  key={fx.id}
-                  type="button"
-                  className={`btn small ${weather === fx.id ? 'btn-primary' : 'btn-secondary'}`}
-                  onClick={() => {
-                    onChangeWeather(fx.id);
-                    onNotify(`Scene weather: ${fx.name}`);
-                  }}
-                >
-                  {fx.name}
+            <label className="slider-field" style={{ marginTop: 6 }}>
+              <span>Camera Pan Parallax Strength ({Math.round((background.parallaxStrength ?? 1) * 100)}%)</span>
+              <input
+                type="range"
+                min="0"
+                max="2"
+                step="0.1"
+                value={background.parallaxStrength ?? 1}
+                onChange={(e) =>
+                  onChangeBackground({
+                    ...background,
+                    parallaxStrength: parseFloat(e.target.value),
+                  })
+                }
+              />
+            </label>
+          </section>
+
+          <section className="tool-section">
+            <div className="section-between">
+              <div className="section-title">
+                <CloudRain size={16} /> <span>Weather &amp; VFX Particle Stack</span>
+              </div>
+              {(weatherStack.length > 0 || vfxStack.length > 0 || weather !== 'none') && onClearParticleStack && (
+                <button type="button" className="btn btn-secondary small" onClick={onClearParticleStack}>
+                  Clear ({weatherStack.length + vfxStack.length + (weather !== 'none' ? 1 : 0)})
                 </button>
-              ))}
+              )}
+            </div>
+            <div className="chip-row" style={{ marginTop: 6 }}>
+              {WEATHER_CATALOG.filter((fx) => fx.id !== 'none').map((fx) => {
+                const stacked = weatherStack.includes(fx.id) || weather === fx.id;
+                return (
+                  <button
+                    key={fx.id}
+                    type="button"
+                    className={`cat-pill ${stacked ? 'active' : ''}`}
+                    onClick={() => {
+                      if (onToggleWeatherStack) {
+                        onToggleWeatherStack(fx.id);
+                      } else {
+                        onChangeWeather(weather === fx.id ? 'none' : fx.id);
+                      }
+                    }}
+                  >
+                    {stacked ? `✓ ${fx.name}` : `+ ${fx.name}`}
+                  </button>
+                );
+              })}
+              {(
+                [
+                  { id: 'fire-flame', name: 'Fire Embers' },
+                  { id: 'magic-glow', name: 'Magic Glow' },
+                  { id: 'smoke-puff', name: 'Ground Smoke' },
+                ] as const
+              ).map((vfx) => {
+                const active = vfxStack.includes(vfx.id) || studioEffects?.vfx === vfx.id;
+                return (
+                  <button
+                    key={vfx.id}
+                    type="button"
+                    className={`cat-pill ${active ? 'active' : ''}`}
+                    onClick={() => onToggleVfxStack?.(vfx.id)}
+                  >
+                    {active ? `✓ ${vfx.name}` : `+ ${vfx.name}`}
+                  </button>
+                );
+              })}
             </div>
           </section>
         </>

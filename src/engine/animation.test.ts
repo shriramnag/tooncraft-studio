@@ -1,12 +1,17 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { evaluateWalkPath, interpolateCameraKeyframes } from './cameraAndWalkPaths';
+import { EXTRA_STUDIO_ASSETS, OPEN_MONTAGE_TRANSITIONS } from './extraStudioUpgrades';
+import { getMouthSvgPath } from './offlineLipSyncAnalyser';
+import { resolveClipTrackRole, resolveEffectiveClipGain } from './audio';
 import {
   computeDynamicCameraTransform,
   getCanvasDimensions,
   getProjectTotalDuration,
   interpolateLayerTransform,
   removeKeyframeAt,
+  resolvePoseAtTime,
   resolveSceneAtGlobalTime,
   upsertKeyframe,
 } from './animation';
@@ -80,6 +85,7 @@ import {
   FACIAL_HAIR_OPTIONS,
   getAngleVisualParams,
   getExportDimensions1080p,
+  getExportDimensionsForPreset,
   getProxyScaleForMode,
   HEAD_NOD_OPTIONS,
   HEAD_TURN_OPTIONS,
@@ -1281,5 +1287,158 @@ describe('ToonCraft Studio lifelike character actor upgrade', () => {
         proxyScale: build === 'heavy' ? 1 : 0.55,
       });
     }
+  });
+
+  it('wires v1.1.000 extra studio assets, walkPath A->B, camera keyframes, custom parts, and OpenMontage transitions', () => {
+    // 1. Extra studio rooms, village bus, and cow_goat SVG files exist on disk
+    expect(EXTRA_STUDIO_ASSETS).toHaveLength(7);
+    for (const asset of EXTRA_STUDIO_ASSETS) {
+      const diskPath = join(process.cwd(), 'public', asset.url.replace(/^\//, ''));
+      expect(existsSync(diskPath)).toBe(true);
+    }
+
+    // 2. Walk path A->B overrides transform smoothly and exposes evaluateWalkPath
+    const walker = makeChar('gaon-kisan', 200, 420);
+    walker.walkPath = {
+      startX: 200,
+      startY: 420,
+      endX: 1000,
+      endY: 420,
+      startTime: 1,
+      duration: 2,
+    };
+    expect(interpolateLayerTransform(walker, 0.5).x).toBe(200);
+    expect(interpolateLayerTransform(walker, 2).x).toBe(600);
+    expect(interpolateLayerTransform(walker, 3.5).x).toBe(1000);
+    expect(evaluateWalkPath(walker.walkPath, 2).walking).toBe(true);
+    expect(evaluateWalkPath(walker.walkPath, 3.5).walking).toBe(false);
+
+    // 3. Camera keyframes interpolate smoothly through computeDynamicCameraTransform
+    const scene = createEmptyScene(1);
+    scene.duration = 4;
+    scene.camera = {
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      motion: 'static',
+      cameraKeyframes: [
+        { time: 0, zoom: 1, panX: -0.2, panY: 0 },
+        { time: 2, zoom: 1.8, panX: 0.2, panY: 0.1 },
+      ],
+    };
+    expect(interpolateCameraKeyframes(scene.camera.cameraKeyframes!, 1)?.zoom).toBeCloseTo(1.4, 2);
+    const camMid = computeDynamicCameraTransform(scene, 1, true, [], 0, 1280, 720);
+    expect(camMid.zoom).toBeCloseTo(1.4, 2);
+    expect(camMid.panX).toBeCloseTo(0, 2);
+
+    // 4. Custom parts + mouth SVG + OpenMontage transitions render cleanly for canvas & video export
+    walker.customMouthPath = getMouthSvgPath('mouth_A');
+    walker.customParts = {
+      rightHand: {
+        id: 'p1',
+        name: 'custom-lantern',
+        slot: 'rightHand',
+        dataUrl: 'data:image/png;base64,iVBORw0KGgo=',
+        mimeType: 'image/png',
+        scale: 1,
+        offsetX: 0.155,
+        offsetY: -0.05,
+        createdAt: 1,
+      },
+    };
+    scene.layers.push(walker);
+
+    const mockCtx = createMockCtx();
+    for (const tr of OPEN_MONTAGE_TRANSITIONS) {
+      scene.studioEffects = { transition: tr.id };
+      renderSceneToCanvas(mockCtx, scene, 1280, 720, {
+        time: 0.2,
+        isPlaying: true,
+        showSelection: false,
+      });
+    }
+  });
+
+  it('supports all 8 roadmap upgrades: Bezier keyframes, Action Track, Walk Gizmo hit-test, Shake/DOF, Audio Mixer, Parallax, Particle Stack & 4K Export presets', () => {
+    const mockCtx = createMockCtx();
+
+    // 1. Keyframe Curve Editor (cubicBezier overshoot)
+    const propActor = makeChar('sarpanch-elder', 200, 420);
+    propActor.keyframes = [
+      { id: 'k1', time: 0, x: 200, y: 420, scale: 1, rotation: 0, opacity: 1, easing: 'linear' },
+      {
+        id: 'k2',
+        time: 1,
+        x: 600,
+        y: 420,
+        scale: 1,
+        rotation: 0,
+        opacity: 1,
+        easing: 'cubicBezier',
+        bezier: [0.34, 1.56, 0.64, 1],
+      },
+    ];
+    expect(interpolateLayerTransform(propActor, 0.5).x).toBeGreaterThan(550);
+
+    // 2. Character Action Track (Walk -> Sit -> Talk)
+    propActor.actionKeyframes = [
+      { id: 'a1', time: 0, pose: 'walk' },
+      { id: 'a2', time: 1.5, pose: 'sit' },
+      { id: 'a3', time: 3, pose: 'talk' },
+    ];
+    expect(resolvePoseAtTime(propActor, 0.4)).toBe('walk');
+    expect(resolvePoseAtTime(propActor, 2.0)).toBe('sit');
+    expect(resolvePoseAtTime(propActor, 3.5)).toBe('talk');
+
+    // 3. Auto Walk Path A -> B Gizmo hit-testing on selected layer
+    const scene = createEmptyScene(1);
+    scene.duration = 5;
+    propActor.walkPath = { startX: 180, startY: 500, endX: 980, endY: 500, startTime: 0, duration: 4 };
+    scene.layers.push(propActor);
+    const hitA = hitTestScene(mockCtx, scene, 180, 500, 0, propActor.id, 1280, 720);
+    const hitB = hitTestScene(mockCtx, scene, 980, 500, 0, propActor.id, 1280, 720);
+    expect(hitA.type).toBe('walk-point-a');
+    expect(hitB.type).toBe('walk-point-b');
+
+    // 4. Camera Shake + DOF
+    scene.camera = { zoom: 1, panX: 0.1, panY: 0, motion: 'static', shakeIntensity: 0.8, dofBlur: 0.7 };
+    const camShake = computeDynamicCameraTransform(scene, 0.35, true, [], 0, 1280, 720);
+    expect(Math.abs(camShake.tiltRad)).toBeGreaterThan(0);
+
+    // 5. Multi-Track Audio Mixer (Voice + BGM + SFX)
+    const voiceClip = { id: 'v1', name: 'Dialog', sourceKind: 'recording' as const, sceneId: scene.id, startTime: 0, duration: 2, volume: 1, muted: false };
+    const bgmClip = { id: 'b1', name: 'BGM', sourceKind: 'upload' as const, sceneId: null, startTime: 0, duration: 5, volume: 0.8, muted: false };
+    const sfxClip = { id: 's1', name: 'Thunder', sourceKind: 'sfx' as const, sceneId: scene.id, startTime: 1, duration: 1, volume: 1, muted: false };
+    expect(resolveClipTrackRole(voiceClip)).toBe('voice');
+    expect(resolveClipTrackRole(bgmClip)).toBe('bgm');
+    expect(resolveClipTrackRole(sfxClip)).toBe('sfx');
+
+    const mixer = { voiceVol: 1, bgmVol: 0.5, sfxVol: 0.8, bgmMuted: true, soloTrack: null };
+    expect(resolveEffectiveClipGain(voiceClip, mixer)).toBe(1);
+    expect(resolveEffectiveClipGain(bgmClip, mixer)).toBe(0);
+    expect(resolveEffectiveClipGain(sfxClip, mixer)).toBeCloseTo(0.8, 4);
+    expect(resolveEffectiveClipGain(sfxClip, { ...mixer, soloTrack: 'voice' })).toBe(0);
+
+    // 6. Background Parallax Strength
+    const p1 = computeParallaxOffset(0.2, 0, 1280, 720, -0.5, 1);
+    const p2 = computeParallaxOffset(0.2, 0, 1280, 720, -0.5, 2);
+    expect(Math.abs(p2.dx)).toBeCloseTo(Math.abs(p1.dx) * 2, 2);
+
+    // 7. Weather / VFX Particle Stack renders cleanly
+    scene.background.parallaxStrength = 1.5;
+    scene.weatherStack = ['rain', 'haunted-fog', 'fireflies'];
+    scene.vfxStack = ['fire-flame', 'magic-glow', 'smoke-puff'];
+    renderSceneToCanvas(mockCtx, scene, 1280, 720, {
+      time: 1.2,
+      isPlaying: true,
+      selectedLayerId: propActor.id,
+      showSelection: true,
+    });
+
+    // 8. One-Tap MP4/4K Local Export Presets
+    expect(getExportDimensionsForPreset('16:9', '720p-fast')).toMatchObject({ width: 1280, height: 720 });
+    expect(getExportDimensionsForPreset('16:9', '1080p-hd')).toMatchObject({ width: 1920, height: 1080 });
+    expect(getExportDimensionsForPreset('16:9', '4k-uhd')).toMatchObject({ width: 3840, height: 2160 });
+    expect(getExportDimensionsForPreset('9:16', '4k-uhd')).toMatchObject({ width: 2160, height: 3840 });
   });
 });

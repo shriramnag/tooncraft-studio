@@ -43,6 +43,7 @@ import type {
   TailDirection,
 } from '../types/studio';
 import { interpolateLayerTransform } from '../engine/animation';
+import { KeyframeCurveEditor, type BezierTuple } from './KeyframeCurveEditor';
 import { HAND_GESTURE_OPTIONS } from '../engine/characterAssembler';
 import {
   CAMERA_MOTION_OPTIONS,
@@ -270,7 +271,83 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 onChange={(e) => onChangeCamera({ ...camera, panY: parseFloat(e.target.value) })}
               />
             </label>
+            <label className="slider-field">
+              <span>Camera Shake ({Math.round((camera.shakeIntensity ?? 0) * 100)}%)</span>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={camera.shakeIntensity ?? 0}
+                onChange={(e) =>
+                  onChangeCamera({ ...camera, shakeIntensity: parseFloat(e.target.value) })
+                }
+              />
+            </label>
+            <label className="slider-field">
+              <span>Depth of Field / DOF ({Math.round((camera.dofBlur ?? 0) * 100)}%)</span>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={camera.dofBlur ?? 0}
+                onChange={(e) =>
+                  onChangeCamera({ ...camera, dofBlur: parseFloat(e.target.value) })
+                }
+              />
+            </label>
           </div>
+          <div className="chip-row" style={{ marginTop: 8 }}>
+            <button
+              type="button"
+              className="btn btn-primary small"
+              onClick={() => {
+                const snap = Math.round(currentTime * 100) / 100;
+                const existing = (camera.cameraKeyframes ?? []).filter(
+                  (k) => Math.abs(k.time - snap) > 0.05,
+                );
+                onChangeCamera({
+                  ...camera,
+                  cameraKeyframes: [
+                    ...existing,
+                    { time: snap, zoom: camera.zoom, panX: camera.panX, panY: camera.panY },
+                  ].sort((a, b) => a.time - b.time),
+                });
+              }}
+            >
+              <KeyRound size={13} /> + Camera Keyframe ({currentTime.toFixed(2)}s)
+            </button>
+            {(camera.cameraKeyframes?.length ?? 0) > 0 && (
+              <button
+                type="button"
+                className="btn btn-secondary small"
+                onClick={() => onChangeCamera({ ...camera, cameraKeyframes: [] })}
+              >
+                Clear ({camera.cameraKeyframes?.length})
+              </button>
+            )}
+          </div>
+          {(camera.cameraKeyframes?.length ?? 0) > 0 && (
+            <div className="kf-pill-row" style={{ marginTop: 6 }}>
+              {camera.cameraKeyframes!.map((ckf, idx) => (
+                <button
+                  key={`${ckf.time}-${idx}`}
+                  type="button"
+                  className="kf-pill"
+                  title="Tap to remove camera keyframe"
+                  onClick={() =>
+                    onChangeCamera({
+                      ...camera,
+                      cameraKeyframes: camera.cameraKeyframes!.filter((_, i) => i !== idx),
+                    })
+                  }
+                >
+                  {ckf.time.toFixed(2)}s ({ckf.zoom.toFixed(1)}x) ✕
+                </button>
+              ))}
+            </div>
+          )}
         </section>
         {renderCameraFiltersSection()}
       </div>
@@ -383,9 +460,140 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           <div className="kf-pill-row">
             {layer.keyframes.map((kf) => (
               <span key={kf.id} className="kf-pill">
-                {kf.time.toFixed(2)}s ({kf.easing === 'easeInOut' ? 'Ease' : 'Lin'})
+                {kf.time.toFixed(2)}s ({kf.easing === 'cubicBezier' ? 'Bezier' : kf.easing === 'easeInOut' ? 'Ease' : 'Lin'})
               </span>
             ))}
+          </div>
+        )}
+        <KeyframeCurveEditor
+          value={
+            nearKeyframe?.bezier ??
+            (nearKeyframe?.easing === 'linear' ? [0, 0, 1, 1] : [0.42, 0, 0.58, 1])
+          }
+          onChange={(nextBezier: BezierTuple) => {
+            const targetId = nearKeyframe?.id ?? layer.keyframes[layer.keyframes.length - 1]?.id;
+            if (!targetId) {
+              onAddOrUpdateKeyframe(layer.id, 'cubicBezier');
+              return;
+            }
+            onUpdateLayer((prev) => ({
+              ...prev,
+              keyframes: prev.keyframes.map((kf) =>
+                kf.id === targetId
+                  ? { ...kf, easing: 'cubicBezier', bezier: nextBezier }
+                  : kf,
+              ),
+            }));
+          }}
+        />
+      </section>
+
+      <section className="tool-section">
+        <div className="section-between">
+          <span className="section-title">Auto Walk Path (A → B)</span>
+          {layer.walkPath && (
+            <button
+              type="button"
+              className="btn btn-secondary small"
+              onClick={() => onUpdateLayer((prev) => ({ ...prev, walkPath: undefined }))}
+            >
+              Clear Path
+            </button>
+          )}
+        </div>
+        <div className="chip-row" style={{ marginTop: 6 }}>
+          <button
+            type="button"
+            className="btn btn-secondary small"
+            onClick={() =>
+              onUpdateLayer((prev) => ({
+                ...prev,
+                walkPath: {
+                  startX: Math.round(tr.x),
+                  startY: Math.round(tr.y),
+                  endX: prev.walkPath?.endX ?? Math.round(tr.x + 360),
+                  endY: prev.walkPath?.endY ?? Math.round(tr.y),
+                  startTime: Math.round(currentTime * 10) / 10,
+                  duration: prev.walkPath?.duration ?? Math.max(1.5, Math.round(sceneDuration * 0.6 * 10) / 10),
+                },
+              }))
+            }
+          >
+            Set Point A ({Math.round(tr.x)})
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary small"
+            onClick={() =>
+              onUpdateLayer((prev) => ({
+                ...prev,
+                walkPath: {
+                  startX: prev.walkPath?.startX ?? Math.round(tr.x - 360),
+                  startY: prev.walkPath?.startY ?? Math.round(tr.y),
+                  endX: Math.round(tr.x),
+                  endY: Math.round(tr.y),
+                  startTime: prev.walkPath?.startTime ?? 0,
+                  duration: prev.walkPath?.duration ?? Math.max(1.5, Math.round(sceneDuration * 0.6 * 10) / 10),
+                },
+              }))
+            }
+          >
+            Set Point B ({Math.round(tr.x)})
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary small"
+            onClick={() =>
+              onUpdateLayer((prev) => ({
+                ...prev,
+                walkPath: {
+                  startX: 180,
+                  startY: Math.round(tr.y),
+                  endX: 1080,
+                  endY: Math.round(tr.y),
+                  startTime: 0,
+                  duration: Math.max(1.5, sceneDuration),
+                },
+              }))
+            }
+          >
+            Auto Left → Right
+          </button>
+        </div>
+        {layer.walkPath && (
+          <div className="slider-grid" style={{ marginTop: 8 }}>
+            <label className="slider-field">
+              <span>Start ({layer.walkPath.startTime.toFixed(1)}s)</span>
+              <input
+                type="range"
+                min="0"
+                max={Math.max(0.5, sceneDuration - 0.5)}
+                step="0.1"
+                value={layer.walkPath.startTime}
+                onChange={(e) => {
+                  const v = parseFloat(e.target.value);
+                  onUpdateLayer((prev) =>
+                    prev.walkPath ? { ...prev, walkPath: { ...prev.walkPath, startTime: v } } : prev,
+                  );
+                }}
+              />
+            </label>
+            <label className="slider-field">
+              <span>Duration ({layer.walkPath.duration.toFixed(1)}s)</span>
+              <input
+                type="range"
+                min="0.5"
+                max={Math.max(1, sceneDuration)}
+                step="0.1"
+                value={layer.walkPath.duration}
+                onChange={(e) => {
+                  const v = parseFloat(e.target.value);
+                  onUpdateLayer((prev) =>
+                    prev.walkPath ? { ...prev, walkPath: { ...prev.walkPath, duration: v } } : prev,
+                  );
+                }}
+              />
+            </label>
           </div>
         )}
       </section>
@@ -438,8 +646,26 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       </section>
 
       <section className="tool-section">
-        <div className="section-title">
-          <span>2.5D Parallax Depth, Masking &amp; Multi-Angle</span>
+        <div className="section-between">
+          <span className="section-title">2.5D Parallax Depth, Masking &amp; Multi-Angle</span>
+          <div className="chip-row">
+            {(
+              [
+                { label: 'Far BG', val: -0.8 },
+                { label: 'Stage', val: 0 },
+                { label: 'FG', val: 0.8 },
+              ] as const
+            ).map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                className={`cat-pill ${Math.abs((layer.parallaxDepth ?? 0) - p.val) < 0.05 ? 'active' : ''}`}
+                onClick={() => onUpdateLayer((prev) => ({ ...prev, parallaxDepth: p.val }))}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="form-grid">
           <label className="slider-field">

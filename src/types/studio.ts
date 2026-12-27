@@ -1,6 +1,9 @@
+import type { CameraKeyframePoint, WalkPathAB } from '../engine/cameraAndWalkPaths';
+import type { CustomRigPart, RigJointSlot } from '../engine/customPartImporter';
+
 export type AspectRatio = '16:9' | '9:16' | '1:1';
 
-export type EasingMode = 'linear' | 'easeInOut';
+export type EasingMode = 'linear' | 'easeInOut' | 'cubicBezier';
 
 export interface LayerTransform {
   x: number;
@@ -14,6 +17,7 @@ export interface Keyframe extends LayerTransform {
   id: string;
   time: number; // seconds relative to scene start
   easing: EasingMode;
+  bezier?: [number, number, number, number];
 }
 
 export type CharacterExpression =
@@ -128,6 +132,12 @@ export interface EmotionKeyframe {
   id: string;
   time: number;
   expression: CharacterExpression;
+}
+
+export interface ActionKeyframe {
+  id: string;
+  time: number;
+  pose: CharacterPose;
 }
 
 export interface LayerMask {
@@ -272,6 +282,7 @@ interface BaseLayer {
   parallaxDepth?: number; // -1 (Far BG) .. 0 (Stage) .. +1 (Foreground)
   angle?: CharacterAngle;
   angleKeyframes?: AngleKeyframe[];
+  walkPath?: WalkPathAB;
   baseTransform: LayerTransform;
   keyframes: Keyframe[];
 }
@@ -297,6 +308,7 @@ export interface CharacterLayer extends BaseLayer {
   expression: CharacterExpression;
   emotionKeyframes?: EmotionKeyframe[];
   pose: CharacterPose;
+  actionKeyframes?: ActionKeyframe[];
   handPose?: HandGesturePose;
   leftHandPose?: HandGesturePose;
   ikFootLock?: boolean;
@@ -317,6 +329,8 @@ export interface CharacterLayer extends BaseLayer {
   boneOverrides?: Partial<Record<SkeletalBoneId, number>>;
   handProps?: HandPropAttachment;
   skeletalClipId?: SkeletalClipId;
+  customParts?: Partial<Record<RigJointSlot, CustomRigPart>>;
+  customMouthPath?: string;
 }
 
 export interface PropLayer extends BaseLayer {
@@ -440,6 +454,8 @@ export interface ImageLayer extends BaseLayer {
   spriteSheetCrop?: SpriteSheetCrop;
   handProps?: HandPropAttachment;
   skeletalClipId?: SkeletalClipId;
+  customParts?: Partial<Record<RigJointSlot, CustomRigPart>>;
+  customMouthPath?: string;
 }
 
 export type StudioLayer =
@@ -514,12 +530,16 @@ export interface SceneCamera {
   panY: number; // -0.5 .. 0.5 normalized
   motion?: CameraMotionId;
   filters?: HorrorCameraFilters;
+  cameraKeyframes?: CameraKeyframePoint[];
+  shakeIntensity?: number; // 0 .. 1
+  dofBlur?: number; // 0 .. 1
 }
 
 export interface SceneBackground {
   presetId: BackgroundPresetId;
   solidColor: string;
   customImageSrc?: string;
+  parallaxStrength?: number; // 0 .. 2 (1 = normal)
 }
 
 export type LooperEffectId = 'none' | 'swaying-trees' | 'spinning-fan' | 'flying-birds';
@@ -530,7 +550,15 @@ export type OverlayEffectId =
   | 'rain-streaks'
   | 'lightning-flash'
   | 'dark-vignette';
-export type TransitionEffectId = 'none' | 'fade' | 'wipe' | 'zoom-blur';
+export type TransitionEffectId =
+  | 'none'
+  | 'fade'
+  | 'wipe'
+  | 'zoom-blur'
+  | 'css-blur'
+  | 'css-dissolve'
+  | 'css-scale'
+  | 'css-light';
 
 export interface SceneStudioEffects {
   looper?: LooperEffectId;
@@ -546,12 +574,28 @@ export interface Scene {
   background: SceneBackground;
   lighting?: SceneLightingPreset;
   weather?: WeatherEffectId;
+  weatherStack?: WeatherEffectId[];
+  vfxStack?: VfxEffectId[];
   camera?: SceneCamera;
   studioEffects?: SceneStudioEffects;
   layers: StudioLayer[];
 }
 
 export type AudioSourceKind = 'upload' | 'recording' | 'sfx';
+export type AudioTrackRole = 'voice' | 'bgm' | 'sfx';
+
+export interface AudioMixerState {
+  voiceVol: number; // 0..1
+  bgmVol: number; // 0..1
+  sfxVol: number; // 0..1
+  voiceMuted?: boolean;
+  bgmMuted?: boolean;
+  sfxMuted?: boolean;
+  soloTrack?: AudioTrackRole | null;
+}
+
+export type ExportPresetId = '720p-fast' | '1080p-hd' | '4k-uhd';
+export type ExportFormatId = 'mp4' | 'webm';
 export type SfxPresetId =
   | 'pop'
   | 'whoosh'
@@ -567,6 +611,7 @@ export interface AudioClip {
   id: string;
   name: string;
   sourceKind: AudioSourceKind;
+  trackRole?: AudioTrackRole;
   sceneId: string | null; // null = global movie track
   startTime: number; // seconds from start of scene (or movie)
   duration: number;
@@ -586,4 +631,5 @@ export interface StudioProject {
   updatedAt: string;
   scenes: Scene[];
   audioClips: AudioClip[];
+  audioMixer?: AudioMixerState;
 }

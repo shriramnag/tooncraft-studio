@@ -13,6 +13,7 @@ import type {
   StickerLayer,
   StudioLayer,
   TextLayer,
+  VfxEffectId,
   VisemeShape,
   WeatherEffectId,
 } from '../types/studio';
@@ -1592,6 +1593,7 @@ function drawCharacter(
   lipSample: MouthSample | null,
   proxyScale = 1,
   autoGazeOffset = 0,
+  onAssetLoad?: () => void,
 ) {
   const pid = layer.presetId as string;
   if (pid === 'village-dog' || pid === 'village-cat' || pid === 'dog' || pid === 'cat') {
@@ -1636,6 +1638,36 @@ function drawCharacter(
     },
     { proxyScale, autoGazeOffset },
   );
+
+  // Overlay custom PNG/SVG parts imported via Modular Character Builder
+  if (layer.customParts) {
+    const slotBaseCoords: Record<string, { x: number; y: number; size: number }> = {
+      head: { x: 0, y: -145, size: 78 },
+      mouth: { x: 0, y: -124, size: 32 },
+      leftHand: { x: -42, y: -10, size: 46 },
+      rightHand: { x: 42, y: -10, size: 46 },
+      upperTorso: { x: 0, y: -62, size: 92 },
+      lowerTorso: { x: 0, y: 24, size: 92 },
+      fullCharacter: { x: 0, y: 0, size: 320 },
+    };
+    for (const [slotKey, part] of Object.entries(layer.customParts)) {
+      if (!part?.dataUrl) continue;
+      const img = getCachedImage(part.dataUrl, onAssetLoad);
+      if (!img) continue;
+      const base = slotBaseCoords[slotKey] ?? { x: 0, y: 0, size: 80 };
+      const targetSize = base.size * Math.max(0.3, part.scale || 1);
+      const ratio = img.naturalWidth > 0 ? img.naturalHeight / img.naturalWidth : 1;
+      const dw = targetSize;
+      const dh = targetSize * ratio;
+      ctx.drawImage(img, base.x - dw / 2, base.y - dh / 2, dw, dh);
+    }
+  }
+  if (layer.customMouthPath) {
+    const mouthImg = getCachedImage(layer.customMouthPath, onAssetLoad);
+    if (mouthImg) {
+      ctx.drawImage(mouthImg, -15, -134, 30, 20);
+    }
+  }
 }
 
 function drawSpokedWheel(
@@ -2493,11 +2525,11 @@ function drawStudioEffects(
   time: number,
   isPlaying: boolean,
   duration: number,
+  vfxStack?: VfxEffectId[],
 ) {
-  if (!effects) return;
   const t = isPlaying ? time : 0;
 
-  if (effects.looper && effects.looper !== 'none') {
+  if (effects?.looper && effects.looper !== 'none') {
     ctx.save();
     if (effects.looper === 'spinning-fan') {
       ctx.translate(width * 0.5, height * 0.12);
@@ -2536,9 +2568,14 @@ function drawStudioEffects(
     ctx.restore();
   }
 
-  if (effects.vfx && effects.vfx !== 'none') {
+  const activeVfx = new Set<VfxEffectId>();
+  if (effects?.vfx && effects.vfx !== 'none') activeVfx.add(effects.vfx);
+  for (const v of vfxStack ?? []) {
+    if (v && v !== 'none') activeVfx.add(v);
+  }
+  for (const vfxId of activeVfx) {
     ctx.save();
-    if (effects.vfx === 'fire-flame') {
+    if (vfxId === 'fire-flame') {
       for (let i = 0; i < 8; i++) {
         const fx = width * 0.15 + i * (width * 0.1) + Math.sin(t * 6 + i) * 10;
         const fy = height - ((t * 95 + i * 45) % (height * 0.28));
@@ -2547,7 +2584,7 @@ function drawStudioEffects(
         ctx.arc(fx, fy, 10 + Math.sin(t * 12 + i) * 4, 0, Math.PI * 2);
         ctx.fill();
       }
-    } else if (effects.vfx === 'magic-glow') {
+    } else if (vfxId === 'magic-glow') {
       for (let i = 0; i < 12; i++) {
         const mx = (width * ((i * 83) % 100)) / 100 + Math.sin(t * 3 + i) * 18;
         const my = (height * ((i * 47) % 100)) / 100 + Math.cos(t * 2 + i) * 14;
@@ -2556,7 +2593,7 @@ function drawStudioEffects(
         ctx.arc(mx, my, 6 + Math.sin(t * 6 + i) * 3, 0, Math.PI * 2);
         ctx.fill();
       }
-    } else if (effects.vfx === 'smoke-puff') {
+    } else if (vfxId === 'smoke-puff') {
       for (let i = 0; i < 6; i++) {
         const sx = ((t * 42 + i * 210) % (width + 160)) - 80;
         const sy = height * 0.78 - Math.abs(Math.sin(t * 1.4 + i)) * 60;
@@ -2568,6 +2605,8 @@ function drawStudioEffects(
     }
     ctx.restore();
   }
+
+  if (!effects) return;
 
   if (effects.overlay && effects.overlay !== 'none') {
     ctx.save();
@@ -2600,8 +2639,17 @@ function drawStudioEffects(
       } else if (effects.transition === 'wipe') {
         ctx.fillStyle = '#020617';
         ctx.fillRect(0, 0, width * edgeStrength, height);
-      } else if (effects.transition === 'zoom-blur') {
+      } else if (effects.transition === 'zoom-blur' || effects.transition === 'css-scale') {
         ctx.fillStyle = `rgba(15, 23, 42, ${(edgeStrength * 0.72).toFixed(3)})`;
+        ctx.fillRect(0, 0, width, height);
+      } else if (effects.transition === 'css-dissolve') {
+        ctx.fillStyle = `rgba(2, 6, 23, ${(edgeStrength * 0.88).toFixed(3)})`;
+        ctx.fillRect(0, 0, width, height);
+      } else if (effects.transition === 'css-blur') {
+        ctx.fillStyle = `rgba(148, 163, 184, ${(edgeStrength * 0.35).toFixed(3)})`;
+        ctx.fillRect(0, 0, width, height);
+      } else if (effects.transition === 'css-light') {
+        ctx.fillStyle = `rgba(255, 251, 235, ${(edgeStrength * 0.85).toFixed(3)})`;
         ctx.fillRect(0, 0, width, height);
       }
       ctx.restore();
@@ -2969,6 +3017,14 @@ export function renderSceneToCanvas(
     ctx.translate(-width / 2, -height / 2);
   }
 
+  const bgStrength = scene.background.parallaxStrength ?? 1;
+  const bgParallax = computeParallaxOffset(cam.panX, cam.panY, width, height, -0.35, bgStrength);
+  ctx.save();
+  if (bgParallax.dx !== 0 || bgParallax.dy !== 0) {
+    ctx.translate(width / 2 + bgParallax.dx, height / 2 + bgParallax.dy);
+    ctx.scale(1.06, 1.06);
+    ctx.translate(-width / 2, -height / 2);
+  }
   drawBackground(
     ctx,
     scene.background,
@@ -2978,6 +3034,7 @@ export function renderSceneToCanvas(
     options.isPlaying,
     options.onAssetLoad,
   );
+  ctx.restore();
 
   // Pre-collect visible human character X coordinates so characters auto-gaze toward partners
   const humanCenters = scene.layers
@@ -3009,6 +3066,7 @@ export function renderSceneToCanvas(
       width,
       height,
       layer.parallaxDepth ?? 0,
+      bgStrength,
     );
     const angleScaleX =
       layer.kind === 'image' ? getAngleVisualParams(resolveAngleAtTime(layer, options.time)).scaleX : 1;
@@ -3049,6 +3107,7 @@ export function renderSceneToCanvas(
           lipSample,
           options.proxyScale ?? 1,
           autoGaze,
+          options.onAssetLoad,
         );
         break;
       }
@@ -3098,8 +3157,46 @@ export function renderSceneToCanvas(
     }
   }
 
-  drawWeatherEffect(ctx, scene.weather, width, height, options.time);
+  const activeWeathers = new Set<WeatherEffectId>();
+  if (scene.weather && scene.weather !== 'none') activeWeathers.add(scene.weather);
+  for (const w of scene.weatherStack ?? []) {
+    if (w && w !== 'none') activeWeathers.add(w);
+  }
+  for (const w of activeWeathers) {
+    drawWeatherEffect(ctx, w, width, height, options.time);
+  }
   drawSceneLightingGrade(ctx, scene, width, height, options.time);
+
+  if (selectedOverlay && selectedOverlay.layer.walkPath) {
+    const wp = selectedOverlay.layer.walkPath;
+    ctx.save();
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 8]);
+    ctx.beginPath();
+    ctx.moveTo(wp.startX, wp.startY);
+    ctx.lineTo(wp.endX, wp.endY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const drawPin = (px: number, py: number, label: string, color: string) => {
+      ctx.fillStyle = color;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(px, py, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 13px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, px, py + 0.5);
+    };
+    drawPin(wp.startX, wp.startY, 'A', '#22d3ee');
+    drawPin(wp.endX, wp.endY, 'B', '#fbbf24');
+    ctx.restore();
+  }
 
   if (selectedOverlay) {
     const { layer: selLayer, transform, width: bw, height: bh, parallaxX, parallaxY } = selectedOverlay;
@@ -3175,6 +3272,23 @@ export function renderSceneToCanvas(
   }
 
   ctx.restore();
+  const dof = Math.max(0, Math.min(1, scene.camera?.dofBlur ?? 0));
+  if (dof > 0.01) {
+    ctx.save();
+    const dofGrad = ctx.createRadialGradient(
+      width / 2,
+      height / 2,
+      Math.min(width, height) * (0.42 - dof * 0.14),
+      width / 2,
+      height / 2,
+      Math.max(width, height) * 0.72,
+    );
+    dofGrad.addColorStop(0, 'rgba(15, 23, 42, 0)');
+    dofGrad.addColorStop(1, `rgba(15, 23, 42, ${(dof * 0.42).toFixed(3)})`);
+    ctx.fillStyle = dofGrad;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+  }
   drawHorrorCameraFilters(ctx, scene.camera?.filters, width, height, options.time);
   drawStudioEffects(
     ctx,
@@ -3184,6 +3298,7 @@ export function renderSceneToCanvas(
     options.time,
     options.isPlaying,
     scene.duration,
+    scene.vfxStack,
   );
 }
 
@@ -3191,6 +3306,8 @@ export type CanvasHitResult =
   | { type: 'none' }
   | { type: 'rotate'; layerId: string }
   | { type: 'scale'; layerId: string }
+  | { type: 'walk-point-a'; layerId: string }
+  | { type: 'walk-point-b'; layerId: string }
   | { type: 'joint'; layerId: string; jointKey: PuppetJointKey; width: number; height: number }
   | { type: 'pelvis-ik'; layerId: string; originPelvisY: number }
   | {
@@ -3233,9 +3350,24 @@ export function hitTestScene(
   if (selectedLayerId) {
     const sel = scene.layers.find((l) => l.id === selectedLayerId && l.visible);
     if (sel && !sel.locked) {
+      if (sel.walkPath) {
+        if (Math.hypot(worldX - sel.walkPath.startX, worldY - sel.walkPath.startY) <= 22) {
+          return { type: 'walk-point-a', layerId: sel.id };
+        }
+        if (Math.hypot(worldX - sel.walkPath.endX, worldY - sel.walkPath.endY) <= 22) {
+          return { type: 'walk-point-b', layerId: sel.id };
+        }
+      }
       const tr = interpolateLayerTransform(sel, time);
       const { width: bw, height: bh } = getLayerLocalBounds(ctx, sel);
-      const parallax = computeParallaxOffset(camPanX, camPanY, width, height, sel.parallaxDepth ?? 0);
+      const parallax = computeParallaxOffset(
+        camPanX,
+        camPanY,
+        width,
+        height,
+        sel.parallaxDepth ?? 0,
+        scene.background.parallaxStrength ?? 1,
+      );
       const rad = (-tr.rotation * Math.PI) / 180;
       const dx = worldX - (tr.x + parallax.dx);
       const dy = worldY - (tr.y + parallax.dy);

@@ -54,6 +54,12 @@ interface StageCanvasProps {
     deltaDeg: number,
   ) => void;
   onChangeLayerPelvisIK?: (layerId: string, pelvisY: number) => void;
+  onChangeWalkPathPoint?: (
+    layerId: string,
+    point: 'a' | 'b',
+    x: number,
+    y: number,
+  ) => void;
 }
 
 type DragState =
@@ -107,6 +113,10 @@ type DragState =
       bindDeltaDeg: number;
       originTransform: LayerTransform;
       flipX: boolean;
+    }
+  | {
+      mode: 'walk-point-a' | 'walk-point-b';
+      layerId: string;
     };
 
 export const StageCanvas: React.FC<StageCanvasProps> = ({
@@ -124,6 +134,7 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
   onChangeLayerAutoRigJoint,
   onChangeLayerBoneRotation,
   onChangeLayerPelvisIK,
+  onChangeWalkPathPoint,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dragRef = useRef<DragState>({ mode: 'none' });
@@ -305,6 +316,11 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
         flipX: layer.flipX,
       };
       onChangeLayerBoneRotation?.(layer.id, hit.boneId, hit.bindDeltaDeg);
+    } else if (hit.type === 'walk-point-a' || hit.type === 'walk-point-b') {
+      dragRef.current = {
+        mode: hit.type,
+        layerId: layer.id,
+      };
     }
   };
 
@@ -354,6 +370,16 @@ export const StageCanvas: React.FC<StageCanvasProps> = ({
       const signed = drag.flipX ? -rawDelta : rawDelta;
       const clamped = Math.max(-175, Math.min(175, Math.round(drag.bindDeltaDeg + signed)));
       onChangeLayerBoneRotation(drag.layerId, drag.boneId, clamped);
+    } else if (
+      (drag.mode === 'walk-point-a' || drag.mode === 'walk-point-b') &&
+      onChangeWalkPathPoint
+    ) {
+      onChangeWalkPathPoint(
+        drag.layerId,
+        drag.mode === 'walk-point-a' ? 'a' : 'b',
+        Math.round(wpt.x),
+        Math.round(wpt.y),
+      );
     }
   };
 

@@ -1,9 +1,12 @@
+import { evaluateWalkPath, interpolateCameraKeyframes } from './cameraAndWalkPaths';
+import { cubicBezierEase } from './skeletalRig';
 import type {
   AspectRatio,
   AudioClip,
   CameraMotionId,
   CharacterExpression,
   CharacterLayer,
+  CharacterPose,
   EasingMode,
   Keyframe,
   LayerTransform,
@@ -15,8 +18,16 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-export function applyEasing(t: number, mode: EasingMode): number {
+export function applyEasing(
+  t: number,
+  mode: EasingMode,
+  bezier?: [number, number, number, number],
+): number {
   const clamped = clamp(t, 0, 1);
+  if (mode === 'cubicBezier' || bezier) {
+    const [x1, y1, x2, y2] = bezier ?? [0.42, 0, 0.58, 1];
+    return cubicBezierEase(clamped, x1, y1, x2, y2);
+  }
   if (mode === 'easeInOut') {
     return clamped < 0.5
       ? 2 * clamped * clamped
@@ -37,61 +48,69 @@ export function sortKeyframes(keyframes: Keyframe[]): Keyframe[] {
  * Computes the interpolated transform for a layer at a given scene timestamp.
  */
 export function interpolateLayerTransform(
-  layer: Pick<StudioLayer, 'baseTransform' | 'keyframes'>,
+  layer: Pick<StudioLayer, 'baseTransform' | 'keyframes' | 'walkPath'>,
   time: number,
 ): LayerTransform {
   const sorted = sortKeyframes(layer.keyframes);
+  let resolved: LayerTransform;
   if (sorted.length === 0) {
-    return { ...layer.baseTransform };
-  }
-  if (sorted.length === 1 || time <= sorted[0].time) {
+    resolved = { ...layer.baseTransform };
+  } else if (sorted.length === 1 || time <= sorted[0].time) {
     const first = sorted[0];
-    return {
+    resolved = {
       x: first.x,
       y: first.y,
       scale: first.scale,
       rotation: first.rotation,
       opacity: first.opacity,
     };
-  }
-  const last = sorted[sorted.length - 1];
-  if (time >= last.time) {
-    return {
-      x: last.x,
-      y: last.y,
-      scale: last.scale,
-      rotation: last.rotation,
-      opacity: last.opacity,
-    };
-  }
-
-  for (let i = 0; i < sorted.length - 1; i++) {
-    const start = sorted[i];
-    const end = sorted[i + 1];
-    if (time >= start.time && time <= end.time) {
-      const span = end.time - start.time;
-      if (span <= 0.0001) {
-        return {
-          x: end.x,
-          y: end.y,
-          scale: end.scale,
-          rotation: end.rotation,
-          opacity: end.opacity,
-        };
-      }
-      const rawT = (time - start.time) / span;
-      const easedT = applyEasing(rawT, end.easing);
-      return {
-        x: lerp(start.x, end.x, easedT),
-        y: lerp(start.y, end.y, easedT),
-        scale: lerp(start.scale, end.scale, easedT),
-        rotation: lerp(start.rotation, end.rotation, easedT),
-        opacity: clamp(lerp(start.opacity, end.opacity, easedT), 0, 1),
+  } else {
+    const last = sorted[sorted.length - 1];
+    if (time >= last.time) {
+      resolved = {
+        x: last.x,
+        y: last.y,
+        scale: last.scale,
+        rotation: last.rotation,
+        opacity: last.opacity,
       };
+    } else {
+      resolved = { ...layer.baseTransform };
+      for (let i = 0; i < sorted.length - 1; i++) {
+        const start = sorted[i];
+        const end = sorted[i + 1];
+        if (time >= start.time && time <= end.time) {
+          const span = end.time - start.time;
+          if (span <= 0.0001) {
+            resolved = {
+              x: end.x,
+              y: end.y,
+              scale: end.scale,
+              rotation: end.rotation,
+              opacity: end.opacity,
+            };
+          } else {
+            const rawT = (time - start.time) / span;
+            const easedT = applyEasing(rawT, end.easing, end.bezier);
+            resolved = {
+              x: lerp(start.x, end.x, easedT),
+              y: lerp(start.y, end.y, easedT),
+              scale: lerp(start.scale, end.scale, easedT),
+              rotation: lerp(start.rotation, end.rotation, easedT),
+              opacity: clamp(lerp(start.opacity, end.opacity, easedT), 0, 1),
+            };
+          }
+          break;
+        }
+      }
     }
   }
 
-  return { ...layer.baseTransform };
+  if (layer.walkPath) {
+    const wp = evaluateWalkPath(layer.walkPath, time);
+    return { ...resolved, x: wp.x, y: wp.y };
+  }
+  return resolved;
 }
 
 export function upsertKeyframe(
@@ -204,6 +223,17 @@ function resolveExpressionAt(char: CharacterLayer, time: number): CharacterExpre
   return cur;
 }
 
+export function resolvePoseAtTime(char: CharacterLayer, time: number): CharacterPose {
+  const kfs = char.actionKeyframes;
+  if (!kfs || kfs.length === 0) return char.pose;
+  const sorted = [...kfs].sort((a, b) => a.time - b.time);
+  let cur = sorted[0].pose;
+  for (const kf of sorted) {
+    if (kf.time <= time + 1e-4) cur = kf.pose;
+  }
+  return cur;
+}
+
 function sampleClipOpennessAt(
   audioClips: AudioClip[] | undefined,
   sceneId: string,
@@ -282,11 +312,29 @@ export function computeDynamicCameraTransform(
   viewportWidth = 1280,
   viewportHeight = 720,
 ): DynamicCameraFrame {
-  const baseZoom = scene.camera?.zoom ?? 1;
-  const basePanX = scene.camera?.panX ?? 0;
-  const basePanY = scene.camera?.panY ?? 0;
+  const kfCam =
+    scene.camera?.cameraKeyframes && scene.camera.cameraKeyframes.length > 0
+      ? interpolateCameraKeyframes(scene.camera.cameraKeyframes, time)
+      : null;
+  const baseZoom = kfCam ? kfCam.zoom : (scene.camera?.zoom ?? 1);
+  const basePanX = kfCam ? kfCam.panX : (scene.camera?.panX ?? 0);
+  const basePanY = kfCam ? kfCam.panY : (scene.camera?.panY ?? 0);
   const resolvedMotion = resolveContextCameraMotion(scene);
   const fearShake = Boolean(scene.camera?.filters?.fearShake);
+  const shakeAmount = clamp(scene.camera?.shakeIntensity ?? 0, 0, 1);
+
+  const applyShake = (frame: DynamicCameraFrame): DynamicCameraFrame => {
+    const activeFear = fearShake ? 1 : 0;
+    const totalShake = Math.max(activeFear, shakeAmount);
+    if (!isPlaying || totalShake <= 0.001) return frame;
+    return {
+      ...frame,
+      zoom: clamp(Math.max(frame.zoom, 1 + 0.04 * totalShake), 1, 2.5),
+      panX: clamp(frame.panX + Math.sin(time * 38) * 0.018 * totalShake, -0.45, 0.45),
+      panY: clamp(frame.panY + Math.cos(time * 43) * 0.018 * totalShake, -0.45, 0.45),
+      tiltRad: frame.tiltRad + Math.sin(time * 31) * 0.024 * totalShake,
+    };
+  };
 
   if (
     resolvedMotion === 'auto-dialog-focus' &&
@@ -323,18 +371,13 @@ export function computeDynamicCameraTransform(
         resolvedMotion,
       };
       if (fearShake && isPlaying) {
-        return {
-          ...frame,
-          panX: clamp(frame.panX + Math.sin(time * 38) * 0.018, -0.45, 0.45),
-          panY: clamp(frame.panY + Math.cos(time * 43) * 0.018, -0.45, 0.45),
-          tiltRad: Math.sin(time * 31) * 0.024,
-        };
+        return applyShake(frame);
       }
-      return frame;
+      return applyShake(frame);
     }
   }
 
-  if (!isPlaying || (resolvedMotion === 'static' && !fearShake)) {
+  if (!isPlaying || (resolvedMotion === 'static' && !fearShake && shakeAmount <= 0.001)) {
     return { zoom: baseZoom, panX: basePanX, panY: basePanY, tiltRad: 0, resolvedMotion };
   }
 
@@ -394,15 +437,5 @@ export function computeDynamicCameraTransform(
     }
   }
 
-  if (fearShake) {
-    frame = {
-      ...frame,
-      zoom: clamp(Math.max(frame.zoom, 1.08), 1, 2.5),
-      panX: clamp(frame.panX + Math.sin(time * 38) * 0.018, -0.45, 0.45),
-      panY: clamp(frame.panY + Math.cos(time * 43) * 0.018, -0.45, 0.45),
-      tiltRad: frame.tiltRad + Math.sin(time * 31) * 0.024,
-    };
-  }
-
-  return frame;
+  return applyShake(frame);
 }
