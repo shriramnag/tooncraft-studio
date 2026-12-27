@@ -28,6 +28,7 @@ import { buildAudioWaveformBars } from '../engine/characterAssembler';
 import { sampleMouthState } from '../engine/lipsync';
 import { OPEN_MONTAGE_TRANSITIONS } from '../engine/extraStudioUpgrades';
 import { ColourGradingPanel } from './ColourGradingPanel';
+import { computeSplitDurations } from '../engine/sceneSplitHelper';
 
 const TIMELINE_EXPRESSIONS: Array<{ id: CharacterExpression; label: string; color: string }> = [
   { id: 'neutral', label: 'Normal', color: '#94a3b8' },
@@ -147,6 +148,19 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
             <Film size={16} /> <span>Scenes ({scenes.length})</span>
           </div>
           <div className="chip-row">
+            <button
+              type="button"
+              className="btn btn-secondary small"
+              title="Split active scene at current playhead position (STPro style)"
+              onClick={() => {
+                const split = computeSplitDurations(dur, currentTime);
+                if (!split.canSplit) return;
+                onDuplicateScene(activeScene.id);
+                onChangeSceneDuration(activeScene.id, split.firstDuration);
+              }}
+            >
+              ✂ Split at {currentTime.toFixed(1)}s
+            </button>
             <button
               type="button"
               className="btn btn-secondary small"
