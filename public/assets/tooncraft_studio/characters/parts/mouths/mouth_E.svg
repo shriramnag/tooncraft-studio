@@ -1,3 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 40 40" data-brand="ToonCraft Studio">
-  <ellipse cx="0" cy="0" rx="12" ry="5.5" fill="#ffffff" stroke="#241d18" stroke-width="2.2"/><line x1="-10" y1="0" x2="10" y2="0" stroke="#cbd5e1" stroke-width="1.2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 40 40" data-brand="ToonCraft Studio" data-viseme="mouth_E" data-unbaked-teeth="true">
+  <defs>
+    <radialGradient id="cavityE" cx="50%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#7c1d2e"/>
+      <stop offset="70%" stop-color="#450e19"/>
+      <stop offset="100%" stop-color="#28070e"/>
+    </radialGradient>
+    <clipPath id="clipE">
+      <path d="M-12,-1 Q0,-6.2 12,-1 Q9,6 0,6.2 Q-9,6 -12,-1 Z"/>
+    </clipPath>
+  </defs>
+  <path d="M-12,-1 Q0,-6.2 12,-1 Q9,6 0,6.2 Q-9,6 -12,-1 Z" fill="url(#cavityE)"/>
+  <g clip-path="url(#clipE)">
+    <ellipse cx="0" cy="6.2" rx="8.5" ry="3.6" fill="#d95f76"/>
+  </g>
+  <path d="M-12,-1 Q0,-6.2 12,-1 Q9,6 0,6.2 Q-9,6 -12,-1 Z" fill="none" stroke="#a8444e" stroke-width="2"/>
+  <path d="M-12,-1 Q0,-6.2 12,-1 Q9,6 0,6.2 Q-9,6 -12,-1 Z" fill="none" stroke="#2d1a16" stroke-width="1.5"/>
 </svg>

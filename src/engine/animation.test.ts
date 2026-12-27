@@ -1441,4 +1441,67 @@ describe('ToonCraft Studio lifelike character actor upgrade', () => {
     expect(getExportDimensionsForPreset('16:9', '4k-uhd')).toMatchObject({ width: 3840, height: 2160 });
     expect(getExportDimensionsForPreset('9:16', '4k-uhd')).toMatchObject({ width: 2160, height: 3840 });
   });
+
+  it('upgrades v1.3.009 Red Zari Saree Indian Woman rig and unbaked lip-sync viseme mouth patches', () => {
+    const mouthFiles = [
+      'mouth_Neutral.svg',
+      'mouth_A.svg',
+      'mouth_E.svg',
+      'mouth_I.svg',
+      'mouth_O.svg',
+      'mouth_U.svg',
+      'mouth_Smile.svg',
+      'mouth_Scared.svg',
+      'mouth_Angry.svg',
+      'mouth_Sad.svg',
+    ];
+    for (const file of mouthFiles) {
+      const full = join(process.cwd(), 'public/assets/tooncraft_studio/characters/parts/mouths', file);
+      expect(existsSync(full)).toBe(true);
+      const svg = readFileSync(full, 'utf-8');
+      expect(svg).toContain('data-unbaked-teeth="true"');
+      expect(svg.toLowerCase()).not.toContain('fill="#ffffff"');
+      expect(svg.toLowerCase()).not.toContain('stroke="#ffffff"');
+    }
+
+    const mahila = readFileSync(
+      join(process.cwd(), 'public/assets/tooncraft_studio/characters/humans/gaon_mahila.svg'),
+      'utf-8',
+    );
+    expect(mahila).toContain('data-proportion="1:6.5"');
+    expect(mahila).toContain('data-rig="12-bone"');
+    expect(mahila).toContain('data-unbaked-mouth="true"');
+    expect(mahila).toContain('data-mouth-socket="true"');
+    expect(mahila).toContain('id="earring_jhumka"');
+    expect(mahila).toMatch(/<g id="mouth_lipsync"[^>]*><\/g>/);
+    [
+      'pelvis',
+      'lower_torso',
+      'upper_torso',
+      'neck',
+      'head',
+      'left_thigh',
+      'left_calf',
+      'left_foot',
+      'right_thigh',
+      'right_calf',
+      'right_foot',
+      'left_upper_arm',
+      'left_forearm',
+      'left_hand',
+      'right_upper_arm',
+      'right_forearm',
+      'right_hand',
+    ].forEach((bone) => expect(mahila).toContain(`id="${bone}"`));
+    expect(mahila.toLowerCase()).not.toContain('cinecode');
+    expect(mahila.toLowerCase()).not.toContain('ubik23');
+    expect(mahila.toLowerCase()).not.toContain('pablostanley');
+    expect(mahila.toLowerCase()).not.toContain('jellypod');
+
+    ['saree_red.svg', 'blouse_gold.svg'].forEach((wearable) => {
+      const full = join(process.cwd(), 'public/assets/tooncraft_studio/wearables', wearable);
+      expect(existsSync(full)).toBe(true);
+      expect(readFileSync(full, 'utf-8')).toContain('data-brand="ToonCraft Studio"');
+    });
+  });
 });

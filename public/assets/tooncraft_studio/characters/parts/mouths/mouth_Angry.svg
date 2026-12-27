@@ -1,3 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 40 40" data-brand="ToonCraft Studio">
-  <path d="M-11,4 L-5,-3 L5,-3 L11,4 Z" fill="#ffffff" stroke="#241d18" stroke-width="2.2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 40 40" data-brand="ToonCraft Studio" data-viseme="mouth_Angry" data-unbaked-teeth="true">
+  <path d="M-11,4.5 Q0,-4.2 11,4.5 Q0,1.5 -11,4.5 Z" fill="#5c121e" stroke="#a8444e" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M-11,4.5 Q0,-4.2 11,4.5 Q0,1.5 -11,4.5 Z" fill="none" stroke="#2d1a16" stroke-width="1.6" stroke-linejoin="round"/>
 </svg>

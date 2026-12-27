@@ -1,3 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 40 40" data-brand="ToonCraft Studio">
-  <ellipse cx="0" cy="0" rx="7.5" ry="9" fill="#7f1d1d" stroke="#241d18" stroke-width="2.2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 40 40" data-brand="ToonCraft Studio" data-viseme="mouth_O" data-unbaked-teeth="true">
+  <defs>
+    <radialGradient id="cavityO" cx="50%" cy="38%" r="62%">
+      <stop offset="0%" stop-color="#6e1929"/>
+      <stop offset="65%" stop-color="#400c16"/>
+      <stop offset="100%" stop-color="#22060c"/>
+    </radialGradient>
+    <clipPath id="clipO">
+      <ellipse cx="0" cy="0.5" rx="7.2" ry="8.8"/>
+    </clipPath>
+  </defs>
+  <ellipse cx="0" cy="0.5" rx="7.2" ry="8.8" fill="url(#cavityO)"/>
+  <g clip-path="url(#clipO)">
+    <ellipse cx="0" cy="7.5" rx="5.5" ry="4" fill="#d95f76"/>
+  </g>
+  <ellipse cx="0" cy="0.5" rx="7.2" ry="8.8" fill="none" stroke="#a8444e" stroke-width="2.1"/>
+  <ellipse cx="0" cy="0.5" rx="7.2" ry="8.8" fill="none" stroke="#2d1a16" stroke-width="1.5"/>
 </svg>

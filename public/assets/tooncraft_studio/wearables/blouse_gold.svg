@@ -1,4 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140">
-  <path d="M50 22 L170 22 L205 68 L175 82 L156 62 L156 122 L64 122 L64 62 L45 82 L15 68 Z" fill="#eab308" stroke="#78350f" stroke-width="5"/>
-  <path d="M84 22 Q110 62 136 22" fill="#fef08a" stroke="#78350f" stroke-width="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140" data-brand="ToonCraft Studio">
+  <defs>
+    <linearGradient id="wearBlouseGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="55%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#92400e"/>
+    </linearGradient>
+  </defs>
+  <path d="M50 22 L170 22 L205 68 L175 84 L156 64 L156 122 L64 122 L64 64 L45 84 L15 68 Z" fill="url(#wearBlouseGold)" stroke="#451a03" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M82 22 Q110 66 138 22" fill="#fde68a" stroke="#991b1b" stroke-width="4.5"/>
+  <path d="M15 68 L45 84 M205 68 L175 84" stroke="#991b1b" stroke-width="6"/>
+  <rect x="64" y="108" width="92" height="12" fill="#991b1b"/>
+  <path d="M68 114 L152 114" stroke="#fef08a" stroke-width="2.5" stroke-dasharray="6,4"/>
 </svg>

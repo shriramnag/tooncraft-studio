@@ -1,40 +1,278 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -335 260 670" data-brand="ToonCraft Studio" data-collection="ToonCraft Indian 3/4" data-proportion="1:6.5" data-rig="12-bone">
-  <title>Gaon Mahila / Woman — ToonCraft Studio</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -335 260 670" data-brand="ToonCraft Studio" data-collection="ToonCraft Indian 3/4" data-proportion="1:6.5" data-rig="12-bone" data-unbaked-mouth="true" data-viseme-set="mouth_Neutral,mouth_A,mouth_E,mouth_I,mouth_O,mouth_U">
+  <title>Gaon Mahila (Red Zari Saree) — ToonCraft Studio</title>
   <defs>
-    <linearGradient id="skinGrad_gaon_mahila" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#eab48b"/>
-      <stop offset="100%" stop-color="#c98f66"/>
+    <linearGradient id="skinLight_mahila" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f6c7a0"/>
+      <stop offset="55%" stop-color="#e5aa7e"/>
+      <stop offset="100%" stop-color="#c48157"/>
     </linearGradient>
-    <linearGradient id="topGrad_gaon_mahila" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#be185d"/>
-      <stop offset="100%" stop-color="#831843"/>
+    <linearGradient id="skinShade_mahila" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e0a274"/>
+      <stop offset="100%" stop-color="#b57149"/>
     </linearGradient>
+    <linearGradient id="sareeMain_mahila" x1="0" y1="0" x2="1" y2="0.8">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="45%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#881318"/>
+    </linearGradient>
+    <linearGradient id="sareeDeep_mahila" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#b91c1c"/>
+      <stop offset="60%" stop-color="#991b1b"/>
+      <stop offset="100%" stop-color="#5c0b10"/>
+    </linearGradient>
+    <linearGradient id="sareePallu_mahila" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f43f5e"/>
+      <stop offset="40%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#991b1b"/>
+    </linearGradient>
+    <linearGradient id="zariGold_mahila" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="45%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="blouseGold_mahila" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="50%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#92400e"/>
+    </linearGradient>
+    <linearGradient id="hairSilk_mahila" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#352831"/>
+      <stop offset="50%" stop-color="#1b1419"/>
+      <stop offset="100%" stop-color="#0d090c"/>
+    </linearGradient>
+    <radialGradient id="blush_mahila" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fb7185" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#fb7185" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shadowGround_mahila" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0f172a" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <ellipse cx="2" cy="322" rx="52" ry="11" fill="rgba(15,23,42,0.22)"/>
-  <g id="left_thigh" data-bone="leftThigh"><path d="M-9,42 Q43,44 35,172 L-7,172 Q-15,105 -9,42Z" fill="#9d174d" stroke="#241d18" stroke-width="2.2"/><path d="M11,55 Q17,112 13,168" fill="none" stroke="#9d174d" stroke-width="1.5" opacity="0.65"/><g id="left_calf" data-bone="leftCalf"><path d="M-7,168 L35,168 L39,298 L-11,298 Z" fill="#9d174d" stroke="#241d18" stroke-width="2.2"/><rect x="-10" y="284" width="49" height="12" fill="#facc15" stroke="#241d18" stroke-width="1.6"/><g id="left_foot" data-bone="leftFoot"><path d="M3,300 L22,300 Q41,308 47,317 Q27,320 3,318 Z" fill="#c98f66" stroke="#241d18" stroke-width="2"/><path d="M2,315 L48,315 L47,321 L2,321 Z" fill="#78350f" stroke="#241d18" stroke-width="1.8"/><path d="M15,306 Q27,308 33,316" fill="none" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/></g></g></g>
-  <g id="left_upper_arm" data-bone="leftUpperArm" transform="translate(22,-188) rotate(-6)"><path d="M-13,0 Q0,-6 13,0 L11,106 L-11,106 Z" fill="url(#topGrad_gaon_mahila)" stroke="#241d18" stroke-width="2.2" stroke-linejoin="round"/><g id="left_forearm" data-bone="leftForearm" transform="translate(0,104) rotate(-8)"><path d="M-11,0 L11,0 L8,94 L-8,94 Z" fill="url(#skinGrad_gaon_mahila)" stroke="#241d18" stroke-width="2.1" stroke-linejoin="round"/><g id="left_hand" data-bone="leftHand" transform="translate(0,92)"><path d="M-7,0 L8,0 Q13,12 10,26 Q6,36 1,35 Q-5,34 -8,22 L-11,14 Q-13,8 -7,0Z" fill="#c98f66" stroke="#241d18" stroke-width="2"/><path d="M-2,18 L-1,33 M3,17 L4,33" fill="none" stroke="#241d18" stroke-width="1.1" opacity="0.5"/></g></g></g>
+
+  <!-- Ground contact shadow -->
+  <ellipse cx="2" cy="322" rx="60" ry="13" fill="url(#shadowGround_mahila)"/>
+
+  <!-- Back leg (Left) -->
+  <g id="left_thigh" data-bone="leftThigh">
+    <path d="M-8,38 Q44,44 37,172 L-8,172 Q-16,104 -8,38 Z" fill="url(#sareeDeep_mahila)" stroke="#241512" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M8,52 Q16,112 11,168 M22,56 Q29,112 24,168" fill="none" stroke="#5c0b10" stroke-width="1.6" opacity="0.65"/>
+    <g id="left_calf" data-bone="leftCalf">
+      <path d="M-8,168 L37,168 L42,298 L-12,298 Z" fill="url(#sareeDeep_mahila)" stroke="#241512" stroke-width="2.2" stroke-linejoin="round"/>
+      <!-- Zari hem border -->
+      <rect x="-11.5" y="275" width="53" height="22" fill="url(#zariGold_mahila)" stroke="#241512" stroke-width="1.8"/>
+      <path d="M-11,280 L41,280 M-11,292 L41,292" stroke="#7f1d1d" stroke-width="1.2"/>
+      <path d="M-4,286 L1,282 L6,286 L1,290 Z M10,286 L15,282 L20,286 L15,290 Z M24,286 L29,282 L34,286 L29,290 Z" fill="#b91c1c"/>
+      <g id="left_foot" data-bone="leftFoot">
+        <!-- Ankle & Payal -->
+        <path d="M3,297 L23,297 L23,305 L3,305 Z" fill="url(#skinShade_mahila)" stroke="#241512" stroke-width="1.6"/>
+        <path d="M2,302 Q13,306 24,302" fill="none" stroke="#e2e8f0" stroke-width="2.8" stroke-linecap="round"/>
+        <circle cx="7" cy="304.5" r="1.4" fill="#cbd5e1"/><circle cx="13" cy="305.5" r="1.4" fill="#cbd5e1"/><circle cx="19" cy="304.5" r="1.4" fill="#cbd5e1"/>
+        <!-- Foot & Kolhapuri sandal -->
+        <path d="M2,303 L23,303 Q43,310 48,318 Q28,321 2,319 Z" fill="url(#skinShade_mahila)" stroke="#241512" stroke-width="2"/>
+        <path d="M1,316 L49,316 L48,322 L1,322 Z" fill="#5b2410" stroke="#241512" stroke-width="1.8"/>
+        <path d="M15,307 Q28,309 35,317" fill="none" stroke="#d97706" stroke-width="4" stroke-linecap="round"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- Back arm (Left) with gold blouse sleeve & bangles -->
+  <g id="left_upper_arm" data-bone="leftUpperArm" transform="translate(26,-186) rotate(-7)">
+    <path d="M-12,0 Q0,-7 12,0 L11,56 L-11,56 Z" fill="url(#blouseGold_mahila)" stroke="#241512" stroke-width="2.1" stroke-linejoin="round"/>
+    <rect x="-11.2" y="47" width="22.4" height="9" fill="#991b1b" stroke="#241512" stroke-width="1.4"/>
+    <path d="M-11,51.5 L11,51.5" stroke="#fef08a" stroke-width="1.8" stroke-dasharray="3,2"/>
+    <path d="M-10,56 L10,56 L9.5,104 L-9.5,104 Z" fill="url(#skinShade_mahila)" stroke="#241512" stroke-width="2"/>
+    <g id="left_forearm" data-bone="leftForearm" transform="translate(0,102) rotate(-9)">
+      <path d="M-9.5,0 L9.5,0 L7.5,92 L-7.5,92 Z" fill="url(#skinShade_mahila)" stroke="#241512" stroke-width="2" stroke-linejoin="round"/>
+      <!-- Red & gold bangle stack -->
+      <rect x="-8.6" y="72" width="17.2" height="4" rx="1.5" fill="#dc2626" stroke="#241512" stroke-width="1.1"/>
+      <rect x="-8.5" y="76" width="17" height="3.2" rx="1.5" fill="url(#zariGold_mahila)" stroke="#241512" stroke-width="1"/>
+      <rect x="-8.4" y="79.2" width="16.8" height="4" rx="1.5" fill="#b91c1c" stroke="#241512" stroke-width="1.1"/>
+      <rect x="-8.2" y="83.2" width="16.4" height="3.2" rx="1.5" fill="url(#zariGold_mahila)" stroke="#241512" stroke-width="1"/>
+      <g id="left_hand" data-bone="leftHand" transform="translate(0,90)">
+        <path d="M-6.5,0 L7.5,0 Q13,12 9.5,27 Q5.5,36 0.5,35 Q-5,34 -8,22 L-10.5,14 Q-12,8 -6.5,0 Z" fill="url(#skinShade_mahila)" stroke="#241512" stroke-width="1.9"/>
+        <path d="M-2,18 L-1,33 M3,17 L3.8,33" fill="none" stroke="#7c2d12" stroke-width="1" opacity="0.45"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- Pelvis, Torso, Neck & Head -->
   <g id="pelvis" data-bone="pelvis">
-    <path d="M-40,10 L40,10 L44,56 L-44,56 Z" fill="#db2777" stroke="#241d18" stroke-width="2.2"/>
+    <!-- Draped red saree waist wrap & pleats anchor -->
+    <path d="M-40,4 Q0,14 40,4 L46,60 Q0,68 -45,60 Z" fill="url(#sareeMain_mahila)" stroke="#241512" stroke-width="2.2"/>
+    <!-- Waist gold kamarbandh belt -->
+    <path d="M-38,14 Q0,23 38,14" fill="none" stroke="url(#zariGold_mahila)" stroke-width="5.2" stroke-linecap="round"/>
+    <circle cx="0" cy="18.5" r="4" fill="#dc2626" stroke="#fef08a" stroke-width="1.4"/>
+    <path d="M-12,24 L-16,60 M-2,24 L-4,62 M8,24 L8,62 M18,22 L21,60" stroke="#7f1d1d" stroke-width="1.5" opacity="0.7"/>
+
     <g id="lower_torso" data-bone="lowerTorso">
-      <path d="M-33,-85 L33,-85 Q50,-30 46,24 L-44,24 Q-35,-30 -33,-85 Z" fill="url(#topGrad_gaon_mahila)" stroke="#241d18" stroke-width="2.3"/><path d="M-29,-85 L42,26 L-42,26 Z" fill="#db2777" stroke="#241d18" stroke-width="2"/>
+      <!-- Slim waist silhouette with slight exposed midriff hint -->
+      <path d="M-31,-84 L31,-84 Q42,-36 41,16 Q0,24 -40,16 Q-34,-36 -31,-84 Z" fill="url(#skinLight_mahila)" stroke="#241512" stroke-width="2.1"/>
+      <path d="M-28,-84 L-26,-52 Q0,-40 28,-52 L28,-84 Z" fill="url(#blouseGold_mahila)" stroke="#241512" stroke-width="2"/>
+      <!-- Saree diagonal hip drape -->
+      <path d="M-34,-38 Q4,-18 40,6 L42,20 Q0,28 -41,20 Z" fill="url(#sareeMain_mahila)" stroke="#241512" stroke-width="2.1"/>
+      <path d="M-34,-36 Q4,-16 40,8" fill="none" stroke="url(#zariGold_mahila)" stroke-width="4.5"/>
+
       <g id="upper_torso" data-bone="upperTorso">
-        <path d="M-38,-195 Q0,-207 38,-195 L33,-85 L-33,-85 Z" fill="url(#topGrad_gaon_mahila)" stroke="#241d18" stroke-width="2.3"/><path d="M-38,-195 L-40,-118 L29,-118 L38,-195 Z" fill="#db2777" opacity="0.22"/><path d="M-32,-196 L36,-86 L12,-82 L-36,-162 Z" fill="#db2777" stroke="#241d18" stroke-width="2.2"/><path d="M-30,-184 L24,-90 M-32,-172 L16,-86" fill="none" stroke="#9d174d" stroke-width="1.4" opacity="0.7"/><path d="M-26,-196 L36,-86 L29,-84 L-33,-194 Z" fill="#facc15" stroke="#241d18" stroke-width="1.4"/>
+        <!-- Gold embroidered blouse bodice -->
+        <path d="M-37,-195 Q0,-206 37,-195 L32,-82 L-32,-82 Z" fill="url(#blouseGold_mahila)" stroke="#241512" stroke-width="2.3" stroke-linejoin="round"/>
+        <!-- Sweetheart neckline skin -->
+        <path d="M-17,-199 Q2,-174 22,-199 Q2,-206 -17,-199 Z" fill="url(#skinLight_mahila)" stroke="#241512" stroke-width="1.8"/>
+        <!-- Crimson & gold blouse trim -->
+        <path d="M-17,-199 Q2,-174 22,-199" fill="none" stroke="#991b1b" stroke-width="3.2"/>
+        <path d="M-17,-199 Q2,-174 22,-199" fill="none" stroke="#fef08a" stroke-width="1.1" stroke-dasharray="3,2"/>
+        <!-- Subtle cel shadow under chest -->
+        <path d="M-30,-116 Q2,-102 32,-116 L31,-84 L-31,-84 Z" fill="#92400e" opacity="0.32"/>
+
+        <!-- Gold Mangalsutra / Layered Haar Necklace -->
+        <path d="M-18,-197 Q2,-160 22,-197" fill="none" stroke="#18181b" stroke-width="2" stroke-dasharray="2.5,2.5"/>
+        <path d="M-15,-195 Q2,-164 19,-195" fill="none" stroke="url(#zariGold_mahila)" stroke-width="2.2"/>
+        <path d="M-2,-173 L2,-178 L6,-173 L2,-167 Z" fill="#dc2626" stroke="#fef08a" stroke-width="1.4"/>
+        <circle cx="2" cy="-164.5" r="2" fill="#fef08a"/>
+
+        <!-- Flowing Red Saree Pallu diagonally across shoulder -->
+        <path d="M-35,-196 Q-10,-198 -4,-192 L39,-82 L10,-76 L-39,-156 Z" fill="url(#sareePallu_mahila)" stroke="#241512" stroke-width="2.2" stroke-linejoin="round"/>
+        <!-- Pallu cel-shaded drape folds -->
+        <path d="M-30,-182 L24,-88 M-33,-168 L17,-82 M-22,-188 L31,-85" fill="none" stroke="#7f1d1d" stroke-width="1.6" opacity="0.65"/>
+        <!-- Rich Gold Zari double border along pallu -->
+        <path d="M-28,-196 L38,-83 L27,-80 L-36,-192 Z" fill="url(#zariGold_mahila)" stroke="#241512" stroke-width="1.5"/>
+        <path d="M-31,-194 L32,-82" fill="none" stroke="#991b1b" stroke-width="1.4"/>
+        <path d="M-26,-184 L-22,-180 M-18,-170 L-14,-166 M-10,-156 L-6,-152 M-2,-142 L2,-138 M6,-128 L10,-124 M14,-114 L18,-110 M22,-100 L26,-96" stroke="#b91c1c" stroke-width="2.2" stroke-linecap="round"/>
+
+        <!-- Neck & Head -->
         <g id="neck" data-bone="neck">
-          <path d="M-11,-228 L12,-228 L14,-194 L-12,-194 Z" fill="url(#skinGrad_gaon_mahila)" stroke="#241d18" stroke-width="2"/>
-          <path d="M-8,-228 Q4,-220 12,-228 L12,-216 Q2,-212 -8,-222 Z" fill="#c98f66" opacity="0.45"/>
+          <path d="M-11,-229 L12,-229 L14,-194 L-12,-194 Z" fill="url(#skinLight_mahila)" stroke="#241512" stroke-width="2"/>
+          <path d="M-9,-229 Q3,-218 12,-229 L12,-215 Q1,-211 -9,-222 Z" fill="#a8633b" opacity="0.42"/>
+          <!-- Choker necklace -->
+          <path d="M-11.5,-204 Q1,-198 13,-204" fill="none" stroke="url(#zariGold_mahila)" stroke-width="3.6" stroke-linecap="round"/>
+          <circle cx="1" cy="-199" r="2.6" fill="#dc2626" stroke="#fef08a" stroke-width="1"/>
+
           <g id="head" data-bone="head">
-            <path d="M-28,-298 Q-34,-272 -24,-244 Q-6,-223 12,-224 Q28,-227 33,-252 Q38,-278 30,-302 Q16,-324 -10,-322 Q-26,-318 -28,-298 Z"
-                  fill="url(#skinGrad_gaon_mahila)" stroke="#241d18" stroke-width="2.2" stroke-linejoin="round"/>
-            <path d="M-26,-276 Q-36,-276 -35,-261 Q-34,-248 -24,-250" fill="#eab48b" stroke="#241d18" stroke-width="2"/>
-            <g id="face_eyes"><ellipse cx="4" cy="-274" rx="5.5" ry="4.5" fill="#ffffff" stroke="#18181b" stroke-width="1.4"/><circle cx="5.5" cy="-274" r="2.6" fill="#0f172a"/><ellipse cx="23" cy="-274" rx="4.5" ry="4.2" fill="#ffffff" stroke="#18181b" stroke-width="1.4"/><circle cx="24" cy="-274" r="2.3" fill="#0f172a"/><path d="M-3,-283 Q4,-286 11,-282 M17,-282 Q23,-285 29,-282" fill="none" stroke="#18181b" stroke-width="2.2" stroke-linecap="round"/><path d="M16,-272 L20,-257 L14,-254" fill="none" stroke="#241d18" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="-286" r="2.8" fill="#dc2626"/></g>
+            <!-- Hair bun (Juda) behind ear with jasmine Gajra -->
+            <circle cx="-39" cy="-265" r="15.5" fill="url(#hairSilk_mahila)" stroke="#241512" stroke-width="2.2"/>
+            <!-- Jasmine Gajra flowers -->
+            <path d="M-27,-280 Q-22,-266 -31,-251" fill="none" stroke="#fef9c3" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="1,5.5"/>
+            <circle cx="-27" cy="-276" r="2.8" fill="#ffffff" stroke="#fde68a" stroke-width="0.8"/>
+            <circle cx="-25" cy="-268" r="2.8" fill="#ffffff" stroke="#fde68a" stroke-width="0.8"/>
+            <circle cx="-26" cy="-260" r="2.8" fill="#ffffff" stroke="#fde68a" stroke-width="0.8"/>
+            <circle cx="-29" cy="-253" r="2.6" fill="#ffffff" stroke="#fde68a" stroke-width="0.8"/>
+
+            <!-- Back hair drape behind neck -->
+            <path d="M-30,-275 Q-35,-248 -28,-234 L-12,-234 L-14,-270 Z" fill="url(#hairSilk_mahila)"/>
+
+            <!-- Sculpted 3/4 face shape -->
+            <path d="M-28,-298 Q-34,-272 -24,-244 Q-6,-222 13,-224 Q29,-227 33,-252 Q38,-278 30,-302 Q16,-324 -10,-322 Q-26,-318 -28,-298 Z" fill="url(#skinLight_mahila)" stroke="#241512" stroke-width="2.2" stroke-linejoin="round"/>
+            <!-- Soft cel shadow on left jaw/cheek -->
+            <path d="M-27,-276 Q-25,-244 -6,-225 Q-22,-229 -28,-254 Z" fill="#b8764c" opacity="0.28"/>
+
+            <!-- Ear + Gold Jhumka bell earring -->
+            <path d="M-26,-276 Q-36,-276 -35,-261 Q-34,-248 -24,-250" fill="url(#skinLight_mahila)" stroke="#241512" stroke-width="2"/>
+            <g id="earring_jhumka">
+              <circle cx="-28" cy="-252" r="3.4" fill="url(#zariGold_mahila)" stroke="#241512" stroke-width="1.2"/>
+              <path d="M-32,-240 L-24,-240 L-26,-249 L-30,-249 Z" fill="url(#zariGold_mahila)" stroke="#241512" stroke-width="1.2" stroke-linejoin="round"/>
+              <circle cx="-31" cy="-238" r="1.4" fill="#fef9c3"/>
+              <circle cx="-28" cy="-237.5" r="1.4" fill="#fef9c3"/>
+              <circle cx="-25" cy="-238" r="1.4" fill="#fef9c3"/>
+            </g>
+
+            <!-- Soft cheek blush -->
+            <ellipse cx="0" cy="-257" rx="7" ry="4" fill="url(#blush_mahila)"/>
+            <ellipse cx="27" cy="-257" rx="4.5" ry="3.2" fill="url(#blush_mahila)"/>
+
+            <!-- Expressive 3/4 almond eyes, brows, nose & nath, bindi -->
+            <g id="face_eyes">
+              <!-- Left eye (viewer's left, closer to camera) -->
+              <path d="M-3,-274 Q4,-281 12,-274 Q4,-268 -3,-274 Z" fill="#ffffff" stroke="#181214" stroke-width="1.5"/>
+              <circle cx="5.2" cy="-274" r="3.1" fill="#3b1d12"/>
+              <circle cx="5.4" cy="-274" r="1.7" fill="#090707"/>
+              <circle cx="6.4" cy="-275.3" r="1" fill="#ffffff"/>
+              <path d="M-4,-274 Q4,-282 12.8,-275" fill="none" stroke="#181214" stroke-width="2.1" stroke-linecap="round"/>
+              <!-- Right eye (viewer's right, slightly foreshortened) -->
+              <path d="M18,-274 Q24,-280 30,-274 Q24,-268 18,-274 Z" fill="#ffffff" stroke="#181214" stroke-width="1.4"/>
+              <circle cx="24.5" cy="-274" r="2.7" fill="#3b1d12"/>
+              <circle cx="24.7" cy="-274" r="1.5" fill="#090707"/>
+              <circle cx="25.5" cy="-275.2" r="0.9" fill="#ffffff"/>
+              <path d="M17.5,-274 Q24,-281 30.8,-275" fill="none" stroke="#181214" stroke-width="2" stroke-linecap="round"/>
+              <!-- Sculpted arched eyebrows -->
+              <path d="M-4,-284 Q4,-289 12,-283" fill="none" stroke="#1b1419" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M17,-283 Q24,-288 31,-282" fill="none" stroke="#1b1419" stroke-width="2.3" stroke-linecap="round"/>
+              <!-- Soft nose & gold Nath ring -->
+              <path d="M16,-272 L20.5,-257 L14,-253.5" fill="none" stroke="#8a4b2a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="13.5" cy="-254.5" r="4.8" fill="none" stroke="#f59e0b" stroke-width="1.5"/>
+              <circle cx="10.2" cy="-253" r="1.4" fill="#dc2626"/>
+              <!-- Red Bindi -->
+              <circle cx="15" cy="-287.5" r="3" fill="#dc2626" stroke="#7f1d1d" stroke-width="0.6"/>
+              <circle cx="15" cy="-287.5" r="1.1" fill="#fef08a" opacity="0.65"/>
+            </g>
+
             <g id="facial_hair"></g>
-            <g id="mouth_lipsync"><path d="M7,-239 Q15,-235 23,-240" fill="none" stroke="#241d18" stroke-width="2" stroke-linecap="round"/></g>
-            <g id="hair_headgear"><circle cx="-38" cy="-264" r="14" fill="#18181b" stroke="#241d18" stroke-width="2"/><path d="M-37,-280 Q-34,-324 6,-324 Q37,-320 35,-284 Q8,-298 -37,-280Z" fill="#18181b" stroke="#241d18" stroke-width="2"/></g>
+
+            <!-- EMPTY UNBAKED LIP-SYNC MOUTH SOCKET: swap mouth_Neutral, mouth_A, mouth_E, mouth_I, mouth_O, mouth_U here -->
+            <g id="mouth_lipsync" data-mouth-socket="true" data-viseme-ready="true" data-unbaked-teeth="true" data-anchor-x="15" data-anchor-y="-240" data-scale="0.88"></g>
+
+            <!-- Glossy dark hair + sindoor parting + gold maang tikka -->
+            <g id="hair_headgear">
+              <path d="M-36,-278 Q-36,-326 6,-326 Q38,-321 36,-282 Q16,-296 -10,-294 Q-25,-290 -36,-278 Z" fill="url(#hairSilk_mahila)" stroke="#241512" stroke-width="2.2" stroke-linejoin="round"/>
+              <!-- Glossy hair highlight arc -->
+              <path d="M-18,-312 Q4,-320 22,-310" fill="none" stroke="#6d5666" stroke-width="2.6" stroke-linecap="round" opacity="0.55"/>
+              <!-- Sindoor parting line -->
+              <path d="M13,-322 L15,-301" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round"/>
+              <!-- Gold Maang Tikka -->
+              <line x1="14" y1="-312" x2="15" y2="-296" stroke="#f59e0b" stroke-width="1.6"/>
+              <circle cx="15" cy="-295" r="3.4" fill="url(#zariGold_mahila)" stroke="#241512" stroke-width="1"/>
+              <circle cx="15" cy="-295" r="1.4" fill="#dc2626"/>
+            </g>
           </g>
         </g>
       </g>
     </g>
   </g>
-  <g id="right_thigh" data-bone="rightThigh"><path d="M-34,42 Q18,44 10,172 L-32,172 Q-40,105 -34,42Z" fill="#db2777" stroke="#241d18" stroke-width="2.2"/><path d="M-14,55 Q-8,112 -12,168" fill="none" stroke="#9d174d" stroke-width="1.5" opacity="0.65"/><g id="right_calf" data-bone="rightCalf"><path d="M-32,168 L10,168 L14,298 L-36,298 Z" fill="#db2777" stroke="#241d18" stroke-width="2.2"/><rect x="-35" y="284" width="49" height="12" fill="#facc15" stroke="#241d18" stroke-width="1.6"/><g id="right_foot" data-bone="rightFoot"><path d="M-22,300 L-3,300 Q16,308 22,317 Q2,320 -22,318 Z" fill="#eab48b" stroke="#241d18" stroke-width="2"/><path d="M-23,315 L23,315 L22,321 L-23,321 Z" fill="#78350f" stroke="#241d18" stroke-width="1.8"/><path d="M-10,306 Q2,308 8,316" fill="none" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/></g></g></g>
-  <g id="right_upper_arm" data-bone="rightUpperArm" transform="translate(-22,-188) rotate(6)"><path d="M-13,0 Q0,-6 13,0 L11,106 L-11,106 Z" fill="url(#topGrad_gaon_mahila)" stroke="#241d18" stroke-width="2.2" stroke-linejoin="round"/><g id="right_forearm" data-bone="rightForearm" transform="translate(0,104) rotate(-8)"><path d="M-11,0 L11,0 L8,94 L-8,94 Z" fill="url(#skinGrad_gaon_mahila)" stroke="#241d18" stroke-width="2.1" stroke-linejoin="round"/><g id="right_hand" data-bone="rightHand" transform="translate(0,92)"><path d="M-7,0 L8,0 Q13,12 10,26 Q6,36 1,35 Q-5,34 -8,22 L-11,14 Q-13,8 -7,0Z" fill="#eab48b" stroke="#241d18" stroke-width="2"/><path d="M-2,18 L-1,33 M3,17 L4,33" fill="none" stroke="#241d18" stroke-width="1.1" opacity="0.5"/></g></g></g>
+
+  <!-- Front leg (Right) with rich pleated red saree & gold zari hem -->
+  <g id="right_thigh" data-bone="rightThigh">
+    <path d="M-36,38 Q18,44 12,172 L-34,172 Q-43,104 -36,38 Z" fill="url(#sareeMain_mahila)" stroke="#241512" stroke-width="2.2" stroke-linejoin="round"/>
+    <!-- Highlight & crisp saree pleats -->
+    <path d="M-21,48 Q-17,110 -19,168 M-8,48 Q-4,110 -7,168 M4,52 Q7,110 4,168" fill="none" stroke="#7f1d1d" stroke-width="1.5" opacity="0.72"/>
+    <path d="M-28,58 Q-26,110 -27,160" fill="none" stroke="#fca5a5" stroke-width="1.5" opacity="0.45"/>
+    <g id="right_calf" data-bone="rightCalf">
+      <path d="M-34,168 L12,168 L17,298 L-38,298 Z" fill="url(#sareeMain_mahila)" stroke="#241512" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M-19,170 L-20,275 M-7,170 L-6,275 M4,170 L6,275" fill="none" stroke="#7f1d1d" stroke-width="1.5" opacity="0.68"/>
+      <!-- Zari hem border matching left calf -->
+      <rect x="-37.5" y="275" width="54" height="22" fill="url(#zariGold_mahila)" stroke="#241512" stroke-width="1.8"/>
+      <path d="M-37,280 L16,280 M-37,292 L16,292" stroke="#7f1d1d" stroke-width="1.2"/>
+      <path d="M-30,286 L-25,282 L-20,286 L-25,290 Z M-16,286 L-11,282 L-6,286 L-11,290 Z M-2,286 L3,282 L8,286 L3,290 Z" fill="#b91c1c"/>
+      <g id="right_foot" data-bone="rightFoot">
+        <!-- Ankle & Payal -->
+        <path d="M-22,297 L-2,297 L-2,305 L-22,305 Z" fill="url(#skinLight_mahila)" stroke="#241512" stroke-width="1.6"/>
+        <path d="M-23,302 Q-12,306 -1,302" fill="none" stroke="#f1f5f9" stroke-width="2.8" stroke-linecap="round"/>
+        <circle cx="-18" cy="304.5" r="1.4" fill="#e2e8f0"/><circle cx="-12" cy="305.5" r="1.4" fill="#e2e8f0"/><circle cx="-6" cy="304.5" r="1.4" fill="#e2e8f0"/>
+        <!-- Foot & Kolhapuri sandal -->
+        <path d="M-23,303 L-2,303 Q18,310 23,318 Q3,321 -23,319 Z" fill="url(#skinLight_mahila)" stroke="#241512" stroke-width="2"/>
+        <path d="M-24,316 L24,316 L23,322 L-24,322 Z" fill="#5b2410" stroke="#241512" stroke-width="1.8"/>
+        <path d="M-10,307 Q3,309 10,317" fill="none" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- Front arm (Right) with gold blouse sleeve & red/gold bangle stack -->
+  <g id="right_upper_arm" data-bone="rightUpperArm" transform="translate(-24,-186) rotate(6)">
+    <path d="M-12.5,0 Q0,-7 12.5,0 L11.5,56 L-11.5,56 Z" fill="url(#blouseGold_mahila)" stroke="#241512" stroke-width="2.2" stroke-linejoin="round"/>
+    <rect x="-11.6" y="47" width="23.2" height="9" fill="#991b1b" stroke="#241512" stroke-width="1.4"/>
+    <path d="M-11,51.5 L11,51.5" stroke="#fef08a" stroke-width="1.8" stroke-dasharray="3,2"/>
+    <path d="M-10.5,56 L10.5,56 L10,104 L-10,104 Z" fill="url(#skinLight_mahila)" stroke="#241512" stroke-width="2"/>
+    <g id="right_forearm" data-bone="rightForearm" transform="translate(0,102) rotate(-8)">
+      <path d="M-10,0 L10,0 L7.8,92 L-7.8,92 Z" fill="url(#skinLight_mahila)" stroke="#241512" stroke-width="2.1" stroke-linejoin="round"/>
+      <!-- Red & gold bangle stack -->
+      <rect x="-8.8" y="72" width="17.6" height="4" rx="1.5" fill="#dc2626" stroke="#241512" stroke-width="1.1"/>
+      <rect x="-8.6" y="76" width="17.2" height="3.2" rx="1.5" fill="url(#zariGold_mahila)" stroke="#241512" stroke-width="1"/>
+      <rect x="-8.5" y="79.2" width="17" height="4" rx="1.5" fill="#b91c1c" stroke="#241512" stroke-width="1.1"/>
+      <rect x="-8.3" y="83.2" width="16.6" height="3.2" rx="1.5" fill="url(#zariGold_mahila)" stroke="#241512" stroke-width="1"/>
+      <g id="right_hand" data-bone="rightHand" transform="translate(0,90)">
+        <path d="M-6.5,0 L7.5,0 Q13,12 9.5,27 Q5.5,36 0.5,35 Q-5,34 -8,22 L-10.5,14 Q-12,8 -6.5,0 Z" fill="url(#skinLight_mahila)" stroke="#241512" stroke-width="2"/>
+        <path d="M-2,18 L-1,33 M3,17 L3.8,33" fill="none" stroke="#7c2d12" stroke-width="1" opacity="0.45"/>
+        <!-- Tiny gold ring -->
+        <ellipse cx="4" cy="24" rx="2.2" ry="1.4" fill="url(#zariGold_mahila)" stroke="#241512" stroke-width="0.6"/>
+      </g>
+    </g>
+  </g>
 </svg>

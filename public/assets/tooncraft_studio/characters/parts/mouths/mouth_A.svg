@@ -1,3 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 40 40" data-brand="ToonCraft Studio">
-  <ellipse cx="0" cy="0" rx="11" ry="9" fill="#7f1d1d" stroke="#241d18" stroke-width="2.2"/><rect x="-7" y="-7" width="14" height="3.5" rx="1.5" fill="#ffffff"/><ellipse cx="0" cy="5" rx="6" ry="3.5" fill="#fb7185"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 40 40" data-brand="ToonCraft Studio" data-viseme="mouth_A" data-unbaked-teeth="true">
+  <defs>
+    <radialGradient id="cavityA" cx="50%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#7c1d2e"/>
+      <stop offset="60%" stop-color="#4e101c"/>
+      <stop offset="100%" stop-color="#2a080f"/>
+    </radialGradient>
+    <linearGradient id="tongueA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e56b7f"/>
+      <stop offset="100%" stop-color="#b83e56"/>
+    </linearGradient>
+    <clipPath id="clipA">
+      <ellipse cx="0" cy="0.5" rx="10.5" ry="9"/>
+    </clipPath>
+  </defs>
+  <ellipse cx="0" cy="0.5" rx="10.5" ry="9" fill="url(#cavityA)"/>
+  <g clip-path="url(#clipA)">
+    <ellipse cx="0" cy="8" rx="8.2" ry="5.5" fill="url(#tongueA)"/>
+    <path d="M-4,5.5 Q0,4.2 4,5.5" fill="none" stroke="#9e2a42" stroke-width="0.9" opacity="0.65"/>
+  </g>
+  <ellipse cx="0" cy="0.5" rx="10.5" ry="9" fill="none" stroke="#a8444e" stroke-width="2.1"/>
+  <ellipse cx="0" cy="0.5" rx="10.5" ry="9" fill="none" stroke="#2d1a16" stroke-width="1.6"/>
 </svg>

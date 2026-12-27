@@ -1,5 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 320">
-  <path d="M58 30 L165 30 L188 300 L32 300 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="5"/>
-  <path d="M58 30 L118 190 L60 300 L18 280 Z" fill="#b91c1c" stroke="#facc15" stroke-width="6"/>
-  <rect x="32" y="276" width="156" height="22" fill="#facc15"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 320" data-brand="ToonCraft Studio">
+  <defs>
+    <linearGradient id="wearSareeRed" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="50%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#881318"/>
+    </linearGradient>
+    <linearGradient id="wearZari" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+  </defs>
+  <path d="M56 26 L166 26 L190 302 L30 302 Z" fill="url(#wearSareeRed)" stroke="#450a0a" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M88 30 L82 276 M110 30 L110 276 M132 30 L138 276" fill="none" stroke="#7f1d1d" stroke-width="3" opacity="0.65"/>
+  <path d="M56 26 L124 188 L62 302 L16 280 Z" fill="#b91c1c" stroke="url(#wearZari)" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="30" y="272" width="160" height="28" fill="url(#wearZari)" stroke="#450a0a" stroke-width="3"/>
+  <path d="M32 279 L188 279 M32 293 L188 293" stroke="#7f1d1d" stroke-width="2"/>
+  <path d="M52 286 L62 280 L72 286 L62 292 Z M84 286 L94 280 L104 286 L94 292 Z M116 286 L126 280 L136 286 L126 292 Z M148 286 L158 280 L168 286 L158 292 Z" fill="#b91c1c"/>
 </svg>
