@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="skyBS" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#bae6fd"/></linearGradient>
+    <linearGradient id="roadBS" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+  </defs>
+  <rect width="1280" height="460" fill="url(#skyBS)"/>
+  <g fill="#fff" opacity="0.88"><ellipse cx="260" cy="120" rx="95" ry="32"/><ellipse cx="890" cy="100" rx="115" ry="36"/></g>
+  <rect y="460" width="1280" height="65" fill="#cbd5e1"/>
+  <rect y="525" width="1280" height="195" fill="url(#roadBS)"/>
+  <rect x="140" y="615" width="140" height="12" fill="#facc15"/><rect x="420" y="615" width="140" height="12" fill="#facc15"/><rect x="700" y="615" width="140" height="12" fill="#facc15"/><rect x="980" y="615" width="140" height="12" fill="#facc15"/>
+  <!-- Bus Shelter -->
+  <rect x="330" y="255" width="620" height="32" rx="8" fill="#1d4ed8"/>
+  <rect x="370" y="287" width="20" height="195" fill="#475569"/>
+  <rect x="890" y="287" width="20" height="195" fill="#475569"/>
+  <rect x="405" y="395" width="470" height="24" rx="6" fill="#92400e"/>
+  <rect x="445" y="419" width="16" height="63" fill="#451a03"/>
+  <rect x="820" y="419" width="16" height="63" fill="#451a03"/>
+  <rect x="520" y="212" width="240" height="45" rx="8" fill="#facc15" stroke="#78350f" stroke-width="4"/>
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="skyRS" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f97316"/><stop offset="55%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#fef3c7"/></linearGradient>
+  </defs>
+  <rect width="1280" height="450" fill="url(#skyRS)"/>
+  <rect y="450" width="1280" height="110" fill="#94a3b8"/>
+  <rect y="560" width="1280" height="160" fill="#334155"/>
+  <!-- Tracks -->
+  <line x1="0" y1="600" x2="1280" y2="600" stroke="#cbd5e1" stroke-width="8"/>
+  <line x1="0" y1="650" x2="1280" y2="650" stroke="#cbd5e1" stroke-width="8"/>
+  <!-- Platform canopy -->
+  <path d="M80 215 L1200 215 L1140 270 L140 270 Z" fill="#1e3a8a"/>
+  <rect x="220" y="270" width="22" height="185" fill="#475569"/>
+  <rect x="630" y="270" width="22" height="185" fill="#475569"/>
+  <rect x="1040" y="270" width="22" height="185" fill="#475569"/>
+  <!-- Yellow Indian Station Board -->
+  <rect x="460" y="305" width="360" height="72" rx="8" fill="#facc15" stroke="#1e293b" stroke-width="6"/>
+  <rect y="545" width="1280" height="16" fill="#eab308"/>
+</svg>

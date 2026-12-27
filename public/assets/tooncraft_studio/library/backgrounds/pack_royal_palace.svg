@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="skyPL" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="65%" stop-color="#6d28d9"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient>
+    <linearGradient id="marble" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef3c7"/><stop offset="100%" stop-color="#d6d3d1"/></linearGradient>
+  </defs>
+  <rect width="1280" height="540" fill="url(#skyPL)"/>
+  <rect y="530" width="1280" height="190" fill="#312e81"/>
+  <!-- Palace silhouette -->
+  <rect x="210" y="250" width="860" height="290" fill="url(#marble)" stroke="#78350f" stroke-width="4"/>
+  <path d="M500 250 Q640 90 780 250 Z" fill="#fde68a" stroke="#b45309" stroke-width="4"/>
+  <path d="M250 250 Q340 160 430 250 Z" fill="#fcd34d"/>
+  <path d="M850 250 Q940 160 1030 250 Z" fill="#fcd34d"/>
+  <path d="M570 540 L570 400 Q640 340 710 400 L710 540 Z" fill="#92400e"/>
+  <ellipse cx="640" cy="615" rx="180" ry="38" fill="#38bdf8" opacity="0.7" stroke="#e2e8f0" stroke-width="6"/>
+</svg>

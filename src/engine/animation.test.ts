@@ -1291,7 +1291,7 @@ describe('ToonCraft Studio lifelike character actor upgrade', () => {
 
   it('wires v1.1.000 extra studio assets, walkPath A->B, camera keyframes, custom parts, and OpenMontage transitions', () => {
     // 1. Extra studio rooms, village bus, and cow_goat SVG files exist on disk
-    expect(EXTRA_STUDIO_ASSETS).toHaveLength(15);
+    expect(EXTRA_STUDIO_ASSETS).toHaveLength(19);
     for (const asset of EXTRA_STUDIO_ASSETS) {
       const diskPath = join(process.cwd(), 'public', asset.url.replace(/^\//, ''));
       expect(existsSync(diskPath)).toBe(true);

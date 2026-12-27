@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="skyFT" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#9a3412"/><stop offset="60%" stop-color="#ea580c"/><stop offset="100%" stop-color="#fed7aa"/></linearGradient>
+    <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d97706"/><stop offset="100%" stop-color="#78350f"/></linearGradient>
+  </defs>
+  <rect width="1280" height="540" fill="url(#skyFT)"/>
+  <circle cx="960" cy="180" r="85" fill="#fef08a" opacity="0.88"/>
+  <rect y="520" width="1280" height="200" fill="#451a03"/>
+  <!-- Fort walls & domes -->
+  <rect x="180" y="280" width="920" height="260" fill="url(#stone)" stroke="#451a03" stroke-width="5"/>
+  <rect x="140" y="220" width="150" height="320" fill="#b45309" stroke="#451a03" stroke-width="4"/>
+  <rect x="990" y="220" width="150" height="320" fill="#b45309" stroke="#451a03" stroke-width="4"/>
+  <path d="M160 220 Q215 130 270 220 Z" fill="#92400e"/>
+  <path d="M1010 220 Q1065 130 1120 220 Z" fill="#92400e"/>
+  <path d="M540 540 L540 390 Q640 300 740 390 L740 540 Z" fill="#1c1917"/>
+</svg>
