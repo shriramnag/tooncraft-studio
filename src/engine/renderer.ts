@@ -1394,13 +1394,22 @@ function drawWeatherEffect(
       ctx.fill();
     }
   } else if (weather === 'haunted-fog') {
-    for (let i = 0; i < 9; i++) {
-      const x = ((i * 210 + time * (24 + (i % 3) * 10)) % (width + 260)) - 130;
-      const y = height * (0.62 + (i % 4) * 0.09);
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.24)';
+    for (let i = 0; i < 7; i++) {
+      const x = ((i * 230 + time * (18 + (i % 3) * 8)) % (width + 380)) - 190;
+      const y = height * (0.66 + (i % 4) * 0.08);
+      const r = 180 + (i % 3) * 35;
+      const grad = ctx.createRadialGradient(x, y, r * 0.08, x, y, r);
+      grad.addColorStop(0, 'rgba(203, 213, 225, 0.22)');
+      grad.addColorStop(0.55, 'rgba(148, 163, 184, 0.09)');
+      grad.addColorStop(1, 'rgba(148, 163, 184, 0)');
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(1.5, 0.42);
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.ellipse(x, y, 160, 42, 0, 0, Math.PI * 2);
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     }
   } else if (weather === 'divine-aura') {
     for (let i = 0; i < 36; i++) {
