@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 240">
+  <ellipse cx="210" cy="212" rx="155" ry="12" fill="#0f172a" opacity="0.35"/>
+  <!-- Wheels -->
+  <circle cx="95" cy="165" r="46" fill="#0f172a"/><circle cx="95" cy="165" r="26" fill="#94a3b8"/><circle cx="95" cy="165" r="10" fill="#0f172a"/>
+  <circle cx="325" cy="165" r="46" fill="#0f172a"/><circle cx="325" cy="165" r="26" fill="#94a3b8"/><circle cx="325" cy="165" r="10" fill="#0f172a"/>
+  <!-- Exhaust & engine -->
+  <rect x="75" y="152" width="165" height="14" rx="7" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+  <rect x="165" y="112" width="76" height="44" rx="10" fill="#64748b" stroke="#1e293b" stroke-width="3"/>
+  <!-- Red Bullet tank & seat -->
+  <path d="M115 112 Q185 88 265 98 L272 122 L120 125 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="4"/>
+  <rect x="108" y="96" width="90" height="22" rx="10" fill="#1e293b"/>
+  <!-- Handle & headlamp -->
+  <path d="M275 102 L292 66 L325 60" fill="none" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="318" cy="84" r="14" fill="#fef08a" stroke="#1e293b" stroke-width="3"/>
+</svg>

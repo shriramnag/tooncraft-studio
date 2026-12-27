@@ -18,7 +18,15 @@ export const EXTRA_STUDIO_ASSETS: ExtraAssetEntry[] = [
   { id: 'room-kitchen', name: 'रसोईघर (Kitchen)', category: 'room-bg', url: '/assets/tooncraft_studio/library/backgrounds/room_kitchen.svg' },
   { id: 'room-hut', name: 'झोपड़ी के अंदर (Hut Interior)', category: 'room-bg', url: '/assets/tooncraft_studio/library/backgrounds/room_hut_interior.svg' },
   { id: 'room-horror', name: 'हॉरर बंद कमरा (Horror Room)', category: 'room-bg', url: '/assets/tooncraft_studio/library/backgrounds/room_horror_locked.svg' },
+  { id: 'sky-blue-clouds', name: 'नीला आसमान + बादल (Blue Sky Clouds)', category: 'room-bg', url: '/assets/tooncraft_studio/library/backgrounds/sky_blue_clouds.svg' },
   { id: 'village-bus', name: 'गाँव की बस (Village Bus)', category: 'vehicle-prop', url: '/assets/tooncraft_studio/props/village_bus.svg' },
+  { id: 'bullet-bike', name: 'बुलेट मोटरसाइकिल (Bullet)', category: 'vehicle-prop', url: '/assets/tooncraft_studio/props/bullet_motorcycle.svg' },
+  { id: 'village-tractor', name: 'ट्रैक्टर (Tractor)', category: 'vehicle-prop', url: '/assets/tooncraft_studio/props/village_tractor.svg' },
+  { id: 'chair-table', name: 'कुर्सी व टेबल (Chair & Table)', category: 'vehicle-prop', url: '/assets/tooncraft_studio/props/chair_table_set.svg' },
+  { id: 'spade-fawda', name: 'फावड़ा / कुदाल (Spade)', category: 'vehicle-prop', url: '/assets/tooncraft_studio/props/spade_fawda.svg' },
+  { id: 'lion-full', name: 'शेर (Lion)', category: 'animal-svg', url: '/assets/tooncraft_studio/characters/animals/lion_full.svg' },
+  { id: 'bear-full', name: 'भालू (Bear)', category: 'animal-svg', url: '/assets/tooncraft_studio/characters/animals/bear_full.svg' },
+  { id: 'cheetah-full', name: 'चीता (Cheetah)', category: 'animal-svg', url: '/assets/tooncraft_studio/characters/animals/cheetah_full.svg' },
   { id: 'cow-goat', name: 'गाय / बकरी (Cow Goat SVG)', category: 'animal-svg', url: '/assets/tooncraft_studio/characters/animals/cow_goat.svg' },
 ];
 
