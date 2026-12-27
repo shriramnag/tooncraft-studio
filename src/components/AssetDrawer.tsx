@@ -758,7 +758,8 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
                 (extra) =>
                   (activeFolderPath === 'Library/Backgrounds' && extra.category === 'room-bg') ||
                   (activeFolderPath === 'Characters/Vehicles' && extra.category === 'vehicle-prop') ||
-                  (activeFolderPath === 'Characters/Animals' && extra.category === 'animal-svg'),
+                  (activeFolderPath === 'Characters/Animals' && extra.category === 'animal-svg') ||
+                  (activeFolderPath === 'Characters/Humans' && extra.category === 'hd-character'),
               ).map((extra) => (
                 <button
                   key={`folder-${extra.id}`}
@@ -835,6 +836,21 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
               </button>
             </div>
             <div className="asset-grid">
+              {category === 'women' &&
+                EXTRA_STUDIO_ASSETS.filter((a) => a.category === 'hd-character').map((extra) => (
+                  <button
+                    key={extra.id}
+                    type="button"
+                    className="asset-card sprite-card"
+                    onClick={() => handleAddExtraImageAsset(extra, 0.56)}
+                  >
+                    <img src={extra.url} alt={extra.name} className="sprite-thumb" />
+                    <div>
+                      <span className="asset-name">{extra.name}</span>
+                      <span className="asset-sub">HD 2D Rig + Unbaked Visemes</span>
+                    </div>
+                  </button>
+                ))}
               {vectorCharsForCat.map((char) => (
                   <button
                     key={char.id}

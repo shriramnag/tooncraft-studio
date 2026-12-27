@@ -8,8 +8,9 @@
 export interface ExtraAssetEntry {
   id: string;
   name: string;
-  category: 'room-bg' | 'vehicle-prop' | 'animal-svg';
+  category: 'room-bg' | 'vehicle-prop' | 'animal-svg' | 'hd-character';
   url: string;
+  rigUrl?: string;
 }
 
 export const EXTRA_STUDIO_ASSETS: ExtraAssetEntry[] = [
@@ -51,6 +52,7 @@ export const EXTRA_STUDIO_ASSETS: ExtraAssetEntry[] = [
   { id: 'wear-sweater', name: 'स्वेटर (Wool Sweater)', category: 'vehicle-prop', url: '/assets/tooncraft_studio/wearables/sweater_wool.svg' },
   { id: 'wear-jacket', name: 'जैकेट (Denim Jacket)', category: 'vehicle-prop', url: '/assets/tooncraft_studio/wearables/jacket_denim.svg' },
   { id: 'wear-pagdi', name: 'पगड़ी (Village Pagdi)', category: 'vehicle-prop', url: '/assets/tooncraft_studio/wearables/pagdi_turban.svg' },
+  { id: 'gaon-mahila-hd', name: 'लाल ज़री साड़ी महिला (HD 2D Rig)', category: 'hd-character', url: '/assets/tooncraft_studio/characters/hd/gaon_mahila/full.png', rigUrl: '/assets/tooncraft_studio/characters/hd/gaon_mahila/rig.json' },
 ];
 
 export type SceneCssTransition = 'none' | 'css-blur' | 'css-dissolve' | 'css-scale' | 'css-light';

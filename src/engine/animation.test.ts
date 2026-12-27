@@ -1291,7 +1291,7 @@ describe('ToonCraft Studio lifelike character actor upgrade', () => {
 
   it('wires v1.1.000 extra studio assets, walkPath A->B, camera keyframes, custom parts, and OpenMontage transitions', () => {
     // 1. Extra studio rooms, village bus, and cow_goat SVG files exist on disk
-    expect(EXTRA_STUDIO_ASSETS).toHaveLength(38);
+    expect(EXTRA_STUDIO_ASSETS).toHaveLength(39);
     for (const asset of EXTRA_STUDIO_ASSETS) {
       const diskPath = join(process.cwd(), 'public', asset.url.replace(/^\//, ''));
       expect(existsSync(diskPath)).toBe(true);
@@ -1503,5 +1503,23 @@ describe('ToonCraft Studio lifelike character actor upgrade', () => {
       expect(existsSync(full)).toBe(true);
       expect(readFileSync(full, 'utf-8')).toContain('data-brand="ToonCraft Studio"');
     });
+  });
+
+  it('includes v1.3.010 HD 2D illustrated Red Zari Saree Woman with transparent exploded rig parts and 6 unbaked PNG visemes', () => {
+    const base = join(process.cwd(), 'public/assets/tooncraft_studio/characters/hd/gaon_mahila');
+    expect(existsSync(join(base, 'full.png'))).toBe(true);
+    const rigRaw = readFileSync(join(base, 'rig.json'), 'utf-8');
+    const rig = JSON.parse(rigRaw);
+    expect(rig.id).toBe('gaon-mahila-hd');
+    expect(rig.unbakedMouth).toBe(true);
+    expect(rig.parts).toHaveLength(7);
+    for (const part of rig.parts) {
+      expect(existsSync(join(process.cwd(), 'public', part.src.replace(/^\//, '')))).toBe(true);
+    }
+    for (const key of ['rest', 'M', 'A', 'E', 'I', 'O', 'U']) {
+      expect(rig.mouths[key]).toBeTruthy();
+      expect(existsSync(join(process.cwd(), 'public', rig.mouths[key].replace(/^\//, '')))).toBe(true);
+    }
+    expect(EXTRA_STUDIO_ASSETS.some((a) => a.id === 'gaon-mahila-hd' && a.category === 'hd-character')).toBe(true);
   });
 });

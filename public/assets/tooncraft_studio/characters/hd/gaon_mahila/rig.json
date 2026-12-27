@@ -1,0 +1,82 @@
+{
+  "id": "gaon-mahila-hd",
+  "name": "लाल ज़री साड़ी महिला (HD 2D Rig)",
+  "brand": "ToonCraft Studio",
+  "version": "1.3.010",
+  "style": "2d-illustrated-cel-shaded",
+  "unbakedMouth": true,
+  "fullImage": "/assets/tooncraft_studio/characters/hd/gaon_mahila/full.png",
+  "mouthSocket": {
+    "anchorX": 0.365,
+    "anchorY": 0.715,
+    "widthRatio": 0.235,
+    "note": "Normalized center & width inside parts/head_blank.png"
+  },
+  "parts": [
+    {
+      "id": "left_foot",
+      "bone": "leftFoot",
+      "src": "/assets/tooncraft_studio/characters/hd/gaon_mahila/parts/left_foot.png",
+      "zIndex": 1,
+      "w": 83,
+      "h": 83
+    },
+    {
+      "id": "right_foot",
+      "bone": "rightFoot",
+      "src": "/assets/tooncraft_studio/characters/hd/gaon_mahila/parts/right_foot.png",
+      "zIndex": 2,
+      "w": 50,
+      "h": 90
+    },
+    {
+      "id": "skirt",
+      "bone": "pelvis",
+      "src": "/assets/tooncraft_studio/characters/hd/gaon_mahila/parts/skirt.png",
+      "zIndex": 3,
+      "w": 176,
+      "h": 264
+    },
+    {
+      "id": "left_arm",
+      "bone": "leftUpperArm",
+      "src": "/assets/tooncraft_studio/characters/hd/gaon_mahila/parts/left_arm.png",
+      "zIndex": 4,
+      "w": 139,
+      "h": 224
+    },
+    {
+      "id": "torso",
+      "bone": "upperTorso",
+      "src": "/assets/tooncraft_studio/characters/hd/gaon_mahila/parts/torso.png",
+      "zIndex": 5,
+      "w": 214,
+      "h": 381
+    },
+    {
+      "id": "right_arm",
+      "bone": "rightUpperArm",
+      "src": "/assets/tooncraft_studio/characters/hd/gaon_mahila/parts/right_arm.png",
+      "zIndex": 6,
+      "w": 133,
+      "h": 226
+    },
+    {
+      "id": "head_blank",
+      "bone": "head",
+      "src": "/assets/tooncraft_studio/characters/hd/gaon_mahila/parts/head_blank.png",
+      "zIndex": 7,
+      "w": 124,
+      "h": 146
+    }
+  ],
+  "mouths": {
+    "rest": "/assets/tooncraft_studio/characters/hd/gaon_mahila/mouths/mouth_Neutral.png",
+    "M": "/assets/tooncraft_studio/characters/hd/gaon_mahila/mouths/mouth_Neutral.png",
+    "A": "/assets/tooncraft_studio/characters/hd/gaon_mahila/mouths/mouth_A.png",
+    "E": "/assets/tooncraft_studio/characters/hd/gaon_mahila/mouths/mouth_E.png",
+    "I": "/assets/tooncraft_studio/characters/hd/gaon_mahila/mouths/mouth_I.png",
+    "O": "/assets/tooncraft_studio/characters/hd/gaon_mahila/mouths/mouth_O.png",
+    "U": "/assets/tooncraft_studio/characters/hd/gaon_mahila/mouths/mouth_U.png"
+  }
+}
