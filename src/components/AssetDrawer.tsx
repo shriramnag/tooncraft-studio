@@ -184,6 +184,11 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
   };
 
   const handleAddExtraImageAsset = (item: ExtraAssetEntry, yRatio = 0.65) => {
+    if (item.id === 'spade-fawda' && onAttachHandProp) {
+      onAttachHandProp('axe-pickaxe');
+      onNotify(`फावड़ा / कुदाल सीधे कैरेक्टर के हाथ में जुड़ गया!`);
+      return;
+    }
     const img = new Image();
     img.onload = () => {
       onAddLayer(
@@ -206,6 +211,11 @@ export const AssetDrawer: React.FC<AssetDrawerProps> = ({
   };
 
   const handleAddProp = (id: PropPresetId, name: string, tint: string, isBird = false) => {
+    if ((id === 'shovel' || id === 'pickaxe') && onAttachHandProp) {
+      onAttachHandProp('axe-pickaxe');
+      onNotify(`${name} सीधे कैरेक्टर के हाथ में जुड़ गया!`);
+      return;
+    }
     onAddLayer(createPropLayer(id, name, tint, centerX, isBird ? Math.round(height * 0.25) : centerY));
     onNotify(`Added ${name}`);
   };

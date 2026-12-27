@@ -19,3 +19,8 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Keep Capacitor & ToonCraft WebView bridge classes safe during R8 shrink
+-keep class com.getcapacitor.** { *; }
+-keep class com.tooncraft.studio.** { *; }
+-keepattributes *Annotation*,JavascriptInterface
