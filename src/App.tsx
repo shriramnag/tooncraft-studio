@@ -390,7 +390,14 @@ export function App() {
 
   const handleUpdateCharacterCustom = (
     layerId: string,
-    patch: { customPart?: CustomRigPart; customMouthPath?: string },
+    patch: {
+      customPart?: CustomRigPart;
+      customMouthPath?: string;
+      skinColor?: string;
+      bodyBuild?: 'slim' | 'average' | 'heavy' | 'child';
+      angle?: 'front' | 'three-quarter' | 'side' | 'back';
+      pose?: CharacterPose;
+    },
   ) => {
     updateActiveScene((scene) => ({
       ...scene,
@@ -399,6 +406,10 @@ export function App() {
         return {
           ...layer,
           ...(patch.customMouthPath !== undefined ? { customMouthPath: patch.customMouthPath } : {}),
+          ...(patch.skinColor !== undefined ? { skinColor: patch.skinColor } : {}),
+          ...(patch.bodyBuild !== undefined ? { bodyBuild: patch.bodyBuild } : {}),
+          ...(patch.angle !== undefined ? { angle: patch.angle } : {}),
+          ...(patch.pose !== undefined ? { pose: patch.pose } : {}),
           ...(patch.customPart
             ? {
                 customParts: {

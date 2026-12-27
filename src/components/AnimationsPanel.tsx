@@ -262,7 +262,14 @@ interface AnimationsPanelProps {
   ) => void;
   onUpdateCharacterCustom?: (
     layerId: string,
-    patch: { customPart?: CustomRigPart; customMouthPath?: string },
+    patch: {
+      customPart?: CustomRigPart;
+      customMouthPath?: string;
+      skinColor?: string;
+      bodyBuild?: 'slim' | 'average' | 'heavy' | 'child';
+      angle?: 'front' | 'three-quarter' | 'side' | 'back';
+      pose?: CharacterPose;
+    },
   ) => void;
   onOpenCamTracker: (layerId: string) => void;
   onTogglePlay: () => void;
@@ -424,6 +431,33 @@ export const AnimationsPanel: React.FC<AnimationsPanelProps> = ({
             onAttachCustomPart={(part) => {
               onUpdateCharacterCustom?.(activeCharacter.id, { customPart: part });
               onNotify(`Attached "${part.name}" (${part.slot}) to ${activeCharacter.name}`);
+            }}
+            onChangeSkinColor={(hex) => {
+              onUpdateCharacterCustom?.(activeCharacter.id, { skinColor: hex });
+              onNotify(`Skin color updated on ${activeCharacter.name}`);
+            }}
+            onChangeBodyBuild={(build) => {
+              onUpdateCharacterCustom?.(activeCharacter.id, { bodyBuild: build });
+              onNotify(`Body build "${build}" applied to ${activeCharacter.name}`);
+            }}
+            onChangePoseAngle={(angle, pose) => {
+              onUpdateCharacterCustom?.(activeCharacter.id, { angle, ...(pose ? { pose } : {}) });
+              onNotify(`Pose angle updated on ${activeCharacter.name}`);
+            }}
+            currentPose={activeCharacter.pose}
+            currentExpression={activeCharacter.expression}
+            currentHandPose={activeCharacter.handPose}
+            onApplyCopiedPose={(copied) => {
+              onApplyCharacterAnimation(activeCharacter.id, {
+                id: 'copied-pose',
+                label: 'Pasted Pose',
+                subtitle: 'Clipboard',
+                pose: copied.pose,
+                expression: copied.expression,
+                animateTalk: copied.pose === 'talk',
+                handPose: copied.handPose,
+              });
+              onNotify(`Pasted pose onto ${activeCharacter.name}`);
             }}
           />
         </section>

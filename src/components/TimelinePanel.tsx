@@ -29,6 +29,7 @@ import { sampleMouthState } from '../engine/lipsync';
 import { OPEN_MONTAGE_TRANSITIONS } from '../engine/extraStudioUpgrades';
 import { ColourGradingPanel } from './ColourGradingPanel';
 import { EditorSettingsPanel } from './EditorSettingsPanel';
+import { ProToolsIntegrationBar } from './ProToolsIntegrationBar';
 import { computeSplitDurations } from '../engine/sceneSplitHelper';
 
 const TIMELINE_EXPRESSIONS: Array<{ id: CharacterExpression; label: string; color: string }> = [
@@ -541,6 +542,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
       </section>
       <ColourGradingPanel />
       <EditorSettingsPanel />
+      <ProToolsIntegrationBar currentTime={currentTime} duration={dur} />
     </div>
   );
 };

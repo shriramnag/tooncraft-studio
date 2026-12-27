@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Trash2, Upload } from 'lucide-react';
+import { ClipboardCopy, ClipboardPaste, Trash2, Upload } from 'lucide-react';
 import {
   JOINT_PIVOT_PRESETS,
   deleteCustomPart,
@@ -9,10 +9,31 @@ import {
   type RigJointSlot,
 } from '../engine/customPartImporter';
 import { getMouthSvgPath, type MouthSvgId } from '../engine/offlineLipSyncAnalyser';
+import {
+  copyPoseToClipboard,
+  readPoseFromClipboard,
+  type SavedCharacterPose,
+} from '../engine/poseClipboardTemplates';
+import type {
+  CharacterBodyBuild,
+  CharacterExpression,
+  CharacterPose,
+  HandGesturePose,
+} from '../types/studio';
 
 interface ModularCharacterPanelProps {
   onSelectMouth?: (mouth: MouthSvgId, path: string) => void;
   onAttachCustomPart?: (part: CustomRigPart) => void;
+  onChangeSkinColor?: (hex: string) => void;
+  onChangeBodyBuild?: (build: CharacterBodyBuild) => void;
+  onChangePoseAngle?: (
+    angle: 'front' | 'three-quarter' | 'side' | 'back',
+    pose?: CharacterPose,
+  ) => void;
+  currentPose?: CharacterPose;
+  currentExpression?: CharacterExpression;
+  currentHandPose?: HandGesturePose;
+  onApplyCopiedPose?: (pose: SavedCharacterPose) => void;
 }
 
 const MOUTH_SHAPES: MouthSvgId[] = [
@@ -36,20 +57,47 @@ const ACTOR_SKIN_PALETTES = [
   { label: 'Demon', hex: '#8b2635' },
 ];
 
-const ACTOR_POSES = ['Front', '3-4 Front', '3-4 Back', 'Crossed Leg Sit', 'Chair Sit'];
+const ACTOR_POSES: Array<{
+  label: string;
+  angle: 'front' | 'three-quarter' | 'side' | 'back';
+  pose?: CharacterPose;
+}> = [
+  { label: 'Front', angle: 'front' },
+  { label: '3-4 Front', angle: 'three-quarter' },
+  { label: 'Side', angle: 'side' },
+  { label: '3-4 Back', angle: 'back' },
+  { label: 'Sit Pose', angle: 'three-quarter', pose: 'sit' },
+];
 
-const ACTOR_BODY_TYPES: Record<'Male' | 'Female', string[]> = {
-  Male: ['Skinny', 'Average', 'Heavy', 'Boy', 'Young', 'Old Man'],
-  Female: ['Girl 3-4', 'Young Woman', 'Old Woman', 'Maya (Horror)'],
+const ACTOR_BODY_TYPES: Record<'Male' | 'Female', Array<{ label: string; build: CharacterBodyBuild }>> = {
+  Male: [
+    { label: 'Skinny', build: 'slim' },
+    { label: 'Average', build: 'average' },
+    { label: 'Heavy', build: 'heavy' },
+    { label: 'Boy', build: 'child' },
+  ],
+  Female: [
+    { label: 'Girl 3-4', build: 'slim' },
+    { label: 'Woman', build: 'average' },
+    { label: 'Child', build: 'child' },
+    { label: 'Horror', build: 'slim' },
+  ],
 };
 
 export const ModularCharacterPanel: React.FC<ModularCharacterPanelProps> = ({
   onSelectMouth,
   onAttachCustomPart,
+  onChangeSkinColor,
+  onChangeBodyBuild,
+  onChangePoseAngle,
+  currentPose = 'idle',
+  currentExpression = 'neutral',
+  currentHandPose,
+  onApplyCopiedPose,
 }) => {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [gender, setGender] = useState<'Male' | 'Female'>('Male');
-  const [bodyType, setBodyType] = useState<string>('Average');
+  const [bodyLabel, setBodyLabel] = useState<string>('Average');
   const [skinHex, setSkinHex] = useState<string>('#c68642');
   const [actorPose, setActorPose] = useState<string>('3-4 Front');
   const [slot, setSlot] = useState<RigJointSlot>('rightHand');
@@ -77,14 +125,42 @@ export const ModularCharacterPanel: React.FC<ModularCharacterPanelProps> = ({
     <div className="space-y-3 rounded-xl border border-slate-700/80 bg-slate-900/95 p-3 text-slate-100">
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-bold tracking-wide text-amber-300">
-          Modular Character Builder (STPro Actor Style)
+          Modular Character Builder (Live Wired)
         </h3>
         <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] text-emerald-300">
           Unlimited Offline
         </span>
       </div>
 
-      {/* STPro Actor: Gender + Body Type */}
+      {/* Copy / Paste Pose */}
+      <div className="flex gap-1.5">
+        <button
+          type="button"
+          onClick={() =>
+            copyPoseToClipboard({
+              pose: currentPose,
+              expression: currentExpression,
+              handPose: currentHandPose,
+              savedAt: Date.now(),
+            })
+          }
+          className="flex flex-1 items-center justify-center gap-1 rounded bg-slate-800 px-2 py-1 text-[10px] font-medium text-cyan-200"
+        >
+          <ClipboardCopy className="h-3 w-3" /> Copy Pose
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            const saved = readPoseFromClipboard();
+            if (saved) onApplyCopiedPose?.(saved);
+          }}
+          className="flex flex-1 items-center justify-center gap-1 rounded bg-slate-800 px-2 py-1 text-[10px] font-medium text-amber-200"
+        >
+          <ClipboardPaste className="h-3 w-3" /> Paste Pose
+        </button>
+      </div>
+
+      {/* STPro Actor: Gender + Body Type (Live wired to bodyBuild) */}
       <div className="space-y-1.5 rounded-lg border border-slate-700/70 bg-slate-800/50 p-2">
         <div className="flex gap-1.5">
           {(['Male', 'Female'] as const).map((g) => (
@@ -93,7 +169,9 @@ export const ModularCharacterPanel: React.FC<ModularCharacterPanelProps> = ({
               type="button"
               onClick={() => {
                 setGender(g);
-                setBodyType(ACTOR_BODY_TYPES[g][0]);
+                const first = ACTOR_BODY_TYPES[g][0];
+                setBodyLabel(first.label);
+                onChangeBodyBuild?.(first.build);
               }}
               className={`flex-1 rounded-md py-1 text-[11px] font-semibold ${
                 gender === g ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-slate-300'
@@ -106,27 +184,33 @@ export const ModularCharacterPanel: React.FC<ModularCharacterPanelProps> = ({
         <div className="flex flex-wrap gap-1">
           {ACTOR_BODY_TYPES[gender].map((bt) => (
             <button
-              key={bt}
+              key={bt.label}
               type="button"
-              onClick={() => setBodyType(bt)}
+              onClick={() => {
+                setBodyLabel(bt.label);
+                onChangeBodyBuild?.(bt.build);
+              }}
               className={`rounded px-2 py-0.5 text-[10px] ${
-                bodyType === bt ? 'bg-amber-500 text-slate-950 font-semibold' : 'bg-slate-900 text-slate-300'
+                bodyLabel === bt.label ? 'bg-amber-500 text-slate-950 font-semibold' : 'bg-slate-900 text-slate-300'
               }`}
             >
-              {bt}
+              {bt.label}
             </button>
           ))}
         </div>
       </div>
 
-      {/* STPro Actor: Skin Color Palettes (incl. Horror/Ghost/Zombie/Demon) */}
+      {/* STPro Actor: Skin Color Palettes (Live wired to skinColor) */}
       <div>
         <div className="mb-1 flex items-center justify-between text-[10px] text-slate-400">
           <span>Skin Color (Human + Horror)</span>
           <input
             type="color"
             value={skinHex}
-            onChange={(e) => setSkinHex(e.target.value)}
+            onChange={(e) => {
+              setSkinHex(e.target.value);
+              onChangeSkinColor?.(e.target.value);
+            }}
             className="h-4 w-6 cursor-pointer rounded border-0 bg-transparent"
           />
         </div>
@@ -135,7 +219,10 @@ export const ModularCharacterPanel: React.FC<ModularCharacterPanelProps> = ({
             <button
               key={sp.label}
               type="button"
-              onClick={() => setSkinHex(sp.hex)}
+              onClick={() => {
+                setSkinHex(sp.hex);
+                onChangeSkinColor?.(sp.hex);
+              }}
               className={`flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9px] ${
                 skinHex === sp.hex ? 'border-amber-400 bg-slate-700' : 'border-slate-700 bg-slate-800'
               }`}
@@ -147,20 +234,23 @@ export const ModularCharacterPanel: React.FC<ModularCharacterPanelProps> = ({
         </div>
       </div>
 
-      {/* STPro Actor: Multi-Angle Poses */}
+      {/* STPro Actor: Multi-Angle Poses (Live wired to angle & pose) */}
       <div>
-        <div className="mb-1 text-[10px] text-slate-400">Pose Angle (Front / 3-4 Back / Sit)</div>
+        <div className="mb-1 text-[10px] text-slate-400">Pose Angle (Front / Side / Back / Sit)</div>
         <div className="flex flex-wrap gap-1">
           {ACTOR_POSES.map((p) => (
             <button
-              key={p}
+              key={p.label}
               type="button"
-              onClick={() => setActorPose(p)}
+              onClick={() => {
+                setActorPose(p.label);
+                onChangePoseAngle?.(p.angle, p.pose);
+              }}
               className={`rounded px-2 py-0.5 text-[10px] ${
-                actorPose === p ? 'bg-cyan-500 text-slate-950 font-semibold' : 'bg-slate-800 text-slate-300'
+                actorPose === p.label ? 'bg-cyan-500 text-slate-950 font-semibold' : 'bg-slate-800 text-slate-300'
               }`}
             >
-              {p}
+              {p.label}
             </button>
           ))}
         </div>
