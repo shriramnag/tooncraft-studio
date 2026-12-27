@@ -1,7 +1,7 @@
 {
   "name": "tooncraft-studio",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.100",
   "description": "Original mobile-first 2D Cartoon & Video Editing Studio built with React, TypeScript, and HTML5 Canvas.",
   "type": "module",
   "scripts": {

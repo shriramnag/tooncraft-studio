@@ -33,6 +33,8 @@ import type {
 } from '../types/studio';
 import { MOCAP_CATALOG, parseBvhToMocapClip } from '../engine/mocap';
 import { HAND_PROP_OPTIONS, SKELETAL_ANIMATION_CLIPS } from '../engine/studioAssets';
+import { ActionPresetBar } from './ActionPresetBar';
+import { ModularCharacterPanel } from './ModularCharacterPanel';
 
 export interface AnimationActionPreset {
   id: string;
@@ -391,6 +393,26 @@ export const AnimationsPanel: React.FC<AnimationsPanelProps> = ({
           ))}
         </div>
       </section>
+
+      {activeCharacter && (
+        <section className="tool-section">
+          <ActionPresetBar
+            activePose={activeCharacter.pose}
+            onApplyPreset={(preset) =>
+              onApplyCharacterAnimation(activeCharacter.id, {
+                id: preset.id,
+                label: preset.label,
+                subtitle: preset.hindiLabel,
+                pose: preset.pose,
+                expression: preset.expression,
+                animateTalk: preset.animateTalk,
+                handPose: preset.handPose,
+              })
+            }
+          />
+          <ModularCharacterPanel />
+        </section>
+      )}
 
       {onUpdateLayerSkeletalOrProp && (
         <section className="tool-section">

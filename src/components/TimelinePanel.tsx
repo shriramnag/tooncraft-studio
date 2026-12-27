@@ -8,6 +8,10 @@ import type {
 } from '../types/studio';
 import { buildAudioWaveformBars } from '../engine/characterAssembler';
 import { sampleMouthState } from '../engine/lipsync';
+import {
+  OPEN_MONTAGE_TRANSITIONS,
+  type SceneCssTransition,
+} from '../engine/extraStudioUpgrades';
 
 const TIMELINE_EXPRESSIONS: Array<{ id: CharacterExpression; label: string; color: string }> = [
   { id: 'neutral', label: 'Normal', color: '#94a3b8' },
@@ -56,6 +60,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
   onSetEmotionKeyframe,
   onDeleteEmotionKeyframe,
 }) => {
+  const [activeTransition, setActiveTransition] = React.useState<SceneCssTransition>('none');
   const activeScene = scenes.find((s) => s.id === activeSceneId) ?? scenes[0];
   const dur = Math.max(0.5, activeScene.duration);
   const playheadPct = Math.min(99, Math.max(1, (currentTime / dur) * 100));
@@ -111,6 +116,27 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
               <Plus size={14} /> Add Scene
             </button>
           </div>
+        </div>
+        <div className="chip-row" style={{ marginTop: 8, marginBottom: 6, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 11, color: '#94a3b8', marginRight: 4 }}>Transition:</span>
+          {OPEN_MONTAGE_TRANSITIONS.map((tr) => (
+            <button
+              key={tr.id}
+              type="button"
+              className={`cat-pill ${activeTransition === tr.id ? 'active' : ''}`}
+              onClick={() => {
+                setActiveTransition(tr.id);
+                const stage = document.querySelector('.stage-wrapper, .canvas-stage, main');
+                if (stage && tr.id !== 'none') {
+                  stage.classList.remove('css-blur', 'css-dissolve', 'css-scale', 'css-light');
+                  void (stage as HTMLElement).offsetWidth;
+                  stage.classList.add(tr.id);
+                }
+              }}
+            >
+              {tr.label}
+            </button>
+          ))}
         </div>
         <div className="scene-strip">
           {scenes.map((scene, idx) => (

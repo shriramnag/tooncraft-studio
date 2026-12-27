@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { OFFLINE_SFX_CATALOG, playOfflineSfx } from '../engine/sfxCatalog';
 import { Mic, Music, Play, Square, Trash2, Upload, Volume2, VolumeX, Wand2 } from 'lucide-react';
 import type { AudioClip, SfxPresetId } from '../types/studio';
 import {
@@ -204,6 +205,21 @@ export const AudioPanel: React.FC<AudioPanelProps> = ({
               onClick={() => handleAddSfx(sfx.id, sfx.name, sfx.duration)}
             >
               + {sfx.name}
+            </button>
+          ))}
+        </div>
+        <div className="section-title" style={{ marginTop: 12 }}>
+          <Music size={14} /> <span>OpenMontage Offline SFX (MP3)</span>
+        </div>
+        <div className="sfx-grid">
+          {OFFLINE_SFX_CATALOG.map((sfx) => (
+            <button
+              key={sfx.id}
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => void playOfflineSfx(sfx.url, 0.85)}
+            >
+              ▶ {sfx.label}
             </button>
           ))}
         </div>
