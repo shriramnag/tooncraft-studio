@@ -4,6 +4,11 @@ import { DEFAULT_ONION_SKIN, getOnionSkinSamples } from '../engine/onionSkinning
 import { getShortsSafeZone, applySmartSnap } from '../engine/smartGuidesSafeZone';
 import { evaluateAnimatedSubtitle, type SubtitleAnimStyle } from '../engine/animatedSubtitles';
 import { resolveParentedTransform } from '../engine/layerParenting';
+import {
+  QUICK_TINT_PRESETS,
+  UNIFIED_SLOT_DRAW_ORDER,
+  evaluateProceduralLife,
+} from '../engine/unified2DCharacterRuntime';
 
 interface ProToolsIntegrationBarProps {
   currentTime: number;
@@ -30,6 +35,7 @@ export const ProToolsIntegrationBar: React.FC<ProToolsIntegrationBarProps> = ({
     { x: 100, y: 200, scale: 1, rotation: 0 },
     { childId: 'actor', parentId: 'bus', offsetX: 12, offsetY: -18 },
   );
+  const life = evaluateProceduralLife(currentTime, 'idle');
   const subState = evaluateAnimatedSubtitle(sampleText, subtitleStyle, currentTime, duration);
 
   return (
@@ -65,6 +71,9 @@ export const ProToolsIntegrationBar: React.FC<ProToolsIntegrationBarProps> = ({
         </span>
         <span className="cat-pill" style={{ opacity: 0.85 }}>
           Snap: {snapPreview.snappedX || snapPreview.snappedY ? 'CENTER' : 'FREE'} · {Math.round(safeZone.width)}×{Math.round(safeZone.height)}
+        </span>
+        <span className="cat-pill" style={{ opacity: 0.9, borderColor: '#22d3ee55' }}>
+          Life2D: {UNIFIED_SLOT_DRAW_ORDER.length} slots · Blink {Math.round(life.blinkAmount * 100)}% · Sway {life.headSwayDeg.toFixed(1)}° · {Object.keys(QUICK_TINT_PRESETS).length} tints
         </span>
       </div>
 
