@@ -316,14 +316,38 @@ export const AudioPanel: React.FC<AudioPanelProps> = ({
         </div>
         <div className="sfx-grid">
           {OFFLINE_SFX_CATALOG.map((sfx) => (
-            <button
-              key={sfx.id}
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => void playOfflineSfx(sfx.url, 0.85)}
-            >
-              ▶ {sfx.label}
-            </button>
+            <div key={sfx.id} style={{ display: 'flex', gap: 4 }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ flex: 1 }}
+                onClick={() => void playOfflineSfx(sfx.url, 0.85)}
+              >
+                ▶ {sfx.label}
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary small"
+                title={`Add ${sfx.label} to timeline`}
+                onClick={() => {
+                  onAddClip({
+                    id: `sfx_${sfx.id}_${Date.now()}`,
+                    name: `${sfx.label} (MP3)`,
+                    sourceKind: 'upload',
+                    trackRole: 'sfx',
+                    sceneId: activeSceneId,
+                    dataUrl: sfx.url,
+                    startTime: Math.round(currentTime * 100) / 100,
+                    duration: sfx.durationHint,
+                    volume: 0.85,
+                    muted: false,
+                  });
+                  onNotify(`Added SFX "${sfx.label}" to timeline`);
+                }}
+              >
+                +
+              </button>
+            </div>
           ))}
         </div>
       </section>

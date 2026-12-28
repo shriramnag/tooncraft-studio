@@ -1367,6 +1367,9 @@ export function App() {
                 onDeleteEmotionKeyframe={handleDeleteEmotionKeyframe}
                 onSetActionKeyframe={handleSetActionKeyframe}
                 onDeleteActionKeyframe={handleDeleteActionKeyframe}
+                onMoveLayerOrder={handleMoveLayerOrder}
+                onDuplicateLayer={handleDuplicateLayer}
+                onDeleteLayer={handleDeleteLayer}
                 onToggleLayerVisible={(id) =>
                   updateActiveScene((scene) => ({
                     ...scene,

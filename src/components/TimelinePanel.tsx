@@ -79,6 +79,9 @@ interface TimelinePanelProps {
   onAddCameraKeyframe?: (time: number) => void;
   onDeleteCameraKeyframe?: (index: number) => void;
   onChangeSceneTransition?: (transition: TransitionEffectId) => void;
+  onMoveLayerOrder?: (layerId: string, delta: -1 | 1) => void;
+  onDuplicateLayer?: (layerId: string) => void;
+  onDeleteLayer?: (layerId: string) => void;
 }
 
 export const TimelinePanel: React.FC<TimelinePanelProps> = ({
@@ -105,6 +108,9 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
   onAddCameraKeyframe,
   onDeleteCameraKeyframe,
   onChangeSceneTransition,
+  onMoveLayerOrder,
+  onDuplicateLayer,
+  onDeleteLayer,
 }) => {
   const activeScene = scenes.find((s) => s.id === activeSceneId) ?? scenes[0];
   const activeTransition = activeScene.studioEffects?.transition ?? 'none';
@@ -365,6 +371,46 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
                       onClick={() => onToggleLayerAudioMute(layer.id)}
                     >
                       {layer.animateTalk ? <Volume2 size={11} /> : <VolumeX size={11} />}
+                    </button>
+                  )}
+                  {onMoveLayerOrder && (
+                    <>
+                      <button
+                        type="button"
+                        className="icon-btn tiny"
+                        title="Bring layer forward (ऊपर)"
+                        onClick={() => onMoveLayerOrder(layer.id, 1)}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn tiny"
+                        title="Send layer backward (नीचे)"
+                        onClick={() => onMoveLayerOrder(layer.id, -1)}
+                      >
+                        ↓
+                      </button>
+                    </>
+                  )}
+                  {onDuplicateLayer && (
+                    <button
+                      type="button"
+                      className="icon-btn tiny"
+                      title="Duplicate layer"
+                      onClick={() => onDuplicateLayer(layer.id)}
+                    >
+                      <Copy size={11} />
+                    </button>
+                  )}
+                  {onDeleteLayer && (
+                    <button
+                      type="button"
+                      className="icon-btn tiny danger"
+                      title="Delete layer"
+                      onClick={() => onDeleteLayer(layer.id)}
+                    >
+                      <Trash2 size={11} />
                     </button>
                   )}
                 </span>
